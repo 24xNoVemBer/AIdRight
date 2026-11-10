@@ -1,0 +1,23 @@
+# Video và ảnh trích từ nguồn bên thứ ba (YouTube): không phân phối lại
+kill_test_1/clips/
+kill_test_1/clips_raw/
+kill_test_1/clips_timed/
+kill_test_1/sheets/
+
+# Tài liệu dataset của bên thứ ba
+kill_test_1/northumbria_docs/
+
+# Model tải về (xem README)
+*.task
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Hệ điều hành / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

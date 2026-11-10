@@ -1,0 +1,103 @@
+# First AIde
+
+> *Your AI aide for first aid.*
+
+**First AIde** là nền tảng huấn luyện sơ cứu dùng camera điện thoại để **bắt lỗi sơ cứu sai ngay lúc người tập đang làm**, rồi sửa bằng lời nhắc tiếng Việt. Sản phẩm bắt đầu với module **đuối nước trẻ em**, sau đó mở rộng sang co giật, hóc dị vật, chảy máu, rắn cắn và tai nạn giao thông.
+
+> ⚠️ **Đây là công cụ luyện tập.** Không dùng trong lúc cấp cứu thật và không thay thế chứng chỉ sơ cứu. Gặp nạn nhân thật: gọi **115** ngay.
+
+## Vấn đề
+
+Người Việt thường có mặt và muốn cứu, nhưng làm theo thói quen dân gian có hại:
+
+| Tình huống | Thói quen sai |
+|---|---|
+| Trẻ đuối nước | Vác dốc ngược rồi chạy |
+| Co giật | Nhét đũa, thìa vào miệng; đè giữ tay chân |
+| Rắn cắn | Garô chặt, đắp lá, rạch nặn máu |
+
+Video và tờ rơi không sửa được động tác. Một huấn luyện viên không quan sát kịp 30 học viên cùng lúc.
+
+## Giải pháp
+
+Đặt điện thoại trên chân máy, chéo 45° so với búp bê. Camera theo dõi người tập và:
+
+- **Bắt lỗi chết người tức thì** (ví dụ nhấc búp bê lên → *"Đặt xuống! Đừng vác chạy, thổi ngạt 5 hơi!"*).
+- **Chấm từng bước** theo máy trạng thái của quy trình chuẩn: kiểm tra phản ứng, 5 hơi thổi đầu, chu kỳ 30 ép : 2 thổi, nhịp 100–120 lần/phút.
+- **Gửi điểm cho huấn luyện viên** qua bảng quản lý lớp. Video xử lý ngay trên máy, không tải lên.
+
+## Cấu trúc thư mục
+
+```
+.
+├── design/
+│   └── screens.html          # Bản phác 14 màn hình (Vòng 1 + khung MVP), nguồn để dựng trên Figma
+├── docs/
+│   └── specs/                # Spec thiết kế UI/UX
+└── kill_test_1/              # Thử nghiệm: đo nhịp ép tim từ camera
+    ├── cpr_rate.py           # Trích cổ tay (MediaPipe Pose), lọc 1–3 Hz, đếm đỉnh + FFT, chấm điểm
+    ├── scan.py               # Quét video dài, tìm đoạn ép tim liên tục
+    └── labels.csv            # Nhịp đếm tay của các clip thử
+```
+
+## Kill test 1: đo nhịp ép tim từ camera
+
+Câu hỏi: camera điện thoại có đo được nhịp ép tim đủ chính xác không? Mức qua: sai số ≤ 5 lần/phút ở ≥ 8/10 clip.
+
+### Cài đặt
+
+```bash
+pip install mediapipe opencv-python numpy scipy
+```
+
+Tải model MediaPipe Pose (~9 MB) vào `kill_test_1/`:
+
+```bash
+curl -L -o kill_test_1/pose_landmarker_full.task https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task
+```
+
+### Chạy
+
+```bash
+cd kill_test_1
+python cpr_rate.py selftest                 # thử phần xử lý tín hiệu, không cần video
+python scan.py clips_raw/*.mp4              # tìm đoạn ép liên tục trong video dài
+python cpr_rate.py score clips labels.csv   # chấm điểm so với nhịp đếm tay
+```
+
+`labels.csv` có các cột `clip,manual_bpm,t0,t1`, trong đó `t0`, `t1` (giây) là đoạn đã đếm tay. Video không được đưa lên repo (xem phần Dữ liệu).
+
+### Kết quả sơ bộ (10/11/2026)
+
+| Clip | Nhịp đếm tay | Đếm đỉnh (sai số) | FFT (sai số) |
+|---|---|---|---|
+| 01 | 119,2 | 117,8 (1,4) | 117,4 (1,8) |
+| 02 | 120,5 | 117,2 (3,3) | 116,7 (3,8) |
+| 03 | 92,4 | 95,1 (2,7) | 96,5 (4,1) |
+| 04 | 106,0 | 105,9 (0,1) | 109,8 (3,8) |
+
+Đếm đỉnh: MAE 1,88 lần/phút; FFT: MAE 3,38. Cả hai đạt 4/4 clip.
+
+**Hạn chế:** mới 4 clip (cần 10), lấy từ video hướng dẫn trên YouTube với góc quay đẹp và đoạn tín hiệu rõ. Chưa phải góc chéo 45° như thiết kế. Khi đo cả clip có khoảng nghỉ thì sai số lớn, nên cần thêm bước tự phát hiện đoạn đang ép.
+
+## Dữ liệu
+
+Repo không chứa video hay tài liệu của bên thứ ba. Các nguồn đang dùng hoặc xem xét:
+
+- Video hướng dẫn CPR công khai trên YouTube: chỉ dùng thử nội bộ, không phân phối lại.
+- [Cardiopulmonary Resuscitation Performance: Video, Demographic and Evaluation Data, 2023](https://reshare.ukdataservice.ac.uk/857038/) (Northumbria University, UK Data Service): cần tài khoản, đang chờ duyệt.
+- [CPR-Coach](https://huggingface.co/datasets/ShunliWang/CPR-Coach): dataset lỗi CPR, dự kiến dùng cho bắt lỗi (kill test 2).
+
+## Lộ trình
+
+| Giai đoạn | Thời gian | Mục tiêu |
+|---|---|---|
+| Vòng 1 | 10–25/11/2026 | Làm chắc module đuối nước, demo một lỗi của module co giật, thử với 10 người |
+| MVP | 12/2026–4/2027 | App di động chạy ngoại tuyến, 2 module, bảng quản lý lớp, thí điểm có nhóm đối chứng với 30+ học viên |
+| Năm 2 | từ 5/2027 | Mở rộng lên 6 module, chứng nhận có mã xác thực, bản tiếng Anh theo ANZCOR |
+
+## An toàn y khoa và quyền riêng tư
+
+- Mỗi module có quy trình ghi rõ nguồn và được cố vấn y tế duyệt trước khi phát hành.
+- Không chấm "đạt" nếu học viên còn mắc lỗi chết người, dù tổng điểm cao.
+- Video xử lý trên máy, không tải lên; chỉ lưu điểm khớp, điểm số và danh sách lỗi.
