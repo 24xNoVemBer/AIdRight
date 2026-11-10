@@ -26,6 +26,25 @@ Video và tờ rơi không sửa được động tác. Một huấn luyện vi�
 - **Chấm từng bước** theo máy trạng thái của quy trình chuẩn: kiểm tra phản ứng, 5 hơi thổi đầu, chu kỳ 30 ép : 2 thổi, nhịp 100–120 lần/phút.
 - **Gửi điểm cho huấn luyện viên** qua bảng quản lý lớp. Video xử lý ngay trên máy, không tải lên.
 
+## Liên kết nội bộ
+
+| Tài liệu | Link | Ghi chú |
+|---|---|---|
+| Tài liệu dự án (đề xuất đầy đủ) | [Claude Docs](https://claude.ai/artifact/MP78g6xCWAnNTHQzRx83Sr) | Vấn đề, giải pháp, module, kiến trúc, kinh doanh, rủi ro, lộ trình |
+| Màn hình UI (14 màn) | [Figma Design](https://www.figma.com/design/MDc6ny9N9PW05V7oceuWnj) | Vòng 1 + khung MVP, bảng màu và chữ |
+| Sơ đồ luồng app | [FigJam](https://www.figma.com/board/X1p2aqIt5XYD9ZCryl25XR) | Luồng F1–F7 và khung MVP |
+
+Các link trên đang ở chế độ riêng tư của chủ sở hữu. Thành viên khác cần được chia sẻ quyền xem hoặc sửa trong Claude và Figma mới mở được.
+
+### Phân vai
+
+| Người | Vai | Việc chính Vòng 1 |
+|---|---|---|
+| Han (kỹ thuật 1) | Thị giác máy tính | Nhận diện tư thế và búp bê, đo nhịp ép, bộ bắt lỗi, đánh giá |
+| Kỹ thuật 2 | Ứng dụng và máy trạng thái | Giao diện, file cấu hình module, lời nhắc giọng nói, bảng điểm, quay dữ liệu |
+| Kinh tế | Khách hàng và hồ sơ | Phỏng vấn người trả tiền, tìm cố vấn, mô hình kinh doanh, hồ sơ tiếng Anh |
+| Cố vấn y tế (ngoài đội, chưa có) | Duyệt chuyên môn | Duyệt quy trình, danh sách lỗi, kịch bản thu dữ liệu |
+
 ## Cấu trúc thư mục
 
 ```
