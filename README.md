@@ -86,7 +86,7 @@ python cpr_rate.py score clips labels.csv   # chấm điểm so với nhịp đ�
 
 `labels.csv` có các cột `clip,manual_bpm,t0,t1`, trong đó `t0`, `t1` (giây) là đoạn đã đếm tay. Video không được đưa lên repo (xem phần Dữ liệu).
 
-### Kết quả sơ bộ (10/11/2026)
+### Kết quả sơ bộ (11/11/2026)
 
 | Clip | Nhịp đếm tay | Đếm đỉnh (sai số) | FFT (sai số) |
 |---|---|---|---|
@@ -94,10 +94,14 @@ python cpr_rate.py score clips labels.csv   # chấm điểm so với nhịp đ�
 | 02 | 120,5 | 117,2 (3,3) | 116,7 (3,8) |
 | 03 | 92,4 | 95,1 (2,7) | 96,5 (4,1) |
 | 04 | 106,0 | 105,9 (0,1) | 109,8 (3,8) |
+| 05 | 113,7 | 110,5 (3,2) | 110,1 (3,6) |
+| 06 | 94,3 | 88,0 (**6,3**) | 99,9 (**5,6**) |
+| 07 | 118,2 | 117,0 (1,2) | 116,7 (1,5) |
+| 08 | 147,8 | 141,0 (**6,8**) | 145,7 (2,1) |
 
-Đếm đỉnh: MAE 1,88 lần/phút; FFT: MAE 3,38. Cả hai đạt 4/4 clip.
+Đếm đỉnh: MAE 3,13 lần/phút, đạt 6/8 clip. FFT: MAE 3,28, đạt 7/8 clip. Clip 06 quay cận hai tay (không thấy vai), clip 08 ép quá nhanh (~148 lần/phút): đây là hai chỗ yếu của cách đo hiện tại.
 
-**Hạn chế:** mới 4 clip (cần 10), lấy từ video hướng dẫn trên YouTube với góc quay đẹp và đoạn tín hiệu rõ. Chưa phải góc chéo 45° như thiết kế. Khi đo cả clip có khoảng nghỉ thì sai số lớn, nên cần thêm bước tự phát hiện đoạn đang ép.
+**Hạn chế:** mới 8 clip (cần 10), lấy từ video hướng dẫn trên YouTube với góc quay đẹp và đoạn tín hiệu rõ. Chưa phải góc chéo 45° như thiết kế. Khi đo cả clip có khoảng nghỉ thì sai số lớn, nên cần thêm bước tự phát hiện đoạn đang ép.
 
 ## Dữ liệu
 
