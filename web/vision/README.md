@@ -31,7 +31,7 @@ vision.close();                     // rời phiên
   "t": 12.4,
   "person_found": true,
   "doll_found": null,
-  "signals": { "doll_lifted": null, "hands_on_chest": null, "head_tilted": null, "mouth_to_mouth": null, "object_in_mouth": null },
+  "signals": { "doll_lifted": null, "hands_on_chest": true, "head_tilted": null, "mouth_to_mouth": null, "object_in_mouth": null },
   "compression": { "active": true, "rate_bpm": 112.3, "count": 17, "zone": "ok" },
   "debug": { "wrists": [{ "x": 0.51, "y": 0.62 }], "shoulders_visible": true, "raw_bpm": 113.0 }
 }
@@ -41,8 +41,9 @@ vision.close();                     // rời phiên
 - `compression.rate_bpm`: `null` trong 5 lần ép đầu (màn hình hiện "Đang đo…"), sau đó là trung vị 5 ước lượng FFT gần nhất.
 - `compression.zone`: `"slow"` / `"ok"` / `"fast"` / `null`, đã có độ trễ (vào Chậm < 100, về Tốt > 103; vào Nhanh > 120, về Tốt < 117). App chỉ cần đọc, không phải tự làm mượt.
 - `compression.count`: đếm dồn từ lần `resetCount()` gần nhất. Mất cổ tay không xóa số đếm.
+- `signals.hands_on_chest`: `true` khi người tập còn ở tư thế ép; `false` khi vai hoặc cổ tay dịch xa khỏi chỗ ép (quỳ thẳng lên, đứng dậy, nghiêng lên đầu búp bê để thổi); `null` khi không thấy người. Lúc `false` bộ đếm không tính thêm lần ép. App có thể dùng nó để biết người tập đã chuyển sang bước thổi.
 - `debug.shoulders_visible`: dùng cho điều kiện "thấy vai" ở màn căn chỉnh 05.
-- Các trường `null` (búp bê, nhấc búp bê, ngửa đầu, thổi, vật vào miệng) chưa làm; sẽ điền dần, app cứ coi `null` là "chưa biết".
+- Các trường `null` còn lại (búp bê, nhấc búp bê, ngửa đầu, thổi, vật vào miệng) chưa làm; sẽ điền dần, app cứ coi `null` là "chưa biết".
 
 ## Chạy thử
 

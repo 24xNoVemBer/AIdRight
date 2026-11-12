@@ -4,7 +4,7 @@
 import { FS, BAND, bandpass, findPeaks, rateFft, periodicity, std } from "./signal.js";
 
 // Tăng mỗi khi đổi cách đo, để trang thử hiện ra và biết điện thoại đang chạy bản nào.
-export const VERSION = "12/11-g: bỏ đỉnh lẻ trước khi bắt đầu ép";
+export const VERSION = "12/11-h: ngừng đếm khi tay rời ngực (vai nhô lên, đứng dậy)";
 
 const DEFAULTS = {
   windowS: 8, // độ dài cửa sổ phân tích
@@ -47,6 +47,7 @@ export class RateMeter {
     this.nextUpdate = null;
     this.hist = [];
     this.lastPeakT = -Infinity;
+    this.offT = [];
     this.zone = null;
     this.state = { active: false, rate_bpm: null, raw_bpm: null, count: this.count, zone: null };
   }
@@ -57,8 +58,12 @@ export class RateMeter {
     this.state = { ...this.state, count: 0 };
   }
 
-  push(t, y) {
+  // handsOff = true: khung này người tập đã rời tư thế ép (vai nhô lên / đứng dậy, xem pose.js).
+  // Vẫn đưa y vào cửa sổ để đo nhịp, nhưng không đếm đỉnh rơi vào lúc đó.
+  push(t, y, handsOff = false) {
     const o = this.o;
+    if (handsOff) this.offT.push(t);
+    while (this.offT.length && this.offT[0] < t - o.windowS - 1) this.offT.shift();
     // Mất cổ tay ngắn (≤ maxGapS) thì bỏ qua, mẫu sau sẽ nội suy nối qua; lâu hơn thì cắt cửa sổ.
     if (this.last && t - this.last.t > o.maxGapS) this.reset();
     if (y == null) return this.state;
@@ -142,6 +147,7 @@ export class RateMeter {
     }
     for (const i of cand.slice(Math.max(0, from))) {
       const tp = this.t0 + i / FS;
+      if (this.offT.some((u) => Math.abs(u - tp) < 0.04)) continue; // khung gần đỉnh nhất (± nửa khung)
       if (tp - this.lastPeakT >= minGap) {
         this.count++;
         this.lastPeakT = tp;
