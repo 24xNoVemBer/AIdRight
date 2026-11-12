@@ -30,7 +30,9 @@
   <button id="cam">Mở camera</button>
   <label class="btn" for="file">Chọn video</label><input id="file" type="file" accept="video/*">
   <button id="reset" class="ghost">Đếm lại</button>
+  <button id="save" class="ghost">Lưu tín hiệu</button>
   <span id="status">Đang tải bộ nhận diện…</span>
+  <span id="ver" style="color:var(--dim);font-size:12px"></span>
 </div>
 <div class="stage" id="stage">
   <video id="v" playsinline muted controls></video>
@@ -51,6 +53,9 @@ const $ = (id) => document.getElementById(id);
 const video = $("v"), canvas = $("c"), ctx = canvas.getContext("2d");
 const ZONE = { slow: "Chậm", ok: "Tốt", fast: "Nhanh" };
 let vision;
+let log = []; // tín hiệu từng khung, để "Lưu tín hiệu" gửi lại cho Han
+let source = "";
+$("ver").textContent = "bản " + VERSION;
 
 function draw(msg) {
   canvas.width = video.videoWidth; canvas.height = video.videoHeight;
@@ -63,6 +68,8 @@ function draw(msg) {
 
 function onFrame(msg) {
   const c = msg.compression;
+  const w = msg.debug.wrists;
+  log.push([+msg.t.toFixed(4), msg.person_found ? 1 : 0, ...(w.length ? [w[0].x, w[0].y, w[1].x, w[1].y].map((v) => +v.toFixed(5)) : [null, null, null, null]), c.count, c.active ? 1 : 0]);
   $("rate").textContent = c.rate_bpm != null ? Math.round(c.rate_bpm) : c.active ? "Đang đo…" : "–";
   $("rate").style.fontSize = c.rate_bpm != null ? "" : "22px";
   $("count").textContent = c.count;
@@ -77,7 +84,7 @@ try {
   const model = new URLSearchParams(location.search).get("model") ?? "full";
   vision = await createVision({ model, onFrame });
   window.vision = vision; // để thử từ console
-  $("status").textContent = `Sẵn sàng (model ${model}) · bản ${VERSION}`;
+  $("status").textContent = `Sẵn sàng (model ${model})`;
 } catch (e) {
   $("status").textContent = "Lỗi tải bộ nhận diện: " + e.message;
 }
@@ -92,6 +99,7 @@ $("cam").onclick = async () => {
     video.srcObject = stream; video.controls = false;
     $("stage").classList.toggle("mirror", !back);
     await video.play();
+    log = []; source = "camera";
     vision?.attach(video);
     $("status").textContent = "Camera đang chạy";
   } catch (e) {
@@ -105,17 +113,31 @@ $("file").onchange = async (e) => {
   video.srcObject = null; video.src = URL.createObjectURL(f); video.controls = true;
   $("stage").classList.remove("mirror");
   await video.play();
+  log = []; source = f.name;
   vision?.attach(video);
   $("status").textContent = f.name;
 };
 
 $("reset").onclick = () => vision?.meter.resetCount();
 
+$("save").onclick = () => {
+  const s = video.srcObject?.getVideoTracks()[0]?.getSettings();
+  const data = {
+    version: VERSION, source, saved: new Date().toISOString(), userAgent: navigator.userAgent,
+    camera: s ? { width: s.width, height: s.height, frameRate: s.frameRate, facingMode: s.facingMode } : null,
+    columns: ["t", "person", "xL", "yL", "xR", "yR", "count", "active"], rows: log,
+  };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+  a.download = `tin-hieu-${(source || "camera").split("/").pop().replace(/\.[^.]+$/, "")}-${Date.now()}.json`;
+  a.click();
+};
+
 // ?src=đường/dẫn/video.mp4 để mở sẵn một video (tiện khi thử trên máy tính)
 const src = new URLSearchParams(location.search).get("src");
 if (src && vision) {
   video.src = src;
-  video.addEventListener("canplay", () => { vision.attach(video); video.play(); $("status").textContent = src; }, { once: true });
+  video.addEventListener("canplay", () => { log = []; source = src; vision.attach(video); video.play(); $("status").textContent = src; }, { once: true });
 }
 </script>
 </body>
