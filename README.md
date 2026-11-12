@@ -31,8 +31,8 @@ Video và tờ rơi không sửa được động tác. Một huấn luyện vi�
 | Tài liệu | Link | Ghi chú |
 |---|---|---|
 | Tài liệu dự án (đề xuất đầy đủ) | [Claude Docs](https://claude.ai/artifact/MP78g6xCWAnNTHQzRx83Sr) | Vấn đề, giải pháp, module, kiến trúc, kinh doanh, rủi ro, lộ trình |
-| Màn hình UI (14 màn) | [Figma Design](https://www.figma.com/design/MDc6ny9N9PW05V7oceuWnj) | Vòng 1 + khung MVP, bảng màu và chữ |
-| Sơ đồ luồng app | [FigJam](https://www.figma.com/board/X1p2aqIt5XYD9ZCryl25XR) | Luồng F1–F7 và khung MVP |
+| Màn hình UI (Vòng 1 v2: 26 màn) | [Figma Design](https://www.figma.com/design/0R6q7yDNWMyeBdWrxbrrhP) | Trang v2 (12/11) + trang v1 lưu trữ (bảng màu, MVP) |
+| Sơ đồ luồng app | [FigJam](https://www.figma.com/board/OCWGUog4AvmS1hbgvsUYEa) | Luồng F1–F7 và khung MVP |
 
 Các link trên đang ở chế độ riêng tư của chủ sở hữu. Thành viên khác cần được chia sẻ quyền xem hoặc sửa trong Claude và Figma mới mở được.
 
@@ -50,7 +50,7 @@ Các link trên đang ở chế độ riêng tư của chủ sở hữu. Thành 
 ```
 .
 ├── design/
-│   └── screens.html          # Bản phác 14 màn hình (Vòng 1 + khung MVP), nguồn để dựng trên Figma
+│   └── screens.html          # Nguồn HTML các màn (Vòng 1 v2 + khung MVP), dùng để dựng trên Figma
 ├── docs/
 │   └── specs/                # Spec thiết kế UI/UX
 └── kill_test_1/              # Thử nghiệm: đo nhịp ép tim từ camera

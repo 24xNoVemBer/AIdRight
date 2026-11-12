@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><title>First AIde – UI</title>
+<html lang="vi"><head><meta charset="utf-8"><title>First AIde – UI v2</title>
+<!-- v2 (12/11/2026): sửa theo review độc lập. Luật hành vi: docs/specs/2026-11-10-ui-ux-design.md, mục "Luật hành vi v2". -->
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Be Vietnam Pro',Inter,sans-serif;background:#E5E7EB;padding:40px;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;color:#0F172A}
@@ -22,17 +23,27 @@ h2{font-size:20px;line-height:28px;font-weight:700}
 .icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
 .safety{background:#FFF7ED;border:1px solid #FDBA74;border-radius:16px;padding:14px;font-size:14px;line-height:20px;color:#9A3412}
 .cam{position:absolute;inset:0;background:linear-gradient(135deg,#1E293B,#0B1220)}
-.hud{position:absolute;left:0;right:0;top:0;height:52px;display:flex;align-items:center;gap:6px;padding:0 16px;background:rgba(11,18,32,.75)}
-.step{font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:#94A3B8}
-.step.done{background:rgba(34,197,94,.18);color:#86EFAC}.step.now{background:#0F9D8A;color:#fff}
-.prompt{position:absolute;left:24px;top:76px;width:470px}
-.big{font-size:44px;line-height:52px;font-weight:800}
-.gauge{position:absolute;right:20px;top:68px;width:250px;background:rgba(11,18,32,.85);border-radius:20px;padding:16px;border:1px solid rgba(255,255,255,.1)}
+.foot{position:absolute;left:0;right:0;bottom:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:14px;color:#94A3B8;background:rgba(11,18,32,.75)}
+/* v2: thanh trên của phiên tập, một dòng, đọc được từ 2 m */
+.top{position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:rgba(11,18,32,.75);font-size:20px;font-weight:700}
+.top .dim{color:#94A3B8;font-weight:600}
+.prompt{position:absolute;left:24px;top:84px;width:480px}
+.big{font-size:52px;line-height:60px;font-weight:800}
+.sub{font-size:22px;line-height:30px;color:#CBD5E1;margin-top:12px}
+.state{font-size:22px;font-weight:800;margin-bottom:8px}
+.panel{position:absolute;right:20px;top:76px;width:270px;bottom:20px;background:rgba(11,18,32,.85);border-radius:20px;padding:16px 18px;border:1px solid rgba(255,255,255,.1)}
+.lbl{font-size:16px;color:#94A3B8;font-weight:600}
+.count{font-size:72px;line-height:76px;font-weight:800}
 .bar{height:14px;border-radius:7px;background:#334155;position:relative;margin-top:10px}
-.zone{position:absolute;left:40%;width:20%;top:0;bottom:0;background:#22C55E;border-radius:7px}
-.needle{position:absolute;top:-6px;width:4px;height:26px;background:#fff;border-radius:2px}
-.foot{position:absolute;left:0;right:0;bottom:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:12px;color:#94A3B8;background:rgba(11,18,32,.75)}
-.figure{position:absolute;left:440px;top:120px}
+/* thang 80–140: vị trí = (nhịp − 80) / 60. Dải 100–120 = 33,33%–66,67% */
+.zone{position:absolute;left:33.33%;width:33.34%;top:0;bottom:0;background:#22C55E;border-radius:7px}
+.needle{position:absolute;top:-6px;width:4px;height:26px;background:#fff;border-radius:2px;margin-left:-2px}
+.scale{display:flex;justify-content:space-between;font-size:14px;color:#94A3B8;margin-top:6px}
+.check{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600}
+.dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+.dot.y{background:#22C55E;color:#fff}.dot.n{background:#F59E0B;color:#fff}.dot.w{background:#334155;color:#94A3B8}
+.ring{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800}
+.sw{width:120px;height:72px;border-radius:14px;display:flex;align-items:flex-end;padding:10px;font-size:12px;font-weight:700}
 .nav{width:240px;background:#0B1220;color:#CBD5E1;padding:24px 16px;display:flex;flex-direction:column;gap:6px}
 .nav .it{padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600}
 .nav .it.on{background:#0F9D8A;color:#fff}
@@ -40,10 +51,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th{text-align:left;color:#64748B;font-weight:600;padding:10px 8px;border-bottom:1px solid #E2E8F0}
 td{padding:10px 8px;border-bottom:1px solid #F1F5F9}
 .cell{width:44px;height:26px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
-.sw{width:120px;height:72px;border-radius:14px;display:flex;align-items:flex-end;padding:10px;font-size:12px;font-weight:700}
+.stp{display:flex;justify-content:space-between;align-items:center;font-size:14px}
 </style></head><body>
 
-<!-- 1. Chao + an toan -->
+<!-- 01. Chao + an toan (chi hien lan dau) -->
 <div class="screen p" data-name="01 Chào và an toàn">
   <div class="status"><span>9:41</span><span>●●● 100%</span></div>
   <div class="pad col" style="flex:1;gap:20px;padding-top:40px">
@@ -53,7 +64,7 @@ td{padding:10px 8px;border-bottom:1px solid #F1F5F9}
     <div class="card col" style="gap:14px">
       <div class="row"><div class="icon" style="background:#E6F6F3;color:#0F9D8A">1</div><span style="font-size:15px">Đặt điện thoại trên chân máy</span></div>
       <div class="row"><div class="icon" style="background:#E6F6F3;color:#0F9D8A">2</div><span style="font-size:15px">Tập trên búp bê, nghe lời nhắc</span></div>
-      <div class="row"><div class="icon" style="background:#E6F6F3;color:#0F9D8A">3</div><span style="font-size:15px">Xem lỗi và tập lại đúng chỗ sai</span></div>
+      <div class="row"><div class="icon" style="background:#E6F6F3;color:#0F9D8A">3</div><span style="font-size:15px">Xem lỗi và tập lại cho đúng</span></div>
     </div>
     <div class="safety"><b>Đây là công cụ luyện tập.</b> Không dùng trong lúc cấp cứu thật và không thay chứng chỉ sơ cứu. Gặp nạn nhân thật: gọi <b>115</b> ngay.</div>
     <div style="flex:1"></div>
@@ -61,202 +72,434 @@ td{padding:10px 8px;border-bottom:1px solid #F1F5F9}
   </div>
 </div>
 
-<!-- 2. Vai tro + quyen -->
-<div class="screen p" data-name="02 Vai trò và quyền">
+<!-- 02. Quyen camera (v2: bo micro va ma lop o Vong 1) -->
+<div class="screen p" data-name="02 Quyền camera">
   <div class="status"><span>9:41</span><span>●●● 100%</span></div>
-  <div class="pad col" style="flex:1;gap:16px;padding-top:24px">
-    <h1>Bạn tập theo cách nào?</h1>
-    <div class="card col" style="gap:6px;border:2px solid #0F9D8A">
-      <div class="row" style="justify-content:space-between"><h2>Tự luyện</h2><span class="chip ok">Miễn phí</span></div>
-      <p class="muted">Tập 5 phút ở nhà, xem điểm của riêng bạn.</p>
+  <div class="pad col" style="flex:1;gap:16px;padding-top:32px">
+    <div class="icon" style="background:#E6F6F3;color:#0F9D8A;width:64px;height:64px;border-radius:20px">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0F9D8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
     </div>
-    <div class="card col" style="gap:10px">
-      <h2>Học viên trong lớp</h2>
-      <p class="muted">Nhập mã lớp huấn luyện viên đưa. Chỉ gửi điểm, không gửi video.</p>
-      <div style="height:52px;border-radius:14px;border:1.5px solid #CBD5E1;display:flex;align-items:center;padding:0 16px;font-size:18px;letter-spacing:4px;color:#94A3B8">MÃ LỚP · _ _ _ _ _ _</div>
-    </div>
-    <div class="card col" style="gap:10px;background:#F0FDFA;border-color:#99F6E4">
-      <div class="row"><div class="icon" style="background:#fff;color:#0F9D8A;font-size:20px">◉</div><h2 style="font-size:17px">Camera và micro</h2></div>
-      <p class="muted" style="font-size:14px">Video được xử lý ngay trên điện thoại và <b>không tải lên</b>. App chỉ lưu tư thế dạng điểm và điểm số.</p>
+    <h1>Cho phép dùng camera</h1>
+    <p class="muted" style="font-size:16px;line-height:24px">App cần camera để nhìn bạn tập trên búp bê. App không dùng micro.</p>
+    <div class="card col" style="gap:14px">
+      <div class="row" style="align-items:flex-start"><span class="chip ok">✓</span><span style="font-size:15px;line-height:22px">Video được xử lý ngay trên điện thoại, <b>không tải lên</b>.</span></div>
+      <div class="row" style="align-items:flex-start"><span class="chip ok">✓</span><span style="font-size:15px;line-height:22px">App chỉ lưu tư thế dạng điểm và điểm số của bạn.</span></div>
+      <div class="row" style="align-items:flex-start"><span class="chip ok">✓</span><span style="font-size:15px;line-height:22px">Bạn có thể tắt quyền bất cứ lúc nào trong cài đặt trình duyệt.</span></div>
     </div>
     <div style="flex:1"></div>
-    <div class="btn" style="margin-bottom:34px">Cho phép camera và tiếp tục</div>
+    <div class="btn" style="margin-bottom:34px">Cho phép camera</div>
   </div>
 </div>
 
-<!-- 3. Chon tinh huong -->
+<!-- 02b. Tu choi camera -->
+<div class="screen p" data-name="02b Chưa có quyền camera">
+  <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="pad col" style="flex:1;gap:16px;padding-top:32px">
+    <div class="icon" style="background:#FEF3C7;color:#B45309;width:64px;height:64px;border-radius:20px;font-size:32px">!</div>
+    <h1>Chưa có quyền camera</h1>
+    <p class="muted" style="font-size:16px;line-height:24px">Không có camera thì app không nhìn được bạn tập. Bật lại quyền theo hướng dẫn dưới đây.</p>
+    <div class="card col" style="gap:8px">
+      <h2 style="font-size:16px">Android (Chrome)</h2>
+      <p class="muted" style="font-size:14px">Chạm biểu tượng bên trái địa chỉ trang → Quyền → Camera → Cho phép.</p>
+    </div>
+    <div class="card col" style="gap:8px">
+      <h2 style="font-size:16px">iPhone (Safari)</h2>
+      <p class="muted" style="font-size:14px">Chạm "aA" trên thanh địa chỉ → Cài đặt trang web → Camera → Cho phép.</p>
+    </div>
+    <div style="flex:1"></div>
+    <div class="btn" style="margin-bottom:34px">Thử lại</div>
+  </div>
+</div>
+
+<!-- 03. Chon tinh huong (v2: sua chu, an thanh tab MVP) -->
 <div class="screen p" data-name="03 Chọn tình huống">
   <div class="status"><span>9:41</span><span>●●● 100%</span></div>
   <div class="pad col" style="flex:1;gap:14px;padding-top:16px">
-    <p class="muted">Xin chào 👋</p>
     <h1>Hôm nay tập tình huống nào?</h1>
     <div class="card col" style="gap:10px;background:#0F9D8A;color:#fff;border:none">
       <div class="row" style="justify-content:space-between"><h2>Đuối nước (trẻ em)</h2><span class="chip" style="background:#fff;color:#0F9D8A">Sẵn sàng</span></div>
-      <p style="font-size:14px;line-height:20px;opacity:.9">Kiểm tra thở, 5 hơi thổi đầu, 30 ép : 2 thổi. Bắt lỗi: nhấc, dốc ngược, vác chạy.</p>
-      <div class="row" style="font-size:13px;opacity:.9"><span>⏱ 4 phút</span><span>· Búp bê trẻ em</span></div>
+      <p style="font-size:14px;line-height:20px;opacity:.9">Kiểm tra phản ứng, gọi 115, ngửa đầu, 5 hơi thổi đầu, 5 chu kỳ 30 ép : 2 thổi. Bắt lỗi nhấc, dốc ngược, vác chạy.</p>
+      <div class="row" style="font-size:13px;opacity:.9"><span>Khoảng 4 phút</span><span>· Búp bê trẻ em</span></div>
     </div>
     <div class="card col" style="gap:8px">
       <div class="row" style="justify-content:space-between"><h2>Co giật</h2><span class="chip warn">Bản demo</span></div>
-      <p class="muted" style="font-size:14px">Bắt lỗi đưa thìa, đũa vào miệng. Cần người đóng vai.</p>
+      <p class="muted" style="font-size:14px">Bắt lỗi đưa thìa, đũa vào miệng. Cần một người đóng vai.</p>
     </div>
     <div class="card col" style="gap:8px;opacity:.6">
       <div class="row" style="justify-content:space-between"><h2>Hóc dị vật</h2><span class="chip soon">Sắp có</span></div>
     </div>
     <div class="card col" style="gap:8px;opacity:.6">
-      <div class="row" style="justify-content:space-between"><h2>Chảy máu · Rắn cắn · Tai nạn</h2><span class="chip soon">Năm 2</span></div>
+      <div class="row" style="justify-content:space-between"><h2>Chảy máu · Rắn cắn · Tai nạn</h2><span class="chip soon">Sắp có</span></div>
     </div>
     <div style="flex:1"></div>
-    <div class="row" style="justify-content:space-around;height:72px;border-top:1px solid #E2E8F0;font-size:12px;font-weight:600;color:#64748B;margin:0 -24px">
-      <span style="color:#0F9D8A">● Tập</span><span>Lịch sử</span><span>Chứng nhận</span><span>Tôi</span>
-    </div>
+    <p class="muted" style="font-size:13px;text-align:center;margin-bottom:30px">Công cụ luyện tập · Gặp nạn nhân thật gọi 115</p>
   </div>
 </div>
 
-<!-- 4. Dat may -->
+<!-- 04. Dat may (v2: so do nhin tu tren xuong) -->
 <div class="screen p" data-name="04 Hướng dẫn đặt máy">
   <div class="status"><span>9:41</span><span>●●● 100%</span></div>
-  <div class="pad col" style="flex:1;gap:16px;padding-top:16px">
-    <p class="muted">Bước 1/2 · Chuẩn bị</p>
-    <h1>Đặt điện thoại đúng chỗ</h1>
-    <div class="card" style="height:280px;position:relative;background:#F8FAFC">
-      <svg width="340" height="250" viewBox="0 0 340 250" xmlns="http://www.w3.org/2000/svg">
-        <rect x="150" y="150" width="120" height="40" rx="12" fill="#FDE68A"/><text x="210" y="175" font-size="12" text-anchor="middle" fill="#92400E">Búp bê</text>
-        <circle cx="200" cy="105" r="16" fill="#0F9D8A"/><rect x="186" y="122" width="28" height="34" rx="8" fill="#0F9D8A"/>
-        <rect x="40" y="40" width="22" height="38" rx="5" fill="#0B1220"/><line x1="51" y1="78" x2="51" y2="200" stroke="#64748B" stroke-width="3"/>
-        <line x1="62" y1="60" x2="190" y2="160" stroke="#0F9D8A" stroke-width="2" stroke-dasharray="6 5"/>
-        <text x="110" y="95" font-size="13" fill="#0F9D8A" font-weight="700">45°</text>
-        <text x="80" y="225" font-size="12" fill="#475569">cách 1,5 – 2,5 m</text>
-        <text x="8" y="140" font-size="12" fill="#475569">cao 0,8–1,2 m</text>
+  <div class="pad col" style="flex:1;gap:14px;padding-top:12px">
+    <p class="muted">Chuẩn bị</p>
+    <h1>Đặt búp bê và điện thoại</h1>
+    <div class="card" style="height:250px;position:relative;background:#F8FAFC;padding:8px">
+      <svg width="324" height="232" viewBox="0 0 324 232" xmlns="http://www.w3.org/2000/svg" font-family="Be Vietnam Pro, Inter, sans-serif">
+        <text x="8" y="16" font-size="11" fill="#64748B">Nhìn từ trên xuống</text>
+        <!-- bup be nam ngua -->
+        <rect x="170" y="40" width="44" height="96" rx="16" fill="#FDE68A"/><circle cx="192" cy="28" r="16" fill="#FCD34D"/>
+        <text x="222" y="92" font-size="12" fill="#92400E">Búp bê</text>
+        <!-- nguoi tap quy canh nguc, phia gan may -->
+        <ellipse cx="146" cy="96" rx="14" ry="26" fill="#0F9D8A"/><circle cx="146" cy="96" r="10" fill="#0B7A6B"/>
+        <text x="84" y="134" font-size="12" fill="#0F766E">Bạn quỳ ở đây</text>
+        <!-- dien thoai nam ngang tren chan may -->
+        <rect x="28" y="182" width="40" height="24" rx="5" fill="#0B1220" transform="rotate(-45 48 194)"/>
+        <line x1="62" y1="180" x2="160" y2="98" stroke="#0F9D8A" stroke-width="2" stroke-dasharray="6 5"/>
+        <path d="M 76 194 A 30 30 0 0 0 70 166" fill="none" stroke="#0F9D8A" stroke-width="2"/>
+        <text x="80" y="180" font-size="13" font-weight="700" fill="#0F9D8A">45°</text>
+        <text x="104" y="160" font-size="12" fill="#475569">khoảng 2 m</text>
+        <text x="8" y="226" font-size="12" fill="#475569">Điện thoại nằm ngang, cao ngang thắt lưng</text>
       </svg>
     </div>
     <div class="col" style="gap:10px;font-size:15px">
-      <div class="row"><span class="chip ok">1</span>Chân máy chéo 45° so với búp bê</div>
-      <div class="row"><span class="chip ok">2</span>Cao ngang thắt lưng, cách 2 bước chân</div>
-      <div class="row"><span class="chip ok">3</span>Xoay ngang điện thoại, bật âm lượng to</div>
+      <div class="row"><span class="chip ok">1</span>Đặt búp bê nằm ngửa trên sàn</div>
+      <div class="row"><span class="chip ok">2</span>Quỳ cạnh ngực búp bê, phía gần máy</div>
+      <div class="row"><span class="chip ok">3</span>Chân máy chéo 45°, cách khoảng 3 bước chân (2 m)</div>
+      <div class="row"><span class="chip ok">4</span>Bật âm lượng to</div>
     </div>
     <div style="flex:1"></div>
-    <div class="btn" style="margin-bottom:34px">Đã đặt xong</div>
+    <p class="muted" style="font-size:13px;text-align:center">Chạm nút bên dưới, bạn sẽ nghe một tiếng bíp thử loa.</p>
+    <div class="btn" style="margin-bottom:30px">Đã đặt xong · thử loa</div>
   </div>
 </div>
 
-<!-- 5. Can chinh -->
-<div class="screen l" data-name="05 Căn chỉnh camera">
-  <div class="cam"></div>
-  <div style="position:absolute;left:250px;top:150px;width:330px;height:150px;border:4px dashed #22C55E;border-radius:24px;background:rgba(34,197,94,.08)"></div>
-  <div style="position:absolute;left:290px;top:205px;width:200px;height:60px;border-radius:20px;background:#FDE68A;opacity:.85"></div>
-  <div style="position:absolute;left:270px;top:118px;font-size:14px;font-weight:700;color:#86EFAC">Đặt búp bê vào khung xanh</div>
-  <div style="position:absolute;left:24px;top:24px;width:200px" class="col">
-    <div style="font-size:22px;font-weight:800;margin-bottom:12px">Căn chỉnh</div>
-    <div class="col" style="gap:8px;font-size:14px">
-      <div class="row"><span class="chip ok">✓</span>Thấy người</div>
-      <div class="row"><span class="chip ok">✓</span>Thấy búp bê</div>
-      <div class="row"><span class="chip warn">!</span>Hơi tối · bật thêm đèn</div>
-    </div>
+<!-- 04b. Xoay ngang -->
+<div class="screen p" data-name="04b Xoay ngang điện thoại" style="background:#0B1220;color:#fff">
+  <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="pad col" style="flex:1;gap:24px;align-items:center;justify-content:center;text-align:center">
+    <svg width="180" height="180" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+      <rect x="62" y="30" width="56" height="100" rx="10" fill="none" stroke="#94A3B8" stroke-width="4"/>
+      <rect x="40" y="96" width="100" height="56" rx="10" fill="none" stroke="#0F9D8A" stroke-width="5"/>
+      <path d="M 132 52 A 48 48 0 0 1 150 92" fill="none" stroke="#0F9D8A" stroke-width="4"/><path d="M 144 90 L 151 100 L 158 88" fill="none" stroke="#0F9D8A" stroke-width="4"/>
+    </svg>
+    <h1 style="font-size:30px">Xoay ngang điện thoại</h1>
+    <p style="font-size:17px;line-height:26px;color:#CBD5E1">Màn hình tự chuyển khi máy đã nằm ngang trên chân máy.</p>
   </div>
-  <div style="position:absolute;right:24px;top:24px;width:180px;text-align:right;font-size:13px;color:#94A3B8">Tự chuyển bước khi đủ 3 điều kiện</div>
+</div>
+
+<!-- 04c. Dang tai bo nhan dien -->
+<div class="screen l" data-name="04c Đang tải bộ nhận diện">
+  <div style="position:absolute;left:80px;top:110px;width:684px" class="col">
+    <div style="font-size:30px;font-weight:800">Đang chuẩn bị bộ nhận diện…</div>
+    <div class="bar" style="height:16px;margin-top:24px"><div style="position:absolute;left:0;top:0;bottom:0;width:60%;background:#0F9D8A;border-radius:8px"></div></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px;font-size:18px;color:#CBD5E1"><span>Lần đầu cần mạng, khoảng 9 MB</span><b style="color:#fff">60%</b></div>
+  </div>
   <div class="foot"><span>Công cụ luyện tập · Gặp thật gọi 115</span><span>Video không rời khỏi máy</span></div>
 </div>
 
-<!-- 6. Kich ban -->
+<!-- 05. Can chinh - chua dat (v2: phai thay vai) -->
+<div class="screen l" data-name="05 Căn chỉnh – chưa thấy vai">
+  <div class="cam"></div>
+  <!-- nguoi quy, dau va vai bi cat o mep tren -->
+  <svg style="position:absolute;left:330px;top:-70px" width="220" height="300" viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#22D3EE" stroke-width="4" fill="none" stroke-linecap="round"><circle cx="70" cy="60" r="18"/><line x1="70" y1="78" x2="70" y2="170"/><line x1="40" y1="96" x2="100" y2="96"/><line x1="100" y1="96" x2="130" y2="200"/><line x1="40" y1="96" x2="122" y2="202"/><line x1="70" y1="170" x2="40" y2="260"/><line x1="70" y1="170" x2="110" y2="260"/></g>
+  </svg>
+  <div style="position:absolute;left:400px;top:150px;width:300px;height:140px;border:4px dashed #22C55E;border-radius:24px;background:rgba(34,197,94,.08)"></div>
+  <div style="position:absolute;left:440px;top:196px;width:200px;height:56px;border-radius:20px;background:#FDE68A;opacity:.85"></div>
+  <div style="position:absolute;left:24px;top:24px;width:330px" class="col">
+    <div style="font-size:26px;font-weight:800;margin-bottom:16px">Căn chỉnh</div>
+    <div class="col" style="gap:12px">
+      <div class="check"><span class="dot n">!</span>Thấy vai và nửa người trên</div>
+      <div class="check"><span class="dot y">✓</span>Búp bê trong khung xanh</div>
+      <div class="check"><span class="dot y">✓</span>Đủ sáng</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:24px;right:24px;bottom:56px;font-size:24px;line-height:32px;font-weight:700;color:#FCD34D">“Lùi máy ra một chút, tôi chưa thấy vai bạn.”</div>
+  <div class="foot"><span>Công cụ luyện tập · Gặp thật gọi 115</span><span>Video không rời khỏi máy</span></div>
+</div>
+
+<!-- 05b. Can chinh - dang khoa -->
+<div class="screen l" data-name="05b Căn chỉnh – đang khóa vị trí">
+  <div class="cam"></div>
+  <svg style="position:absolute;left:330px;top:40px" width="220" height="260" viewBox="0 0 220 260" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#22D3EE" stroke-width="4" fill="none" stroke-linecap="round"><circle cx="70" cy="30" r="16"/><line x1="70" y1="46" x2="70" y2="130"/><line x1="44" y1="62" x2="96" y2="62"/><line x1="96" y1="62" x2="126" y2="150"/><line x1="44" y1="62" x2="118" y2="152"/><line x1="70" y1="130" x2="40" y2="210"/><line x1="70" y1="130" x2="104" y2="210"/></g>
+    <g fill="#fff"><circle cx="44" cy="62" r="5"/><circle cx="96" cy="62" r="5"/></g>
+  </svg>
+  <div style="position:absolute;left:400px;top:170px;width:300px;height:140px;border:4px solid #22C55E;border-radius:24px;background:rgba(34,197,94,.12)"></div>
+  <div style="position:absolute;left:440px;top:216px;width:200px;height:56px;border-radius:20px;background:#FDE68A;opacity:.85"></div>
+  <div style="position:absolute;left:24px;top:24px;width:330px" class="col">
+    <div style="font-size:26px;font-weight:800;margin-bottom:16px">Căn chỉnh</div>
+    <div class="col" style="gap:12px">
+      <div class="check"><span class="dot y">✓</span>Thấy vai và nửa người trên</div>
+      <div class="check"><span class="dot y">✓</span>Búp bê trong khung xanh</div>
+      <div class="check"><span class="dot y">✓</span>Đủ sáng</div>
+    </div>
+  </div>
+  <div class="ring" style="position:absolute;right:28px;top:24px;width:120px;height:120px;border:10px solid #22C55E;border-right-color:#334155;font-size:22px;text-align:center;line-height:26px">Giữ<br>nguyên</div>
+  <div style="position:absolute;left:24px;right:24px;bottom:56px;font-size:24px;line-height:32px;font-weight:700;color:#86EFAC">“Giữ nguyên… Đã khóa vị trí búp bê. Đừng dịch máy trong lúc tập.”</div>
+  <div class="foot"><span>Công cụ luyện tập · Gặp thật gọi 115</span><span>Đủ 3 điều kiện liên tục 2 giây thì tự chuyển</span></div>
+</div>
+
+<!-- 06. Kich ban -->
 <div class="screen l" data-name="06 Kịch bản và đếm ngược">
   <div class="cam" style="opacity:.6"></div>
   <div style="position:absolute;left:40px;top:60px;width:480px" class="col">
-    <span class="chip warn" style="align-self:flex-start;margin-bottom:14px">TÌNH HUỐNG</span>
+    <span class="chip warn" style="align-self:flex-start;margin-bottom:14px;font-size:14px">TÌNH HUỐNG</span>
     <div style="font-size:30px;line-height:40px;font-weight:800">Bé 5 tuổi vừa được kéo lên từ hồ bơi. Bé không phản ứng.</div>
-    <div class="row" style="margin-top:18px;font-size:15px;color:#94A3B8">🔊 Đang đọc to tình huống…</div>
+    <div style="margin-top:18px;font-size:18px;color:#94A3B8">Đang đọc to tình huống…</div>
   </div>
-  <div style="position:absolute;right:70px;top:80px;width:220px;height:220px;border-radius:50%;border:10px solid #0F9D8A;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:800">3</div>
+  <div class="ring" style="position:absolute;right:70px;top:70px;width:220px;height:220px;border:10px solid #0F9D8A;font-size:120px">3</div>
   <div class="foot"><span>Công cụ luyện tập · Gặp thật gọi 115</span><span>Bắt đầu sau đếm ngược</span></div>
 </div>
 
-<!-- 7. Phien tap binh thuong -->
-<div class="screen l" data-name="07 Phiên tập – đúng">
+<!-- 07a. Buoc 1 Kiem tra phan ung -->
+<div class="screen l" data-name="07a Bước 1 – Kiểm tra phản ứng">
   <div class="cam"></div>
-  <svg class="figure" width="220" height="220" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
-    <rect x="70" y="160" width="140" height="44" rx="16" fill="#FDE68A" opacity=".85"/>
-    <g stroke="#22D3EE" stroke-width="4" fill="none" stroke-linecap="round"><circle cx="70" cy="40" r="16"/><line x1="70" y1="56" x2="70" y2="120"/><line x1="70" y1="70" x2="120" y2="150"/><line x1="70" y1="70" x2="110" y2="152"/><line x1="70" y1="120" x2="40" y2="200"/><line x1="70" y1="120" x2="100" y2="200"/></g>
-    <g fill="#fff"><circle cx="70" cy="56" r="4"/><circle cx="70" cy="120" r="4"/><circle cx="115" cy="151" r="5"/></g>
-  </svg>
-  <div class="hud"><span class="step done">✓ Phản ứng</span><span class="step done">✓ Gọi 115</span><span class="step done">✓ Ngửa đầu</span><span class="step done">✓ 5 hơi thổi</span><span class="step now">Ép tim 30 : 2 · chu kỳ 2/5</span></div>
-  <div class="prompt"><div style="font-size:16px;color:#86EFAC;font-weight:700;margin-bottom:6px">● Tốt lắm</div><div class="big">Ép tiếp,<br>giữ nhịp này</div></div>
-  <div class="gauge"><div class="row" style="justify-content:space-between;font-size:13px;color:#94A3B8"><span>Nhịp ép</span><span>lần/phút</span></div>
-    <div style="font-size:52px;font-weight:800;color:#22C55E;line-height:60px">112</div>
-    <div class="bar"><div class="zone"></div><div class="needle" style="left:52%"></div></div>
-    <div class="row" style="justify-content:space-between;font-size:11px;color:#64748B;margin-top:6px"><span>80</span><span>100–120</span><span>140</span></div>
-    <div class="row" style="justify-content:space-between;margin-top:12px;font-size:14px"><span>Lần ép</span><b>18 / 30</b></div>
+  <div class="top"><span>Bước 1/5 · Kiểm tra phản ứng</span><span class="dim">Đã tập 0:04</span></div>
+  <div class="prompt"><div class="big">Vỗ vai,<br>gọi to</div><div class="sub">“Bé ơi, bé có sao không?”</div></div>
+  <div class="panel col" style="gap:14px;justify-content:center;align-items:center;text-align:center">
+    <svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="34" r="16" fill="#FCD34D"/><rect x="38" y="52" width="44" height="56" rx="14" fill="#FDE68A"/><g stroke="#22D3EE" stroke-width="6" stroke-linecap="round"><line x1="20" y1="40" x2="40" y2="58"/><line x1="100" y1="40" x2="80" y2="58"/></g></svg>
+    <div class="lbl" style="font-size:18px">Đặt hai tay lên vai búp bê</div>
   </div>
-  <div class="foot"><span>Công cụ luyện tập · Gặp thật gọi 115</span><span>02:14</span></div>
 </div>
 
-<!-- 8. Canh bao -->
-<div class="screen l" data-name="08 Phiên tập – cảnh báo">
+<!-- 07b. Buoc 2 Goi 115 (v2: tu qua sau 5 giay, khong cham may) -->
+<div class="screen l" data-name="07b Bước 2 – Gọi 115">
+  <div class="cam"></div>
+  <div class="top"><span>Bước 2/5 · Gọi 115</span><span class="dim">Đã tập 0:12</span></div>
+  <div class="prompt"><div class="big">Gọi 115,<br>bật loa ngoài</div><div class="sub">Đang tập nên không cần gọi thật. Hãy nói to “Gọi 115!” rồi làm tiếp.</div></div>
+  <div class="panel col" style="gap:12px;justify-content:center;align-items:center;text-align:center">
+    <div class="ring" style="width:150px;height:150px;border:10px solid #0F9D8A;font-size:80px">5</div>
+    <div class="lbl" style="font-size:18px">Tự sang bước tiếp theo</div>
+  </div>
+</div>
+
+<!-- 07c. Buoc 3 Ngua dau nang cam -->
+<div class="screen l" data-name="07c Bước 3 – Ngửa đầu nâng cằm">
+  <div class="cam"></div>
+  <div class="top"><span>Bước 3/5 · Ngửa đầu nâng cằm</span><span class="dim">Đã tập 0:20</span></div>
+  <div class="prompt"><div class="big">Ngửa đầu,<br>nâng cằm</div><div class="sub">Một tay đặt trên trán, hai ngón tay nâng cằm.</div></div>
+  <div class="panel col" style="gap:14px;justify-content:center;align-items:center;text-align:center">
+    <svg width="150" height="110" viewBox="0 0 150 110" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="60" width="130" height="34" rx="14" fill="#FDE68A"/><circle cx="34" cy="52" r="20" fill="#FCD34D"/><path d="M 20 40 Q 34 22 52 34" fill="none" stroke="#22D3EE" stroke-width="6" stroke-linecap="round"/><path d="M 52 64 L 62 54" stroke="#22D3EE" stroke-width="6" stroke-linecap="round"/></svg>
+    <div class="check" style="font-size:18px"><span class="dot w">…</span>Đang chờ đầu ngửa</div>
+  </div>
+</div>
+
+<!-- 07d. Buoc 4 Thoi ngat - bo dem hoi (dung chung cho 2 hoi trong chu ky) -->
+<div class="screen l" data-name="07d Bước 4 – 5 hơi thổi đầu">
+  <div class="cam"></div>
+  <div class="top"><span>Bước 4/5 · 5 hơi thổi đầu</span><span class="dim">Đã tập 0:31</span></div>
+  <div class="prompt"><div class="big">Thổi 5 hơi</div><div class="sub">Giữ đầu ngửa trong lúc thổi.</div></div>
+  <div class="panel col" style="gap:18px;justify-content:center;align-items:center;text-align:center">
+    <div class="lbl">Hơi thổi</div>
+    <div class="count">2<span style="font-size:36px;color:#94A3B8"> / 5</span></div>
+    <div class="row" style="gap:10px"><span class="dot y" style="width:30px;height:30px"></span><span class="dot y" style="width:30px;height:30px"></span><span class="dot w" style="width:30px;height:30px"></span><span class="dot w" style="width:30px;height:30px"></span><span class="dot w" style="width:30px;height:30px"></span></div>
+  </div>
+</div>
+
+<!-- 07. Ep tim - dung (v2: gon, chu to) -->
+<div class="screen l" data-name="07 Bước 5 – Ép tim, đúng nhịp">
+  <div class="cam"></div>
+  <div class="top"><span>Bước 5/5 · Chu kỳ 2/5</span><span class="dim">Đã tập 2:14</span></div>
+  <div class="prompt"><div class="state" style="color:#86EFAC">● Tốt lắm</div><div class="big">Ép tiếp,<br>giữ nhịp này</div></div>
+  <div class="panel col">
+    <div class="lbl">Lần ép</div>
+    <div class="count">18<span style="font-size:36px;color:#94A3B8"> / 30</span></div>
+    <div style="height:1px;background:rgba(255,255,255,.12);margin:10px 0"></div>
+    <div class="row" style="justify-content:space-between"><span class="lbl">Nhịp ép /phút</span><span style="font-size:20px;font-weight:800;color:#22C55E">● Tốt</span></div>
+    <div style="font-size:48px;font-weight:800;color:#22C55E;line-height:56px">112</div>
+    <div class="bar"><div class="zone"></div><div class="needle" style="left:53.3%"></div></div>
+    <div class="scale"><span>80</span><span>100–120</span><span>140</span></div>
+  </div>
+</div>
+
+<!-- 08. Ep tim - canh bao (v2: kim dung ti le) -->
+<div class="screen l" data-name="08 Bước 5 – Ép tim, cảnh báo chậm">
   <div class="cam"></div>
   <div style="position:absolute;inset:0;box-shadow:inset 0 0 0 10px #F59E0B"></div>
-  <div class="hud"><span class="step done">✓ Phản ứng</span><span class="step done">✓ Gọi 115</span><span class="step done">✓ Ngửa đầu</span><span class="step done">✓ 5 hơi thổi</span><span class="step now" style="background:#F59E0B">Ép tim · chu kỳ 3/5</span></div>
-  <div class="prompt"><div style="font-size:16px;color:#FCD34D;font-weight:700;margin-bottom:6px">▲ Chậm quá</div><div class="big" style="color:#FCD34D">Ép nhanh hơn!</div><div style="font-size:18px;color:#CBD5E1;margin-top:10px">Theo nhịp tiếng bíp: 2 lần mỗi giây</div></div>
-  <div class="gauge"><div class="row" style="justify-content:space-between;font-size:13px;color:#94A3B8"><span>Nhịp ép</span><span>lần/phút</span></div>
-    <div style="font-size:52px;font-weight:800;color:#F59E0B;line-height:60px">86</div>
-    <div class="bar"><div class="zone"></div><div class="needle" style="left:15%"></div></div>
-    <div class="row" style="justify-content:space-between;font-size:11px;color:#64748B;margin-top:6px"><span>80</span><span>100–120</span><span>140</span></div>
-    <div class="row" style="justify-content:space-between;margin-top:12px;font-size:14px"><span>Lần ép</span><b>9 / 30</b></div>
+  <div class="top" style="left:10px;right:10px;top:10px"><span>Bước 5/5 · Chu kỳ 3/5</span><span class="dim">Đã tập 2:41</span></div>
+  <div class="prompt"><div class="state" style="color:#FCD34D">▲ Chậm quá</div><div class="big" style="color:#FCD34D">Ép nhanh hơn!</div><div class="sub">Ép theo tiếng bíp.</div></div>
+  <div class="panel col" style="right:26px;bottom:26px">
+    <div class="lbl">Lần ép</div>
+    <div class="count">9<span style="font-size:36px;color:#94A3B8"> / 30</span></div>
+    <div style="height:1px;background:rgba(255,255,255,.12);margin:10px 0"></div>
+    <div class="row" style="justify-content:space-between"><span class="lbl">Nhịp ép /phút</span><span style="font-size:20px;font-weight:800;color:#F59E0B">▲ Chậm</span></div>
+    <div style="font-size:48px;font-weight:800;color:#F59E0B;line-height:56px">86</div>
+    <div class="bar"><div class="zone"></div><div class="needle" style="left:10%"></div></div>
+    <div class="scale"><span>80</span><span>100–120</span><span>140</span></div>
   </div>
-  <div class="foot"><span>Công cụ luyện tập · Gặp thật gọi 115</span><span>02:41</span></div>
 </div>
 
-<!-- 9. Loi chet nguoi -->
-<div class="screen l" data-name="09 Phiên tập – lỗi chết người" style="background:#7F1D1D">
+<!-- 08b. Mat khung (vang, tam dung) -->
+<div class="screen l" data-name="08b Mất khung – tạm dừng" style="background:#78350F">
+  <div style="position:absolute;inset:0;background:#B45309"></div>
+  <div class="top" style="background:rgba(0,0,0,.25)"><span class="row" style="gap:10px"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" rx="1" fill="#fff"/><rect x="12" y="2" width="5" height="16" rx="1" fill="#fff"/></svg>TẠM DỪNG</span><span style="font-weight:600;opacity:.85">Bước 5/5 · Chu kỳ 3/5</span></div>
+  <div style="position:absolute;left:40px;top:90px;width:760px">
+    <div style="font-size:52px;line-height:60px;font-weight:900">Đưa búp bê vào khung hình</div>
+    <div style="font-size:24px;line-height:32px;font-weight:700;margin-top:16px">Tôi không thấy búp bê hơn 2 giây. Phiên tự chạy tiếp khi thấy lại.</div>
+    <div style="font-size:20px;line-height:28px;margin-top:12px;opacity:.9">Nếu bạn đã dịch máy: sau 10 giây app mở lại bước căn chỉnh nhanh.</div>
+  </div>
+</div>
+
+<!-- 09. Loi chet nguoi (v2: dieu kien thoat to, cau doi theo buoc) -->
+<div class="screen l" data-name="09 Lỗi chết người – nhấc búp bê" style="background:#7F1D1D">
   <div style="position:absolute;inset:0;background:#DC2626"></div>
-  <div style="position:absolute;left:0;right:0;top:0;height:52px;display:flex;align-items:center;padding:0 20px;background:rgba(0,0,0,.25);font-size:13px;font-weight:700;letter-spacing:1px">⏸ PHIÊN TẠM DỪNG · LỖI NGUY HIỂM</div>
+  <div class="top" style="background:rgba(0,0,0,.25)"><span class="row" style="gap:10px"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" rx="1" fill="#fff"/><rect x="12" y="2" width="5" height="16" rx="1" fill="#fff"/></svg>TẠM DỪNG · LỖI NGUY HIỂM</span><span style="font-weight:600;opacity:.85">Bước 5/5</span></div>
   <div style="position:absolute;left:40px;top:80px;width:560px">
     <div style="font-size:64px;line-height:70px;font-weight:900">ĐẶT XUỐNG!</div>
-    <div style="font-size:28px;line-height:36px;font-weight:700;margin-top:12px">Đừng vác chạy, đừng dốc ngược.</div>
-    <div style="font-size:20px;line-height:28px;margin-top:10px;opacity:.9">Đặt bé nằm ngửa và thổi ngạt 5 hơi.</div>
+    <div style="font-size:30px;line-height:38px;font-weight:800;margin-top:12px">Đặt bé nằm ngửa trên sàn để tập tiếp.</div>
+    <div style="font-size:20px;line-height:28px;margin-top:10px;opacity:.9">Đừng vác chạy, đừng dốc ngược. Bé cần được ép tim ngay.</div>
   </div>
-  <div style="position:absolute;right:40px;top:90px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:90px;font-weight:900">!</div>
-  <div class="foot" style="background:rgba(0,0,0,.25);color:#FECACA"><span>Phát hiện: búp bê bị nhấc khỏi sàn &gt; 0,5 giây</span><span>Tiếp tục khi búp bê nằm lại trên sàn</span></div>
+  <div class="ring" style="position:absolute;right:40px;top:90px;width:180px;height:180px;background:rgba(255,255,255,.15);font-size:90px;font-weight:900">!</div>
+  <div class="foot" style="background:rgba(0,0,0,.25);color:#FECACA"><span>Phát hiện: búp bê bị nhấc khỏi sàn hơn 0,5 giây</span><span>Công cụ luyện tập</span></div>
 </div>
 
-<!-- 10. Co giat demo -->
+<!-- 09b. Da sua -->
+<div class="screen l" data-name="09b Đã sửa – tiếp tục" style="background:#14532D">
+  <div style="position:absolute;inset:0;background:#15803D"></div>
+  <div style="position:absolute;left:40px;top:96px;width:560px">
+    <div style="font-size:60px;line-height:68px;font-weight:900">Tốt!</div>
+    <div style="font-size:32px;line-height:40px;font-weight:800;margin-top:12px">Tiếp tục bước 5: Ép tim</div>
+    <div style="font-size:20px;line-height:28px;margin-top:10px;opacity:.9">Bé đã nằm trên sàn. Quay lại đúng bước đang làm.</div>
+  </div>
+  <div class="ring" style="position:absolute;right:40px;top:90px;width:180px;height:180px;background:rgba(255,255,255,.18);font-size:96px">✓</div>
+  <div class="foot" style="background:rgba(0,0,0,.2);color:#DCFCE7"><span>Hiện khoảng 1,5 giây rồi tự chuyển</span><span>Lỗi vẫn được ghi trong kết quả</span></div>
+</div>
+
+<!-- 10. Co giat - loi vat vao mieng -->
 <div class="screen l" data-name="10 Co giật – lỗi vật vào miệng" style="background:#7F1D1D">
   <div style="position:absolute;inset:0;background:#DC2626"></div>
-  <div style="position:absolute;left:0;right:0;top:0;height:52px;display:flex;align-items:center;padding:0 20px;background:rgba(0,0,0,.25);font-size:13px;font-weight:700;letter-spacing:1px">CO GIẬT · BẢN DEMO</div>
+  <div class="top" style="background:rgba(0,0,0,.25)"><span class="row" style="gap:10px"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" rx="1" fill="#fff"/><rect x="12" y="2" width="5" height="16" rx="1" fill="#fff"/></svg>CO GIẬT · BẢN DEMO · TẠM DỪNG</span><span style="font-weight:600;opacity:.85">Cơn giật 01:12</span></div>
   <div style="position:absolute;left:40px;top:80px;width:600px">
-    <div style="font-size:56px;line-height:64px;font-weight:900">BỎ THÌA RA!</div>
-    <div style="font-size:26px;line-height:34px;font-weight:700;margin-top:12px">Không nhét gì vào miệng người co giật.</div>
-    <div style="font-size:20px;line-height:28px;margin-top:10px;opacity:.9">Dẹp vật cứng xung quanh và bấm giờ cơn giật.</div>
+    <div style="font-size:60px;line-height:66px;font-weight:900">BỎ THÌA RA!</div>
+    <div style="font-size:28px;line-height:36px;font-weight:800;margin-top:12px">Không nhét gì vào miệng người co giật.</div>
+    <div style="font-size:20px;line-height:28px;margin-top:10px;opacity:.9">Dẹp vật cứng xung quanh, bấm giờ cơn giật. Quá 5 phút gọi 115.</div>
   </div>
-  <div style="position:absolute;right:40px;bottom:64px;background:rgba(0,0,0,.25);border-radius:16px;padding:12px 18px;font-size:14px">⏱ Cơn giật: 01:12 · quá 5 phút gọi 115</div>
-  <div class="foot" style="background:rgba(0,0,0,.25);color:#FECACA"><span>Phát hiện: vật (thìa) gần miệng người đóng vai</span><span>Công cụ luyện tập</span></div>
+  <div class="foot" style="background:rgba(0,0,0,.25);color:#FECACA"><span>Phát hiện: vật gần miệng người đóng vai hơn 0,5 giây</span><span>Tiếp tục khi vật rời miệng hơn 1 giây</span></div>
 </div>
 
-<!-- 11. Ket qua -->
+<!-- 11a. Hoan thanh -->
+<div class="screen l" data-name="11a Hoàn thành 5 chu kỳ" style="background:#0F9D8A">
+  <div style="position:absolute;left:40px;top:90px;width:600px">
+    <div style="font-size:56px;line-height:64px;font-weight:900">Xong 5 chu kỳ!</div>
+    <div style="font-size:26px;line-height:34px;font-weight:700;margin-top:14px">Ngoài đời: ép tim tiếp cho đến khi nhân viên cấp cứu tới hoặc bé thở lại.</div>
+    <div style="font-size:20px;margin-top:14px;opacity:.9">Đang mở kết quả…</div>
+  </div>
+  <div class="ring" style="position:absolute;right:40px;top:90px;width:180px;height:180px;background:rgba(255,255,255,.18);font-size:96px">✓</div>
+</div>
+
+<!-- 11c. Phien da dung -->
+<div class="screen l" data-name="11c Phiên đã dừng">
+  <div style="position:absolute;left:40px;top:60px;width:760px">
+    <div style="font-size:44px;line-height:52px;font-weight:900">Phiên đã dừng</div>
+    <div style="font-size:22px;line-height:30px;margin-top:12px;color:#CBD5E1">Không thấy người tập hơn 30 giây.</div>
+  </div>
+  <div class="row" style="position:absolute;left:40px;right:40px;bottom:48px;gap:20px">
+    <div class="btn" style="flex:1;height:84px;font-size:26px;border-radius:20px">Tập tiếp</div>
+    <div class="btn ghost" style="flex:1;height:84px;font-size:26px;border-radius:20px;background:transparent;color:#fff;border-color:#64748B">Thoát</div>
+  </div>
+</div>
+
+<!-- 10a. Co giat - chuan bi demo -->
+<div class="screen p" data-name="10a Co giật – chuẩn bị demo">
+  <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="pad col" style="flex:1;gap:14px;padding-top:16px">
+    <span class="chip warn" style="align-self:flex-start">BẢN DEMO</span>
+    <h1>Co giật: cần 2 người</h1>
+    <p class="muted" style="font-size:16px;line-height:24px">Một người đóng vai đang co giật, một người tập sơ cứu. App bắt lỗi đưa vật vào miệng.</p>
+    <div class="card col" style="gap:12px;font-size:15px">
+      <div class="row"><span class="chip ok">1</span>Người đóng vai nằm trên sàn, mặt hướng về máy</div>
+      <div class="row"><span class="chip ok">2</span>Đặt máy như bài Đuối nước, thấy rõ đầu người đóng vai</div>
+      <div class="row"><span class="chip ok">3</span>Người tập cầm thìa nhựa, thử đưa lại gần miệng</div>
+    </div>
+    <div class="safety"><b>An toàn khi tập:</b> chỉ đưa thìa lại gần, không đưa thật vào miệng. Dùng thìa nhựa.</div>
+    <div style="flex:1"></div>
+    <div class="btn" style="margin-bottom:34px">Bắt đầu demo</div>
+  </div>
+</div>
+
+<!-- 10b. Co giat - ket qua demo -->
+<div class="screen p" data-name="10b Co giật – kết quả demo">
+  <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="pad col" style="flex:1;gap:14px;padding-top:16px">
+    <p class="muted">Co giật · bản demo · 1 phút 30 giây</p>
+    <div class="card col" style="gap:6px;background:#FEF2F2;border-color:#FECACA">
+      <span class="chip bad" style="align-self:flex-start">ĐÃ BẮT ĐƯỢC LỖI</span>
+      <h1 style="font-size:24px;line-height:32px">Đưa thìa vào miệng (0:12)</h1>
+      <p class="muted" style="font-size:14px">App phát hiện vật gần miệng người đóng vai và dừng phiên.</p>
+    </div>
+    <div class="card col" style="gap:10px;font-size:15px;line-height:22px">
+      <h2 style="font-size:16px">Làm đúng khi có người co giật</h2>
+      <div>• Không nhét gì vào miệng, không đè giữ tay chân.</div>
+      <div>• Dẹp vật cứng xung quanh, kê đầu bằng vật mềm.</div>
+      <div>• Bấm giờ cơn giật. Quá 5 phút: gọi 115.</div>
+      <div>• Hết cơn: đặt nằm nghiêng.</div>
+    </div>
+    <div class="safety">Công cụ luyện tập, không thay chứng chỉ sơ cứu. Gặp người thật: gọi <b>115</b>.</div>
+    <div style="flex:1"></div>
+    <div class="btn">Làm lại demo</div>
+    <div class="btn ghost" style="margin-bottom:30px">Về chọn tình huống</div>
+  </div>
+</div>
+
+<!-- 11. Ket qua - chua dat (v2) -->
 <div class="screen p" data-name="11 Kết quả – chưa đạt">
   <div class="status"><span>9:41</span><span>●●● 100%</span></div>
-  <div class="pad col" style="flex:1;gap:14px;padding-top:8px">
-    <p class="muted">Đuối nước · 10/11 · 4 phút 12 giây</p>
-    <div class="card col" style="gap:6px;background:#FEF2F2;border-color:#FECACA">
-      <span class="chip bad" style="align-self:flex-start">CHƯA ĐẠT</span>
-      <h1 style="font-size:26px">Còn 1 lỗi nguy hiểm</h1>
-      <p class="muted" style="font-size:14px">Điểm kỹ thuật 82/100, nhưng chưa đạt vì có lỗi có thể gây hại.</p>
+  <div class="pad col" style="flex:1;gap:12px;padding-top:4px">
+    <p class="muted" style="font-size:14px">Đuối nước · 12/11 · 4 phút 12 giây</p>
+    <div class="card col" style="gap:6px;background:#FEF2F2;border-color:#FECACA;padding:16px">
+      <span class="chip bad" style="align-self:flex-start">✗ CHƯA ĐẠT</span>
+      <h1 style="font-size:24px;line-height:32px">Có 1 lỗi nguy hiểm (0:21)</h1>
+      <p class="muted" style="font-size:14px;line-height:20px">Điểm kỹ thuật 82/100, nhưng chưa đạt vì đã có lỗi có thể gây hại cho bé.</p>
     </div>
-    <div class="card col" style="gap:10px">
-      <h2 style="font-size:16px">Dòng thời gian</h2>
-      <div style="height:22px;border-radius:11px;background:#DCFCE7;position:relative">
-        <div style="position:absolute;left:8%;width:6%;top:0;bottom:0;background:#EF4444;border-radius:4px"></div>
-        <div style="position:absolute;left:55%;width:10%;top:0;bottom:0;background:#F59E0B;border-radius:4px"></div>
+    <div class="card col" style="gap:8px;padding:14px 16px">
+      <h2 style="font-size:15px">Dòng thời gian</h2>
+      <div style="height:20px;border-radius:10px;background:#DCFCE7;position:relative">
+        <div style="position:absolute;left:8%;width:4%;top:0;bottom:0;background:#EF4444;border-radius:4px"></div>
+        <div style="position:absolute;left:64%;width:8%;top:0;bottom:0;background:#F59E0B;border-radius:4px"></div>
       </div>
-      <div class="row" style="font-size:13px;justify-content:space-between"><span style="color:#B91C1C">● 0:21 Nhấc búp bê lên</span><span style="color:#B45309">● 2:41 Ép chậm</span></div>
+      <div class="row" style="justify-content:space-between;font-size:12px;color:#64748B"><span>0:00</span><span>4:12</span></div>
+      <div class="col" style="gap:4px;font-size:13px"><span style="color:#B91C1C">✗ 0:21 Nhấc búp bê lên (lỗi nguy hiểm)</span><span style="color:#B45309">▲ 2:41 Ép chậm, 86 lần/phút</span></div>
     </div>
-    <div class="card col" style="gap:8px;font-size:14px">
-      <div class="row" style="justify-content:space-between"><span>Kiểm tra phản ứng</span><span class="chip ok">Đúng</span></div>
-      <div class="row" style="justify-content:space-between"><span>5 hơi thổi đầu</span><span class="chip ok">5/5</span></div>
-      <div class="row" style="justify-content:space-between"><span>Nhịp ép trung bình</span><b>108 /phút</b></div>
-      <div class="row" style="justify-content:space-between"><span>Thời gian trong dải 100–120</span><b>74%</b></div>
+    <div class="card col" style="gap:7px;padding:14px 16px">
+      <div class="stp"><span>Kiểm tra phản ứng</span><span class="chip ok">✓ Đúng</span></div>
+      <div class="stp"><span>Gọi 115</span><span class="chip ok">✓ Đã nhắc</span></div>
+      <div class="stp"><span>Ngửa đầu nâng cằm</span><span class="chip ok">✓ Đúng</span></div>
+      <div class="stp"><span>5 hơi thổi đầu</span><span class="chip ok">✓ 5/5</span></div>
+      <div class="stp"><span>Chu kỳ 30 : 2</span><span class="chip ok">✓ 5/5</span></div>
+      <div class="stp"><span>Nhịp ép trung bình</span><b>108 /phút</b></div>
+      <div class="stp"><span>Thời gian trong dải 100–120</span><b>74%</b></div>
+      <div class="stp"><span>Độ sâu ép</span><span class="chip soon">Chưa đo</span></div>
     </div>
-    <div class="card" style="background:#F0FDFA;border-color:#99F6E4;font-size:14px;line-height:20px"><b>Lời khuyên:</b> Khi thấy bé, giữ bé nằm yên trên sàn. Không nhấc lên trước khi thổi ngạt.</div>
+    <div class="card" style="background:#F0FDFA;border-color:#99F6E4;font-size:14px;line-height:20px;padding:14px 16px"><b>Lời khuyên:</b> Giữ bé nằm yên trên sàn. Không nhấc bé lên trước khi thổi ngạt và ép tim.</div>
     <div style="flex:1"></div>
-    <div class="btn">Tập lại phần sai</div>
-    <div class="btn ghost" style="margin-bottom:30px">Về trang chủ</div>
+    <div class="row" style="gap:10px;margin-bottom:26px"><div class="btn" style="flex:1">Tập lại</div><div class="btn ghost" style="flex:1">Về trang chủ</div></div>
+  </div>
+</div>
+
+<!-- 11b. Ket qua - dat -->
+<div class="screen p" data-name="11b Kết quả – đạt">
+  <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+  <div class="pad col" style="flex:1;gap:12px;padding-top:4px">
+    <p class="muted" style="font-size:14px">Đuối nước · 12/11 · 3 phút 48 giây</p>
+    <div class="card col" style="gap:8px;background:#F0FDF4;border-color:#BBF7D0;padding:16px">
+      <div class="row"><div class="icon" style="background:#22C55E;color:#fff;border-radius:50%">✓</div><span class="chip ok">ĐẠT</span></div>
+      <h1 style="font-size:24px;line-height:32px">Không có lỗi nguy hiểm</h1>
+      <p class="muted" style="font-size:14px;line-height:20px">Điểm kỹ thuật 91/100.</p>
+    </div>
+    <div class="card col" style="gap:7px;padding:14px 16px">
+      <div class="stp"><span>Kiểm tra phản ứng</span><span class="chip ok">✓ Đúng</span></div>
+      <div class="stp"><span>Gọi 115</span><span class="chip ok">✓ Đã nhắc</span></div>
+      <div class="stp"><span>Ngửa đầu nâng cằm</span><span class="chip ok">✓ Đúng</span></div>
+      <div class="stp"><span>5 hơi thổi đầu</span><span class="chip ok">✓ 5/5</span></div>
+      <div class="stp"><span>Chu kỳ 30 : 2</span><span class="chip ok">✓ 5/5</span></div>
+      <div class="stp"><span>Nhịp ép trung bình</span><b>113 /phút</b></div>
+      <div class="stp"><span>Thời gian trong dải 100–120</span><b>88%</b></div>
+      <div class="stp"><span>Độ sâu ép</span><span class="chip soon">Chưa đo</span></div>
+    </div>
+    <div class="card" style="background:#F0FDFA;border-color:#99F6E4;font-size:14px;line-height:20px;padding:14px 16px"><b>Lời khuyên:</b> Nhịp đôi lúc nhanh hơn 120. Ép theo tiếng bíp để giữ đều.</div>
+    <div class="safety">Đạt trong app không thay chứng chỉ sơ cứu. Gặp nạn nhân thật: gọi <b>115</b>.</div>
+    <div style="flex:1"></div>
+    <div class="row" style="gap:10px;margin-bottom:26px"><div class="btn" style="flex:1">Tập lại</div><div class="btn ghost" style="flex:1">Về trang chủ</div></div>
   </div>
 </div>
 
