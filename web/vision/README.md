@@ -7,16 +7,18 @@ Phần thị giác máy của bản web (Han phụ trách). Chuyển từ `kill_
 | `signal.js` | Lọc thông dải 1–3 Hz, tìm đỉnh, FFT, độ đều. Khớp số với bản Python (có test). |
 | `rate.js` | `RateMeter`: đo nhịp và đếm lần ép theo thời gian thực, cửa sổ 8 giây, cập nhật mỗi giây. |
 | `pose.js` | `createVision()`: chạy MediaPipe Pose trên video, phát tin nhắn theo hợp đồng JSON cho app. |
-| `demo.html` | Trang thử: mở camera sau hoặc chọn file video, hiện nhịp, số lần ép, trạng thái. |
+| `demo.html` | Trang thử: mở camera trước (hoặc `?cam=back`) hoặc chọn file video, hiện nhịp, số lần ép, trạng thái. |
 | `test/` | Test Node so với Python và với 8 clip của kill test 1. |
 
 ## Dùng trong app (cho Vinh)
+
+Dùng **camera trước** (`facingMode: "user"`): màn hình phải quay về phía người tập để đọc lời nhắc và nhìn kim nhịp từ 2 m. Lật gương phần hiển thị (`transform: scaleX(-1)` cho video và lớp vẽ) để người tập thấy mình như soi gương. Tọa độ trong `msg` là của ảnh gốc, chưa lật; nếu vẽ điểm khớp lên lớp đã lật thì không cần đổi gì.
 
 ```js
 import { createVision } from "./vision/pose.js";
 
 const vision = await createVision({ onFrame: (msg) => app.onSignal(msg) });
-await vision.attach(videoElement);  // video đang phát camera sau
+await vision.attach(videoElement);  // video đang phát camera trước
 vision.meter.resetCount();          // đầu mỗi chu kỳ 30 ép
 vision.meter.reset();               // khi mất khung lâu / căn chỉnh lại
 vision.close();                     // rời phiên
