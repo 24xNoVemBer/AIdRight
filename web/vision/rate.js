@@ -4,7 +4,7 @@
 import { FS, BAND, bandpass, findPeaks, rateFft, periodicity, std } from "./signal.js";
 
 // Tăng mỗi khi đổi cách đo, để trang thử hiện ra và biết điện thoại đang chạy bản nào.
-export const VERSION = "12/11-f: đo theo hướng cánh tay (máy xoay ngang vẫn đo được)";
+export const VERSION = "12/11-g: bỏ đỉnh lẻ trước khi bắt đầu ép";
 
 const DEFAULTS = {
   windowS: 8, // độ dài cửa sổ phân tích
@@ -132,7 +132,15 @@ export class RateMeter {
       return Math.min(top - lo(i - h, i), top - lo(i + 1, i + h + 1)) >= o.rawPromK * p2p;
     };
     const cand = peaks.filter((i) => this.t0 + i / FS <= tEnd - edgeS && Math.abs(x[i] - base) <= o.baseK * p2p && (!catchUp || realPeak(i)));
-    for (const i of cand) {
+    // Vừa chuyển sang đang ép: bỏ các đỉnh lẻ đứng tách hẳn khỏi chuỗi ép (cách lần ép kế tiếp quá
+    // 2,5 nhịp), ví dụ một cử động lúc vào tư thế rồi mấy giây sau mới ép (iPhone 12/11: 32 → 31, thật 30).
+    let from = 0;
+    if (!this.state.active) {
+      const gapMax = 2.5 * (60 / raw) * FS;
+      from = cand.length - 1;
+      while (from > 0 && cand[from] - cand[from - 1] <= gapMax) from--;
+    }
+    for (const i of cand.slice(Math.max(0, from))) {
       const tp = this.t0 + i / FS;
       if (tp - this.lastPeakT >= minGap) {
         this.count++;
