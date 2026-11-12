@@ -53,10 +53,13 @@ Các link trên đang ở chế độ riêng tư của chủ sở hữu. Thành 
 │   └── screens.html          # Nguồn HTML các màn (Vòng 1 v2 + khung MVP), dùng để dựng trên Figma
 ├── docs/
 │   └── specs/                # Spec thiết kế UI/UX
-└── kill_test_1/              # Thử nghiệm: đo nhịp ép tim từ camera
-    ├── cpr_rate.py           # Trích cổ tay (MediaPipe Pose), lọc 1–3 Hz, đếm đỉnh + FFT, chấm điểm
-    ├── scan.py               # Quét video dài, tìm đoạn ép tim liên tục
-    └── labels.csv            # Nhịp đếm tay của các clip thử
+├── kill_test_1/              # Thử nghiệm: đo nhịp ép tim từ camera
+│   ├── cpr_rate.py           # Trích cổ tay (MediaPipe Pose), lọc 1–3 Hz, đếm đỉnh + FFT, chấm điểm
+│   ├── scan.py               # Quét video dài, tìm đoạn ép tim liên tục
+│   ├── export_fixtures.py    # Xuất dữ liệu mẫu để test bản web khớp bản Python
+│   └── labels.csv            # Nhịp đếm tay của các clip thử
+└── web/                      # Bản web Vòng 1
+    └── vision/               # Đo nhịp và đếm lần ép trên trình duyệt (xem web/vision/README.md)
 ```
 
 ## Kill test 1: đo nhịp ép tim từ camera
