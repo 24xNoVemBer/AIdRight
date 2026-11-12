@@ -4,7 +4,7 @@
 import { FS, BAND, bandpass, findPeaks, rateFft, periodicity, std } from "./signal.js";
 
 // Tăng mỗi khi đổi cách đo, để trang thử hiện ra và biết điện thoại đang chạy bản nào.
-export const VERSION = "12/11-d: không đếm bù lúc quỳ xuống";
+export const VERSION = "12/11-e: sửa camera trực tiếp trên iPhone";
 
 const DEFAULTS = {
   windowS: 8, // độ dài cửa sổ phân tích

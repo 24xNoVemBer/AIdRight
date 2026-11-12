@@ -68,7 +68,7 @@ export async function createVision({ model = "full", onFrame = () => {}, rate = 
   // sinh đỉnh giả (clip 09: đếm 34 thay vì 30).
   const HAS_RVFC = typeof HTMLVideoElement !== "undefined" && "requestVideoFrameCallback" in HTMLVideoElement.prototype;
   const schedule = () => {
-    handle = HAS_RVFC ? video.requestVideoFrameCallback(onVideoFrame) : requestAnimationFrame(() => onVideoFrame());
+    handle = HAS_RVFC ? video.requestVideoFrameCallback(onVideoFrame) : requestAnimationFrame((now) => onVideoFrame(now));
   };
   const cancel = () => {
     if (!video) return;
@@ -76,11 +76,21 @@ export async function createVision({ model = "full", onFrame = () => {}, rate = 
     else cancelAnimationFrame(handle);
   };
 
-  function onVideoFrame(_now, meta) {
+  let liveT0 = null;
+  function onVideoFrame(now, meta) {
     if (!video) return;
     schedule();
     if (restarting || video.readyState < 2 || video.paused) return;
-    const t = meta?.mediaTime ?? video.currentTime;
+    // Camera trực tiếp: Safari trên iPhone cho mediaTime/currentTime đứng yên với luồng camera,
+    // nên mọi khung bị coi là trùng và không khung nào được xử lý. Dùng đồng hồ trình duyệt.
+    let t;
+    if (video.srcObject) {
+      const s = (now ?? performance.now()) / 1000;
+      liveT0 ??= s;
+      t = s - liveT0;
+    } else {
+      t = meta?.mediaTime ?? video.currentTime;
+    }
     if (t === lastVideoTime) return;
     lastVideoTime = t;
     if (t < lastT) {
@@ -124,6 +134,7 @@ export async function createVision({ model = "full", onFrame = () => {}, rate = 
       video = el;
       lastT = -Infinity;
       lastVideoTime = -1;
+      liveT0 = null;
       meter.reset();
       meter.resetCount();
       await restart();
