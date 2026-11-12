@@ -58,6 +58,9 @@ export async function createVision({ model = "full", onFrame = () => {}, rate = 
   }
 
   const meter = new RateMeter(rate);
+  // Hướng ép = hướng cánh tay (vai → cổ tay), để đo được cả khi ảnh bị xoay (khóa xoay màn hình
+  // bật nhưng cầm máy ngang: iPhone vẫn gửi khung dọc, người nằm nghiêng 90° trong ảnh).
+  const arm = { ux: null, uy: null, ox: 0, oy: 0 };
   let video = null;
   let handle = 0;
   let lastT = -Infinity;
@@ -118,7 +121,7 @@ export async function createVision({ model = "full", onFrame = () => {}, rate = 
     }
     lastTs = ts;
     used = true;
-    const msg = toMessage(t, landmarker.detectForVideo(el, ts).landmarks?.[0], meter);
+    const msg = toMessage(t, landmarker.detectForVideo(el, ts).landmarks?.[0], meter, arm, el.videoWidth / el.videoHeight || 1);
     onFrame(msg);
     return msg;
   }
@@ -135,6 +138,7 @@ export async function createVision({ model = "full", onFrame = () => {}, rate = 
       lastT = -Infinity;
       lastVideoTime = -1;
       liveT0 = null;
+      arm.ux = null;
       meter.reset();
       meter.resetCount();
       await restart();
@@ -151,13 +155,37 @@ export async function createVision({ model = "full", onFrame = () => {}, rate = 
   };
 }
 
-function toMessage(t, lm, meter) {
+// Vị trí cổ tay chiếu lên hướng cánh tay. Ảnh đứng thẳng thì hướng này gần như thẳng đứng nên
+// kết quả gần bằng y cổ tay như trước. Đơn vị: chiều cao khung (x nhân tỉ lệ khung để hai trục cùng thước).
+const ARM_ALPHA = 0.01; // hướng tay đổi chậm (~7 giây), để nhịp ép không làm lắc hướng
+function armSignal(lm, arm, aspect) {
+  const wx = ((lm[L_WRIST].x + lm[R_WRIST].x) / 2) * aspect;
+  const wy = (lm[L_WRIST].y + lm[R_WRIST].y) / 2;
+  const dx = wx - ((lm[L_SHOULDER].x + lm[R_SHOULDER].x) / 2) * aspect;
+  const dy = wy - (lm[L_SHOULDER].y + lm[R_SHOULDER].y) / 2;
+  const n = Math.hypot(dx, dy);
+  if (arm.ux == null) {
+    // khung đầu: lấy hướng tay hiện tại, gốc đặt tại cổ tay để hướng lệch nhẹ không đổi tín hiệu nhiều
+    [arm.ux, arm.uy] = n > 0.02 ? [dx / n, dy / n] : [0, 1];
+    arm.ox = wx;
+    arm.oy = wy;
+  } else if (n > 0.02) {
+    const ux = arm.ux + ARM_ALPHA * (dx / n - arm.ux);
+    const uy = arm.uy + ARM_ALPHA * (dy / n - arm.uy);
+    const m = Math.hypot(ux, uy);
+    arm.ux = ux / m;
+    arm.uy = uy / m;
+  }
+  return arm.oy + (wx - arm.ox) * arm.ux + (wy - arm.oy) * arm.uy;
+}
+
+function toMessage(t, lm, meter, arm, aspect) {
   const vis = (i) => lm && (lm[i].visibility ?? 1) >= MIN_VIS;
   // Luôn lấy cả hai cổ tay khi thấy người, như kill_test_1/cpr_rate.py. Không lọc theo độ tin:
   // lúc 1 tay lúc 2 tay làm trung bình nhảy bậc, phá tín hiệu (đã thử trên clip 08).
   const wrists = lm ? [L_WRIST, R_WRIST].map((i) => ({ x: lm[i].x, y: lm[i].y })) : [];
   const person = !!lm;
-  const y = person ? (wrists[0].y + wrists[1].y) / 2 : null;
+  const y = person ? armSignal(lm, arm, aspect) : null;
   const c = meter.push(t, y);
   return {
     t,
@@ -175,6 +203,8 @@ function toMessage(t, lm, meter) {
       wrists,
       shoulders_visible: !!lm && vis(L_SHOULDER) && vis(R_SHOULDER),
       raw_bpm: c.raw_bpm,
+      shoulders: lm ? [L_SHOULDER, R_SHOULDER].map((i) => ({ x: lm[i].x, y: lm[i].y })) : [],
+      signal: y,
     },
   };
 }

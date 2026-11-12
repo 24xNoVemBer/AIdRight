@@ -4,7 +4,7 @@
 import { FS, BAND, bandpass, findPeaks, rateFft, periodicity, std } from "./signal.js";
 
 // Tăng mỗi khi đổi cách đo, để trang thử hiện ra và biết điện thoại đang chạy bản nào.
-export const VERSION = "12/11-e: sửa camera trực tiếp trên iPhone";
+export const VERSION = "12/11-f: đo theo hướng cánh tay (máy xoay ngang vẫn đo được)";
 
 const DEFAULTS = {
   windowS: 8, // độ dài cửa sổ phân tích
