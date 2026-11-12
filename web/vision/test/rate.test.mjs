@@ -85,3 +85,12 @@ test("trạng thái nhịp có độ trễ", () => {
     assert.equal(z, want[i], `bước ${i}: nhịp ${r}`);
   });
 });
+
+test("clip 09 (đội tự quay, có đi vào và đứng dậy): không đếm động tác ngoài lúc ép", () => {
+  const c = JSON.parse(readFileSync(new URL("./clip09.json", import.meta.url), "utf8"));
+  const m = new RateMeter();
+  for (let i = 0; i < c.t.length; i++) m.push(c.t[i], c.y[i]);
+  const s = m.finish();
+  assert.ok(Math.abs(s.count - c.manual_count) <= 2, `đếm ${s.count} vs ${c.manual_count}`);
+  assert.ok(s.rate_bpm > 100 && s.rate_bpm < 120, `nhịp ${s.rate_bpm}`);
+});

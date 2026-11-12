@@ -12,6 +12,7 @@ const DEFAULTS = {
   minPeriodicity: 0.5, // tỉ lệ năng lượng trong dải 1–3 Hz; dưới mức này coi như không ép
   minStd: 0.004, // biên độ tối thiểu của y (đơn vị ảnh chuẩn hóa 0–1)
   edgeS: 0.5, // không đếm đỉnh sát mép phải cửa sổ, chờ cửa sổ sau
+  baseK: 2, // cổ tay lệch khỏi chỗ ép quá 2 lần biên độ ép thì không tính
   maxGapS: 0.5, // mất cổ tay lâu hơn chừng này thì cắt cửa sổ
   // độ trễ đổi trạng thái (lần/phút), theo spec UI v2
   slowIn: 100,
@@ -108,9 +109,17 @@ export class RateMeter {
     // đếm các đỉnh mới (đã qua mép phải ít nhất edgeS giây)
     const tEnd = this.t0 + (x.length - 1) / FS;
     const minGap = Math.floor(FS / 3.2) / FS;
-    for (const i of findPeaks(yb, Math.floor(FS / 3.2), 0.4 * std(yb))) {
+    const sb = std(yb);
+    const peaks = findPeaks(yb, Math.floor(FS / 3.2), 0.4 * sb);
+    // Chỉ đếm khi cổ tay ở gần chỗ ép quen thuộc (trung vị y của cửa sổ): lệch quá baseK lần
+    // biên độ ép là đang quỳ xuống / đứng dậy, không phải ép (clip 09: 36 → 31, thật là 30).
+    const xs = [...x].sort((a, b) => a - b);
+    const base = xs[xs.length >> 1];
+    const p2p = 2 * Math.SQRT2 * sb; // biên độ đỉnh-đỉnh của sóng ép
+    for (const i of peaks) {
       const tp = this.t0 + i / FS;
       if (tp > tEnd - edgeS) break;
+      if (Math.abs(x[i] - base) > o.baseK * p2p) continue;
       if (tp - this.lastPeakT >= minGap) {
         this.count++;
         this.lastPeakT = tp;
