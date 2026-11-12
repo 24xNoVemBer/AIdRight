@@ -21,3 +21,6 @@ venv/
 Thumbs.db
 .idea/
 .vscode/
+
+# Tín hiệu gửi về từ trang thử (web/serve.py)
+logs/

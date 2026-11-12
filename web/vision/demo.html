@@ -120,17 +120,25 @@ $("file").onchange = async (e) => {
 
 $("reset").onclick = () => vision?.meter.resetCount();
 
-$("save").onclick = () => {
+$("save").onclick = async () => {
   const s = video.srcObject?.getVideoTracks()[0]?.getSettings();
   const data = {
     version: VERSION, source, saved: new Date().toISOString(), userAgent: navigator.userAgent,
     camera: s ? { width: s.width, height: s.height, frameRate: s.frameRate, facingMode: s.facingMode } : null,
     columns: ["t", "person", "xL", "yL", "xR", "yR", "count", "active"], rows: log,
   };
+  const name = `tin-hieu-${(source || "camera").split("/").pop().replace(/\.[^.]+$/, "")}-${Date.now()}.json`;
+  const body = JSON.stringify(data);
+  // Gửi về máy chạy web/serve.py (kể cả khi mở qua đường hầm từ điện thoại); không được thì tải file về.
+  try {
+    const r = await fetch(new URL("save-log?name=" + encodeURIComponent(name), location), { method: "POST", body });
+    if (r.ok) { $("status").textContent = `Đã gửi tín hiệu (${log.length} khung) về máy tính`; return; }
+  } catch {}
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-  a.download = `tin-hieu-${(source || "camera").split("/").pop().replace(/\.[^.]+$/, "")}-${Date.now()}.json`;
+  a.href = URL.createObjectURL(new Blob([body], { type: "application/json" }));
+  a.download = name;
   a.click();
+  $("status").textContent = `Đã tải về ${name}`;
 };
 
 // ?src=đường/dẫn/video.mp4 để mở sẵn một video (tiện khi thử trên máy tính)
