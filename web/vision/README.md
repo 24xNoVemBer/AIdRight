@@ -56,12 +56,14 @@ npm test
 Trang thử trên máy tính: phục vụ thư mục gốc repo qua HTTP rồi mở trang.
 
 ```bash
-python -m http.server 8123 --directory .
+python web/serve.py
 ```
 
 Mở `http://localhost:8123/web/vision/demo.html`. Thêm `?src=/kill_test_1/clips/01.mp4` để mở sẵn một clip (clip chỉ có trên máy, không có trong repo), `?model=lite` để dùng model nhẹ hơn.
 
 Trên điện thoại, camera chỉ mở được qua HTTPS. Cách nhanh: chạy server như trên rồi mở đường hầm HTTPS (ví dụ `cloudflared tunnel --url http://localhost:8123`) và vào link nó in ra.
+
+Dùng `web/serve.py` chứ không dùng `python -m http.server`: server mặc định để trình duyệt giữ file JS cũ, sửa code rồi mà điện thoại vẫn chạy bản cũ. Dòng "bản …" trên trang thử cho biết đang chạy bản nào.
 
 ## Kết quả hiện tại (12/11)
 

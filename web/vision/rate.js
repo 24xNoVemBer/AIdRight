@@ -4,7 +4,7 @@
 import { FS, BAND, bandpass, findPeaks, rateFft, periodicity, std } from "./signal.js";
 
 // Tăng mỗi khi đổi cách đo, để trang thử hiện ra và biết điện thoại đang chạy bản nào.
-export const VERSION = "12/11-b: bỏ đỉnh lúc quỳ xuống, đứng dậy";
+export const VERSION = "12/11-c: chỉ xử lý khung hình mới (sửa camera < 15 khung/giây)";
 
 const DEFAULTS = {
   windowS: 8, // độ dài cửa sổ phân tích

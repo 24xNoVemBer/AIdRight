@@ -59,14 +59,28 @@ export async function createVision({ model = "full", onFrame = () => {}, rate = 
 
   const meter = new RateMeter(rate);
   let video = null;
-  let raf = 0;
+  let handle = 0;
   let lastT = -Infinity;
   let lastVideoTime = -1;
+  // Có requestVideoFrameCallback thì chỉ xử lý khi có khung hình mới thật, với đúng thời điểm
+  // của khung đó. Lấy mẫu theo video.currentTime mỗi 1/15 giây sẽ xử lý một khung hai lần khi
+  // camera/file dưới 15 khung/giây (webcam tối: 10 khung/giây), làm méo trục thời gian và
+  // sinh đỉnh giả (clip 09: đếm 34 thay vì 30).
+  const HAS_RVFC = typeof HTMLVideoElement !== "undefined" && "requestVideoFrameCallback" in HTMLVideoElement.prototype;
+  const schedule = () => {
+    handle = HAS_RVFC ? video.requestVideoFrameCallback(onVideoFrame) : requestAnimationFrame(() => onVideoFrame());
+  };
+  const cancel = () => {
+    if (!video) return;
+    if (HAS_RVFC) video.cancelVideoFrameCallback(handle);
+    else cancelAnimationFrame(handle);
+  };
 
-  function tick() {
-    raf = requestAnimationFrame(tick);
-    if (restarting || !video || video.readyState < 2 || video.paused) return;
-    const t = video.currentTime;
+  function onVideoFrame(_now, meta) {
+    if (!video) return;
+    schedule();
+    if (restarting || video.readyState < 2 || video.paused) return;
+    const t = meta?.mediaTime ?? video.currentTime;
     if (t === lastVideoTime) return;
     lastVideoTime = t;
     if (t < lastT) {
@@ -106,17 +120,17 @@ export async function createVision({ model = "full", onFrame = () => {}, rate = 
     // Tạo lại bộ nhận diện (gọi khi đổi nguồn video mà không qua attach).
     restart,
     async attach(el) {
-      cancelAnimationFrame(raf);
+      cancel();
       video = el;
       lastT = -Infinity;
       lastVideoTime = -1;
       meter.reset();
       meter.resetCount();
       await restart();
-      raf = requestAnimationFrame(tick);
+      schedule();
     },
     stop() {
-      cancelAnimationFrame(raf);
+      cancel();
       video = null;
     },
     close() {
