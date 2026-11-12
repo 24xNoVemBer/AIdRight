@@ -3,6 +3,9 @@
 // m.state luôn là kết quả mới nhất (cập nhật mỗi 1 giây).
 import { FS, BAND, bandpass, findPeaks, rateFft, periodicity, std } from "./signal.js";
 
+// Tăng mỗi khi đổi cách đo, để trang thử hiện ra và biết điện thoại đang chạy bản nào.
+export const VERSION = "12/11-b: bỏ đỉnh lúc quỳ xuống, đứng dậy";
+
 const DEFAULTS = {
   windowS: 8, // độ dài cửa sổ phân tích
   minS: 4, // cần ít nhất chừng này giây liên tục mới đo

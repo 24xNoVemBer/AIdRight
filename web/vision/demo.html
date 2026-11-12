@@ -45,6 +45,7 @@
 
 <script type="module">
 import { createVision } from "./pose.js";
+import { VERSION } from "./rate.js";
 
 const $ = (id) => document.getElementById(id);
 const video = $("v"), canvas = $("c"), ctx = canvas.getContext("2d");
@@ -76,7 +77,7 @@ try {
   const model = new URLSearchParams(location.search).get("model") ?? "full";
   vision = await createVision({ model, onFrame });
   window.vision = vision; // để thử từ console
-  $("status").textContent = `Sẵn sàng (model ${model})`;
+  $("status").textContent = `Sẵn sàng (model ${model}) · bản ${VERSION}`;
 } catch (e) {
   $("status").textContent = "Lỗi tải bộ nhận diện: " + e.message;
 }
