@@ -4,7 +4,7 @@
 import { FS, BAND, bandpass, findPeaks, rateFft, periodicity, std } from "./signal.js";
 
 // Tăng mỗi khi đổi cách đo, để trang thử hiện ra và biết điện thoại đang chạy bản nào.
-export const VERSION = "12/11-c: chỉ xử lý khung hình mới (sửa camera < 15 khung/giây)";
+export const VERSION = "12/11-d: không đếm bù lúc quỳ xuống";
 
 const DEFAULTS = {
   windowS: 8, // độ dài cửa sổ phân tích
@@ -16,6 +16,8 @@ const DEFAULTS = {
   minStd: 0.004, // biên độ tối thiểu của y (đơn vị ảnh chuẩn hóa 0–1)
   edgeS: 0.5, // không đếm đỉnh sát mép phải cửa sổ, chờ cửa sổ sau
   baseK: 2, // cổ tay lệch khỏi chỗ ép quá 2 lần biên độ ép thì không tính
+  rawPromK: 0.2, // lúc đếm bù: y gốc phải nhô lên ít nhất chừng này lần biên độ ép so với hai bên (trong nửa nhịp)
+  onPeak: null, // (t, count) => {} gọi mỗi khi đếm thêm một lần ép, t là thời điểm của đỉnh
   maxGapS: 0.5, // mất cổ tay lâu hơn chừng này thì cắt cửa sổ
   // độ trễ đổi trạng thái (lần/phút), theo spec UI v2
   slowIn: 100,
@@ -119,13 +121,23 @@ export class RateMeter {
     const xs = [...x].sort((a, b) => a - b);
     const base = xs[xs.length >> 1];
     const p2p = 2 * Math.SQRT2 * sb; // biên độ đỉnh-đỉnh của sóng ép
-    for (const i of peaks) {
+    // Vừa nhận ra đang ép thì đếm bù cả cửa sổ, nhưng chỉ nhận đỉnh mà y gốc (chưa lọc) cũng có
+    // đỉnh thật quanh đó. Lúc quỳ xuống, y chỉ trôi một chiều; bộ lọc biến đoạn trôi đó thành
+    // đỉnh giả (clip 09 trên Brave: 32 → 30).
+    const catchUp = this.lastPeakT === -Infinity; // lần đầu thấy ép kể từ reset()
+    const h = Math.round((0.5 * 60 * FS) / raw); // nửa nhịp, tính theo mẫu
+    const realPeak = (i) => {
+      const lo = (k0, k1) => Math.min(...x.slice(Math.max(0, k0), Math.max(0, k1)));
+      const top = Math.max(...x.slice(Math.max(0, i - 2), i + 3));
+      return Math.min(top - lo(i - h, i), top - lo(i + 1, i + h + 1)) >= o.rawPromK * p2p;
+    };
+    const cand = peaks.filter((i) => this.t0 + i / FS <= tEnd - edgeS && Math.abs(x[i] - base) <= o.baseK * p2p && (!catchUp || realPeak(i)));
+    for (const i of cand) {
       const tp = this.t0 + i / FS;
-      if (tp > tEnd - edgeS) break;
-      if (Math.abs(x[i] - base) > o.baseK * p2p) continue;
       if (tp - this.lastPeakT >= minGap) {
         this.count++;
         this.lastPeakT = tp;
+        this.o.onPeak?.(tp, this.count);
       }
     }
 

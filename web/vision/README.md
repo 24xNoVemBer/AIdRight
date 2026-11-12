@@ -76,10 +76,10 @@ Hai cách chạy trên 8 clip của kill test 1, đều qua `RateMeter` như lu�
 |---|---|---|---|---|
 | 01 | 31 | 29 / 29 | 119,2 | 116,2 / 116,7 |
 | 02 | 31 | 29 / 29 | 120,5 | 116,0 / 115,8 |
-| 03 | 31 | 31 / 31 | 92,4 | 88,7 / 89,5 |
+| 03 | 31 | 30 / 31 | 92,4 | 88,7 / 89,5 |
 | 04 | 8 | – / – | 106,0 | – (đoạn chỉ 4 giây, chưa đủ để đo) |
 | 05 | 31 | 28 / 28 | 113,7 | 110,0 / 110,4 |
-| 06 | 23 | 17 / 21 | 94,3 | 100,1 / 99,2 |
+| 06 | 23 | 16 / 21 | 94,3 | 100,1 / 99,2 |
 | 07 | 31 | 30 / 29 | 118,2 | 116,7 / 116,7 |
 | 08 | 31 | 27 / **0** | 147,8 | 146,4 / **–** |
 
@@ -89,11 +89,12 @@ Hai cách chạy trên 8 clip của kill test 1, đều qua `RateMeter` như lu�
 - Đo nhịp cần ít nhất 4 giây ép liên tục mới có số đầu tiên.
 - Model lite nhẹ hơn nhưng kém rõ (clip 07 còn đếm được 26, clip 08 tệ hơn), nên mặc định dùng model full. Cần đo tốc độ trên điện thoại thật; nếu không giữ được 15 khung/giây thì chuyển `?model=lite`.
 
-Ba lỗi đã sửa trong lúc thử trên trình duyệt (để Vinh khỏi vấp lại):
+Bốn lỗi đã sửa trong lúc thử trên trình duyệt (để Vinh khỏi vấp lại):
 
 1. Ở chế độ VIDEO, MediaPipe bám theo người từ khung trước. Đổi video mà không tạo lại bộ nhận diện thì nó bám nhầm chỗ cũ. `attach()` và `restart()` lo việc này.
 2. Lọc cổ tay theo độ tin làm trung bình nhảy giữa 1 tay và 2 tay. Giờ luôn lấy cả hai như bản Python.
 3. Mất người một khung lẻ từng xóa cả cửa sổ. Giờ khoảng mất ≤ 0,5 giây được nội suy nối qua.
+4. Lần đầu nhận ra đang ép, bộ đếm đếm bù cả cửa sổ 8 giây trước đó, kể cả lúc quỳ xuống chỉnh tay (clip 09 trên Brave: 32 thay vì 30). Bộ lọc biến đoạn cổ tay trôi một chiều thành đỉnh giả, nên khi đếm bù chỉ nhận đỉnh mà y gốc cũng nhô lên ≥ 0,2 lần biên độ ép so với hai bên. Đổi lại clip 03 và 06 (bản Node) đếm ít đi 1.
 
 ## Đổi tham số
 
