@@ -37,6 +37,7 @@
 <div class="stage" id="stage">
   <video id="v" playsinline muted controls></video>
   <canvas id="c"></canvas>
+  <div id="lift" hidden style="position:absolute;top:12px;left:12px;background:var(--bad);color:#fff;font-weight:700;padding:8px 14px;border-radius:8px">ĐANG NHẤC BÚP BÊ</div>
 </div>
 <div class="hud">
   <div id="rateBox"><b id="rate">–</b><span>lần/phút</span></div>
@@ -71,13 +72,15 @@ function onFrame(msg) {
   const w = msg.debug.wrists;
   const sh = msg.debug.shoulders;
   log.push([+msg.t.toFixed(4), msg.person_found ? 1 : 0, ...(w.length ? [w[0].x, w[0].y, w[1].x, w[1].y].map((v) => +v.toFixed(5)) : [null, null, null, null]), c.count, c.active ? 1 : 0,
-    ...(sh.length ? [sh[0].x, sh[0].y, sh[1].x, sh[1].y, msg.debug.signal].map((v) => +v.toFixed(5)) : [null, null, null, null, null])]);
+    ...(sh.length ? [sh[0].x, sh[0].y, sh[1].x, sh[1].y, msg.debug.signal].map((v) => +v.toFixed(5)) : [null, null, null, null, null]),
+    msg.signals.doll_lifted == null ? null : msg.signals.doll_lifted ? 1 : 0]);
   $("rate").textContent = c.rate_bpm != null ? Math.round(c.rate_bpm) : c.active ? "Đang đo…" : "–";
   $("rate").style.fontSize = c.rate_bpm != null ? "" : "22px";
   $("count").textContent = c.count;
   $("zone").textContent = c.zone ? ZONE[c.zone] : (c.active ? "…" : "Chưa ép");
   $("rateBox").className = c.zone ?? "";
   $("sh").textContent = "vai: " + (msg.debug.shoulders_visible ? "thấy" : "không thấy");
+  $("lift").hidden = msg.signals.doll_lifted !== true;
   $("json").textContent = JSON.stringify({ ...msg, debug: { ...msg.debug, wrists: msg.debug.wrists.length, shoulders: msg.debug.shoulders.length } });
   draw(msg);
 }
@@ -127,7 +130,7 @@ $("save").onclick = async () => {
   const data = {
     version: VERSION, source, saved: new Date().toISOString(), userAgent: navigator.userAgent,
     camera: s ? { width: s.width, height: s.height, frameRate: s.frameRate, facingMode: s.facingMode } : null,
-    columns: ["t", "person", "xL", "yL", "xR", "yR", "count", "active", "sxL", "syL", "sxR", "syR", "signal"], rows: log,
+    columns: ["t", "person", "xL", "yL", "xR", "yR", "count", "active", "sxL", "syL", "sxR", "syR", "signal", "lifted"], rows: log,
   };
   const name = `tin-hieu-${(source || "camera").split("/").pop().replace(/\.[^.]+$/, "")}-${Date.now()}.json`;
   const body = JSON.stringify(data);

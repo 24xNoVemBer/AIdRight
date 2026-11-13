@@ -31,7 +31,7 @@ vision.close();                     // rời phiên
   "t": 12.4,
   "person_found": true,
   "doll_found": null,
-  "signals": { "doll_lifted": null, "hands_on_chest": true, "head_tilted": null, "mouth_to_mouth": null, "object_in_mouth": null },
+  "signals": { "doll_lifted": false, "hands_on_chest": true, "head_tilted": null, "mouth_to_mouth": null, "object_in_mouth": null },
   "compression": { "active": true, "rate_bpm": 112.3, "count": 17, "zone": "ok" },
   "debug": { "wrists": [{ "x": 0.51, "y": 0.62 }], "shoulders_visible": true, "raw_bpm": 113.0 }
 }
@@ -42,8 +42,9 @@ vision.close();                     // rời phiên
 - `compression.zone`: `"slow"` / `"ok"` / `"fast"` / `null`, đã có độ trễ (vào Chậm < 100, về Tốt > 103; vào Nhanh > 120, về Tốt < 117). App chỉ cần đọc, không phải tự làm mượt.
 - `compression.count`: đếm dồn từ lần `resetCount()` gần nhất. Mất cổ tay không xóa số đếm.
 - `signals.hands_on_chest`: `true` khi người tập còn ở tư thế ép; `false` khi vai hoặc cổ tay dịch xa khỏi chỗ ép (quỳ thẳng lên, đứng dậy, nghiêng lên đầu búp bê để thổi); `null` khi không thấy người. Lúc `false` bộ đếm không tính thêm lần ép. App có thể dùng nó để biết người tập đã chuyển sang bước thổi.
+- `signals.doll_lifted`: `true` khi hai cổ tay cùng ôm lên cao hơn hông (trung bình ≥ 0,1 lần chiều dài thân) liên tục ≥ 0,4 giây, trong lúc người tập quỳ thẳng hoặc đứng (hông cao hơn gối) và hông đứng yên lúc bắt đầu nhấc, tức là đang nhấc búp bê. Đã báo nhấc thì giữ `true` cả khi người tập đứng dậy đi (vác chạy), đến khi hạ tay xuống. App bật màn 09 khi thấy `true`, thoát khi về `false` liên tục 1 giây. `null` khi không thấy người hoặc hông. Thử với video Han quay 13/11 (quỳ cạnh gối, máy ngang nhìn từ bên): 20/20 lần nhấc, 0 báo nhầm trong khoảng 95 giây chỉnh, dựng, kéo gối, đưa tay lên mặt; 0 báo nhầm trên 10 clip ép tim của kill test 1 (trước khi thêm điều kiện quỳ thẳng, clip 03 báo nhầm 1 lần lúc ngồi xuống gót giơ hai tay ra nói). Thử bằng camera trực tiếp trên iPhone (13/11): báo đúng 4/4 lần nhấc. Giới hạn: **nhấc thấp (tay chưa lên quá hông) chưa bắt được**, vì nhìn tay thì trông giống tay đặt trên đùi hay đang chỉnh búp bê; bắt được kiểu nguy hiểm nhất là ôm lên ngực để vác chạy. Muốn bắt nhấc thấp phải nhìn chính búp bê trong vùng khóa ở màn 05 (để vòng sau). Một người, một chỗ; chưa biết vật được ôm lên có phải búp bê không (cần vùng búp bê khóa ở màn 05); ca giả gần ngưỡng nhất là dựng gối đứng trên sàn hai tay ôm hai bên.
 - `debug.shoulders_visible`: dùng cho điều kiện "thấy vai" ở màn căn chỉnh 05.
-- Các trường `null` còn lại (búp bê, nhấc búp bê, ngửa đầu, thổi, vật vào miệng) chưa làm; sẽ điền dần, app cứ coi `null` là "chưa biết".
+- Các trường `null` còn lại (búp bê, ngửa đầu, thổi, vật vào miệng) chưa làm; sẽ điền dần, app cứ coi `null` là "chưa biết". Vòng 1: ngửa đầu và thổi để người tập tự bấm xác nhận.
 
 ## Chạy thử
 

@@ -4,7 +4,7 @@
 import { FS, BAND, bandpass, findPeaks, rateFft, periodicity, std } from "./signal.js";
 
 // Tăng mỗi khi đổi cách đo, để trang thử hiện ra và biết điện thoại đang chạy bản nào.
-export const VERSION = "12/11-h: ngừng đếm khi tay rời ngực (vai nhô lên, đứng dậy)";
+export const VERSION = "13/11-c: nhấc búp bê (doll_lifted): quỳ thẳng/đứng, hông đứng yên";
 
 const DEFAULTS = {
   windowS: 8, // độ dài cửa sổ phân tích
