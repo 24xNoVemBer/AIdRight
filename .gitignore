@@ -21,3 +21,17 @@ venv/
 Thumbs.db
 .idea/
 .vscode/
+
+local_docs
+
+# Local cleanup archive, browser artifacts and generated exports
+/.local-archive/
+/.playwright-cli/
+/dist/
+/evidence/visual-recovery/*-web/
+/evidence/visual-recovery/*-ios/
+
+prompts
+docs
+evidence
+tasks

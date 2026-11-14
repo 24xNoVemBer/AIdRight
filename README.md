@@ -6,6 +6,16 @@
 
 > ⚠️ **Đây là công cụ luyện tập.** Không dùng trong lúc cấp cứu thật và không thay thế chứng chỉ sơ cứu. Gặp nạn nhân thật: gọi **115** ngay.
 
+## Prototype React Native + Expo — 14/11/2026
+
+Bản demo native trong `mobile/` đã hoàn tất Visual Recovery VR01–08 và **READY FOR IPHONE UAT**, với P2/giới hạn được ghi rõ. Chưa có nhận diện AI; camera là preview, kết quả mock/manual và chưa đánh giá y khoa. Các mô tả sản phẩm/CV bên dưới là định hướng hoặc thí nghiệm riêng, không phải năng lực đã kiểm chứng của app native.
+
+- [Báo cáo tổng hợp và phần còn lại](docs/mobile/UX_UI_FINAL_ACCEPTANCE.md)
+- [Mở iPhone, tài khoản/SDK và checklist UAT](docs/mobile/VR08_IPHONE_UAT_HANDOFF.md)
+- [QA độc lập và bằng chứng](docs/mobile/VR07_FINAL_QA.md)
+
+Theo yêu cầu owner, sau VR08 phát triển **tạm dừng**; Backend Completion Program chưa triển khai và BR01 bị chặn. `web/` và mã CV của Han được bảo toàn. Không có iPhone UAT PASS, release hay clinical approval từ các test phần mềm.
+
 ## Vấn đề
 
 Người Việt thường có mặt và muốn cứu, nhưng làm theo thói quen dân gian có hại:
@@ -31,7 +41,7 @@ Video và tờ rơi không sửa được động tác. Một huấn luyện vi�
 | Tài liệu | Link | Ghi chú |
 |---|---|---|
 | Tài liệu dự án (đề xuất đầy đủ) | [Claude Docs](https://claude.ai/artifact/MP78g6xCWAnNTHQzRx83Sr) | Vấn đề, giải pháp, module, kiến trúc, kinh doanh, rủi ro, lộ trình |
-| Màn hình UI (Vòng 1 v2: 26 màn) | [Figma Design](https://www.figma.com/design/0R6q7yDNWMyeBdWrxbrrhP) | Trang v2 (12/11) + trang v1 lưu trữ (bảng màu, MVP) |
+| Màn hình UI (Vòng 1 v2: 26 màn) | [Figma Design](https://www.figma.com/design/NXHHRTDV58TV5yHlfcYan9?node-id=15-2) | Trang v2 (12/11) + trang v1 lưu trữ (bảng màu, MVP) |
 | Sơ đồ luồng app | [FigJam](https://www.figma.com/board/OCWGUog4AvmS1hbgvsUYEa) | Luồng F1–F7 và khung MVP |
 
 Các link trên đang ở chế độ riêng tư của chủ sở hữu. Thành viên khác cần được chia sẻ quyền xem hoặc sửa trong Claude và Figma mới mở được.

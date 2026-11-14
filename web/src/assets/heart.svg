@@ -1,0 +1,5 @@
+<!-- Owner-approved substitute for Figma's color-rendered text heart (1:11), not an original Figma export. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34" fill="none">
+  <defs><linearGradient id="heart-red" x1="17" y1="4" x2="17" y2="31" gradientUnits="userSpaceOnUse"><stop stop-color="#FF6666"/><stop offset="0.48" stop-color="#EF4444"/><stop offset="1" stop-color="#B91C1C"/></linearGradient></defs>
+  <path d="M17 30.5C14 27.8 2 18.5 2 11.2C2 6.6 5.2 3.5 9.4 3.5C12.6 3.5 15.2 5.2 17 8C18.8 5.2 21.4 3.5 24.6 3.5C28.8 3.5 32 6.6 32 11.2C32 18.5 20 27.8 17 30.5Z" fill="url(#heart-red)" stroke="#991B1B" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>
