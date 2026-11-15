@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 310" width="620" height="310">
+  <!-- H3 cầm máu, nhìn ngang. Người ngồi ở bàn; cẳng tay gần nằm phẳng trên bàn;
+       khăn che "vết thương" giữa cẳng tay; lòng bàn tay của tay kia áp lên khăn, ép thẳng xuống.
+       Phong cách chung như H1. -->
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <line x1="40" y1="300" x2="600" y2="300" stroke="#1F2933" stroke-width="3"/>
+    <!-- ghế -->
+    <g stroke="#1F2933" stroke-width="3" fill="#D9DDE3">
+      <rect x="84" y="96" width="14" height="204" rx="7"/>
+      <rect x="84" y="204" width="110" height="14" rx="7"/>
+      <rect x="176" y="212" width="12" height="88" rx="6"/>
+    </g>
+    <!-- bàn -->
+    <g stroke="#1F2933" stroke-width="3" fill="#D9DDE3">
+      <rect x="236" y="218" width="12" height="82" rx="6"/>
+      <rect x="560" y="218" width="12" height="82" rx="6"/>
+      <rect x="222" y="206" width="370" height="14" rx="7"/>
+    </g>
+    <!-- chân: đùi ngang ghế, cẳng chân xuống sàn -->
+    <path d="M 128 192 L 220 196 L 226 282" stroke="#1F2933" stroke-width="40"/>
+    <path d="M 128 192 L 220 196 L 226 282" stroke="#5B636D" stroke-width="34"/>
+    <path d="M 222 290 L 252 290" stroke="#1F2933" stroke-width="16"/>
+    <!-- tay xa (tay ép): vai → khuỷu → cổ tay, xuống phía khăn -->
+    <path d="M 150 110 L 250 136 L 352 154" stroke="#1F2933" stroke-width="26"/>
+    <path d="M 150 110 L 250 136 L 352 154" stroke="#D3AE92" stroke-width="20"/>
+    <!-- thân áo, hơi nghiêng về trước -->
+    <path d="M 126 192 L 146 104" stroke="#1F2933" stroke-width="62"/>
+    <!-- cổ, đầu, tóc -->
+    <path d="M 160 74 L 164 60" stroke="#1F2933" stroke-width="20"/>
+    <path d="M 160 74 L 164 60" stroke="#E8C4A8" stroke-width="14"/>
+    <circle cx="170" cy="40" r="23" fill="#E8C4A8" stroke="#1F2933" stroke-width="3"/>
+    <path d="M 147 38 Q 147 15 170 15 Q 193 15 193 34 Q 176 26 156 48 Z" fill="#1F2933" stroke="#1F2933" stroke-width="3"/>
+    <!-- tay gần: cánh tay xuống khuỷu, cẳng tay nằm phẳng trên mặt bàn -->
+    <path d="M 152 108 L 214 192 L 470 193" stroke="#1F2933" stroke-width="28"/>
+    <path d="M 152 108 L 214 192 L 470 193" stroke="#E8C4A8" stroke-width="22"/>
+    <!-- bàn tay gần, úp trên bàn -->
+    <path d="M 470 194 L 512 196" stroke="#1F2933" stroke-width="22"/>
+    <path d="M 470 194 L 512 196" stroke="#E8C4A8" stroke-width="16"/>
+    <!-- tay áo cộc -->
+    <path d="M 148 106 L 166 132" stroke="#1F2933" stroke-width="38"/>
+    <!-- khăn gấp, che vết thương -->
+    <rect x="318" y="164" width="88" height="20" rx="5" fill="#1F5FD1" stroke="#1F2933" stroke-width="3"/>
+    <path d="M 328 174 L 396 174" stroke="#D9DDE3" stroke-width="3"/>
+    <!-- lòng bàn tay áp phẳng lên khăn -->
+    <rect x="334" y="148" width="62" height="16" rx="8" fill="#D3AE92" stroke="#1F2933" stroke-width="3"/>
+    <!-- mũi tên ép xuống -->
+    <path d="M 350 96 L 350 132 M 341 123 L 350 133 L 359 123 M 380 96 L 380 132 M 371 123 L 380 133 L 389 123" stroke="#1F5FD1" stroke-width="4"/>
+  </g>
+</svg>

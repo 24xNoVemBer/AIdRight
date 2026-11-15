@@ -1,0 +1,93 @@
+# First AIde: hình hướng dẫn cho prototype (Vòng 2)
+
+2026-11-15 · Han · Thiết kế ngắn, bổ sung cho `2026-11-14-ui-ux-mvp-design.md`.
+
+## Ý định
+
+Giám khảo Vòng 2 (phỏng vấn tuần 1 tháng 12/2026) mở prototype Figma cần hình dung ngay người tập làm gì và app chấm gì. Hiện các màn chính chỉ có 7 hình nét đơn giản (`Pictogram`), chưa cho thấy động tác. Việc này thay hình ở vài màn chính bằng hình hướng dẫn đúng kỹ thuật, và cho thẻ ép tim chuyển động.
+
+## Mục tiêu, không làm, phản mục tiêu
+
+- **Mục tiêu:** 5 màn chính có hình đúng kỹ thuật, cùng phong cách với bộ màn; thẻ ép tim có chuyển động khi bấm prototype.
+- **Không làm:** đủ bộ hình cho mọi kỹ năng; video; ảnh chụp; hình cho web giảng viên.
+- **Phản mục tiêu:** hình sai động tác (tay đặt lệch, khuỷu gập, tay không chồng nhau). Hình đẹp mà sai còn tệ hơn không có hình.
+
+## Ràng buộc
+
+- Vẽ đơn giản, không dùng ảnh hay video của bên thứ ba (spec MVP mục 8).
+- Màu lấy từ biến của bộ chuẩn (than chì, cobalt, nền kem). Xanh/vàng/đỏ chỉ dùng cho chấm điểm, không dùng trong hình.
+- Nội dung chuyên môn vẫn là bản nháp chờ cố vấn y tế; hình theo Phụ lục của spec MVP và hướng dẫn AHA cho người không chuyên.
+
+## Các cách đã cân nhắc
+
+| Cách | Đánh đổi | Kết quả |
+|---|---|---|
+| 1. Sinh ảnh AI | Trông thật, nhanh; hay vẽ sai tay, khó giữ một phong cách, lệch tông | Bỏ |
+| 2. Hình vector phẳng dựng trong Figma | Đúng từng chi tiết, hợp tông, Vinh dùng lại được; kém "ảnh thật" | **Chọn** |
+| 3. Cách 2 + Smart Animate | Có chuyển động gần hoạt hình; tốn thêm | **Chọn cho riêng thẻ ép tim** |
+
+Han chọn cách 2, kèm chuyển động ở thẻ ép tim (15/11).
+
+## Đã quyết
+
+### Các hình
+
+| # | Màn | Hình phải cho thấy |
+|---|---|---|
+| H1 | A1.2 thẻ kỹ năng "Ép đúng nhịp" (CPR) | Người tập quỳ cạnh nạn nhân nằm ngửa; gót bàn tay đặt giữa ngực, nửa dưới xương ức; tay kia chồng lên, các ngón đan nhau và nhấc khỏi ngực; hai khuỷu thẳng; vai thẳng phía trên hai tay. **Có chuyển động** |
+| H2 | A1.2 thẻ kỹ năng "Đặt tay đúng chỗ" (CPR) | Cận ngực: vị trí đặt tay giữa ngực trên đường nối hai núm vú, gót bàn tay, ngón đan |
+| H3 | A1.2 thẻ kỹ năng "Ép bằng lòng bàn tay" (Cầm máu) | Người ngồi cạnh bàn; khăn che dấu "vết thương" trên cẳng tay; hai lòng bàn tay chồng lên khăn, ép thẳng xuống |
+| H4 | B2 Đặt máy (CPR) | Nhìn từ trên xuống: người tập, búp bê/gối, điện thoại ngang trên chân máy, chéo 45° phía bên người tập, cách khoảng 2 m, cao ngang thắt lưng; khung camera thấy trọn người tập và búp bê |
+| H5 | B1 Chọn đạo cụ | 4 hình nhỏ cùng nét: manikin, gối, thú bông, khăn |
+
+### Chuyển động thẻ ép tim (H1)
+
+- 2 khung: tay ở trên (ngực nở hết) và tay ép xuống (ngực lún, có mũi tên xuống).
+- Smart Animate, tự chuyển sau thời gian chờ, lặp liên tục. Một chu kỳ khoảng 0,55 giây, tức khoảng 110 lần/phút, giữa khoảng 100–120.
+- Dưới hình có nhịp chữ "110 lần/phút".
+
+### Cách làm và kiểm
+
+- Bản đầu sinh bằng công cụ hình vector của Figma, sau đó sửa tay các chi tiết trong bảng trên. Mỗi hình là một thành phần trong trang "Design system" (`Illustration/...`) rồi đặt vào màn bằng instance.
+- Mỗi hình được đối chiếu với cột "phải cho thấy" trước khi đặt vào màn; Han duyệt bằng ảnh chụp; ghi nhãn "chờ cố vấn y tế" trong ghi chú cạnh khung (ngoài khung).
+
+## Để người làm tự quyết
+
+- Bố cục hình trong thẻ, cỡ hình, độ dày nét.
+- Màu da và trang phục trung tính, trong các biến có sẵn. *(đề xuất của Claude)*
+- H4 vẽ cho người thuận tay phải; bản tay trái để sau. *(đề xuất của Claude)*
+
+## Thực tế khi dựng (15/11)
+
+- Thành phần trên trang Design system: `Illustration/Ép tim` (110:53, hai biến thể `pha=lên`/`pha=xuống`, tự đổi sau 0,275 s bằng Smart Animate), `Illustration/Đặt tay` (110:921), `Illustration/Cầm máu` (110:922), `Illustration/Đặt máy CPR` (110:923), `Illustration/Đạo cụ` (111:1054, `kind=manikin|gối|thú bông|khăn|áo`).
+- Thêm hai biến màu cho hình: `color/illustration/skin` #E8C4A8 và `color/illustration/prop` #D9DDE3. Bộ biến cũ không có màu da và màu đạo cụ.
+- Hai khung mới: `A1.2 CPR · Đặt tay đúng chỗ` (111:818) và `A1.2 Cầm máu · Đặt khăn đúng chỗ` (111:905). Hàng tương ứng ở A1.1 CPR và A1.1 Cầm máu giờ mở hai khung này; nút "Tập kỹ năng này" của thẻ cầm máu sang B1 Cầm máu.
+- H3 vẽ **một** lòng bàn tay ép lên khăn. Phụ lục ghi "hai tay chồng lên khăn", nhưng vết thương ở trên cẳng tay của chính người tập nên chỉ còn một tay rảnh. Han chốt 15/11: ép **một tay**; đã sửa Phụ lục spec MVP và chữ ở A1.1, B7 Cầm máu (còn chờ cố vấn y tế).
+- B2 Cầm máu giữ hình nét cũ (spec chỉ yêu cầu H4 cho CPR).
+- H3 bản sinh đầu bị lỗi (cẳng tay cong thành vòng, bàn tay ép lơ lửng). Đã vẽ lại tay, khăn và mũi tên bằng hình khối đơn giản: cẳng tay nằm thẳng trên bàn, khăn trên cẳng tay, một lòng bàn tay áp lên khăn. Người, ghế, bàn giữ từ bản sinh.
+- Các instance hình trong màn dùng `rescale` (co cả độ dày nét) thay vì `resize`.
+
+### Lần làm lại (15/11, theo Han: "sai quá nhiều, giữ một phong cách")
+
+- Sinh lại H1–H4 bằng AI, mọi lệnh dùng chung một đoạn phong cách: nét viền graphite #1F2933 đều 3 px, mảng màu phẳng, không bóng đổ, người không vẽ mặt, tóc ngắn sẫm, áo cộc tay graphite, da #E8C4A8, đạo cụ và đồ đạc xám nhạt #D9DDE3, nhấn cobalt #1F5FD1, nền trong suốt, không chữ.
+- Mỗi hình sinh 2 bản, chấm theo bảng "phải cho thấy", giữ bản đạt; H2 sinh thêm 2 bản vì cả hai bản đầu vẽ tay dựng đứng như chắp tay. Bỏ phần vẽ tay của lần trước để hình chỉ còn một phong cách.
+- Hình mới thay vào đúng các thành phần cũ (giữ ID), nên các màn tự cập nhật. H1 vẫn hai pha lặp 0,275 s.
+- Cần Han soi: H2 hai bàn tay hơi lệch phải so với chấm giữa ngực; H4 máy ở phía trước bên phải người tập, đối diện qua gối.
+- H5 (biểu tượng đạo cụ) giữ nguyên: cùng nét graphite, nền xám nhạt, nhấn cobalt.
+
+### Lần làm lại thứ hai (15/11): tự vẽ SVG, bỏ hình Figma AI
+
+Han: "không dùng figma để vẽ, tự sinh ảnh rồi sửa đến khi cùng phong cách và đúng". Hình H1–H5 giờ là SVG viết tay, nguồn ở `design/illustrations/` (`h1-ep-tim-len.svg`, `h1-ep-tim-xuong.svg`, `h2-dat-tay.svg`, `h3-cam-mau.svg`, `h4-dat-may.svg`, `h5-*.svg`). Hình Figma AI đã bị thay hết.
+
+Quy tắc phong cách chung:
+- Chi là "ống" bo tròn: nét viền #1F2933 rộng hơn 6px, nét màu đè lên trên.
+- Hình khác viền #1F2933 3px, màu phẳng, không bóng, người không vẽ mặt, tóc tối.
+- Màu: da #E8C4A8 (chi phía xa #D3AE92), áo #1F2933, quần #5B636D, đạo cụ #D9DDE3, nhấn #1F5FD1.
+
+Đưa vào Figma bằng `createNodeFromSvg` vào đúng các component cũ (110:8/110:9, 110:921, 110:922, 110:923, 111:1049–111:1053), nên các instance trên màn và chuyển động H1 giữ nguyên. Màu được gắn biến; thêm biến `color/illustration/skin-shade` (117:6). Vùng nhìn camera H4 dùng opacity của node. Sửa SVG thì nhập lại theo cách này, không vẽ trong Figma.
+
+### Lần làm lại thứ ba (15/11): ảnh Codex thay SVG tự vẽ
+
+Han thấy SVG tự vẽ H3 sai tỉ lệ (tay quá dài, bàn ngang mặt ghế), nên tạo lại cả bộ bằng Codex theo một khối prompt phong cách chung. Ảnh gốc đã xử lý ở `design/illustrations/codex/` (PNG nền trong suốt): xoá nền, cắt sát nội dung; H2 dùng bản thứ ba (gót tay nằm trên xương ức) và cắt vùng ngực; H3 cắt bỏ phần chân dưới để vừa thẻ 2:1; H4 lật ngang để điện thoại ở phía trước bên phải người tập, khớp chữ "bên phải bạn". Trong mỗi component, nội dung là một hình chữ nhật "ảnh" tô ảnh kiểu FIT. SVG cũ trong `design/illustrations/` không còn dùng.
+
+H1 có đủ hai pha (`h1-ep-tim-len.png`, `h1-ep-tim-xuong.png`), cắt cùng một khung để hai ảnh khớp nhau khi đổi qua lại. Vì là ảnh bitmap, Smart Animate chỉ đổi mờ giữa hai ảnh chứ không trượt từng phần; ở nhịp 0,275 giây vẫn đọc được là đang ép lên xuống.
