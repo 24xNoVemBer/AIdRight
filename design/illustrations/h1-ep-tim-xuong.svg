@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 20 620 310" width="620" height="310">
+  <!-- H1 ép tim, pha tay xuống (đang ép).
+       Phong cách chung: chi là "ống" bo tròn có viền #1F2933 3px; màu phẳng; người không vẽ mặt;
+       da #E8C4A8 (chi phía xa #D3AE92); áo #1F2933; quần #5B636D; đạo cụ #D9DDE3; nhấn #1F5FD1. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="80" y1="322" x2="660" y2="322" stroke="#1F2933" stroke-width="3"/>
+    <!-- đùi người tập: từ hông xuống đầu gối, đầu gối khuất sau manikin -->
+    <path d="M 404 214 L 436 294" stroke="#1F2933" stroke-width="46"/>
+    <path d="M 404 214 L 436 294" stroke="#5B636D" stroke-width="40"/>
+    <g id="than-tren" transform="translate(0 9)">
+      <!-- tay xa -->
+      <path d="M 482 126 L 482 254" stroke="#1F2933" stroke-width="26"/>
+      <path d="M 482 126 L 482 254" stroke="#D3AE92" stroke-width="20"/>
+      <!-- thân áo: hông lên vai, nghiêng về trước -->
+      <path d="M 402 206 L 486 122" stroke="#1F2933" stroke-width="58"/>
+      <!-- cổ, đầu (không mặt), tóc -->
+      <path d="M 500 108 L 508 94" stroke="#1F2933" stroke-width="20"/>
+      <path d="M 500 108 L 508 94" stroke="#E8C4A8" stroke-width="14"/>
+      <circle cx="518" cy="72" r="23" fill="#E8C4A8" stroke="#1F2933" stroke-width="3"/>
+      <path d="M 495 70 Q 495 47 518 47 Q 541 47 541 66 Q 524 58 504 80 Z" fill="#1F2933" stroke="#1F2933" stroke-width="3"/>
+      <!-- tay gần: thẳng, khuỷu khoá, vai ngay trên tay -->
+      <path d="M 492 126 L 492 256" stroke="#1F2933" stroke-width="28"/>
+      <path d="M 492 126 L 492 256" stroke="#E8C4A8" stroke-width="22"/>
+      <!-- tay áo cộc -->
+      <path d="M 490 120 L 492 148" stroke="#1F2933" stroke-width="36"/>
+    </g>
+    <!-- manikin nằm ngửa, đầu bên phải -->
+    <g stroke="#1F2933" stroke-width="3" fill="#D9DDE3">
+      <path d="M 122 296 Q 122 286 136 286 L 334 288 L 334 318 L 136 318 Q 122 318 122 306 Z"/>
+      <path d="M 322 278 Q 322 268 336 268 L 552 268 Q 570 268 570 286 L 570 304 Q 570 320 552 320 L 336 320 Q 322 320 322 306 Z"/>
+      <rect x="568" y="282" width="20" height="22" rx="6"/>
+      <circle cx="610" cy="293" r="25"/>
+      <path d="M 352 302 L 520 302" fill="none" stroke-width="2.5"/>
+    </g>
+    <!-- hai bàn tay chồng nhau giữa ngực (gót tay dưới chạm ngực, tay trên đan ngón) -->
+    <g id="ban-tay" transform="translate(0 7)" stroke="#1F2933" stroke-width="3">
+      <rect x="468" y="257" width="48" height="13" rx="6.5" fill="#D3AE92"/>
+      <rect x="472" y="248" width="42" height="12" rx="6" fill="#E8C4A8"/>
+    </g>
+    <!-- mũi tên xuống: ép -->
+    <path d="M 566 188 L 566 222 M 557 213 L 566 223 L 575 213" stroke="#1F5FD1" stroke-width="4"/>
+  </g>
+</svg>

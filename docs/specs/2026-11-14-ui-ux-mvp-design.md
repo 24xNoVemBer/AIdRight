@@ -661,12 +661,12 @@ Có ba chỗ thay đổi:
 |---|---|
 | Gọi 115 | Tự xác nhận |
 | Đặt khăn đúng lên vết thương\* | Khăn che dấu băng dính, giữ 5 giây |
-| Ép bằng lòng bàn tay, cả hai tay\* | Hai tay chồng lên khăn, giữ 5 giây |
+| Ép bằng cả lòng bàn tay\* | Một lòng bàn tay ép thẳng xuống khăn (tay kia là tay bị thương), giữ 5 giây |
 | Giữ ép liên tục\* | Giữ 60 giây không nhấc tay (bài tập rút ngắn; ngoài đời ép ít nhất 10 phút) |
 | Khăn thấm thì đặt thêm khăn, không bỏ khăn cũ | Tự xác nhận |
 
 **Cấp 2**
-- Thứ tự: Gọi 115 → Đặt khăn → Ép hai tay → Giữ 2 phút → app báo "khăn đã thấm" → đặt thêm khăn, tiếp tục giữ.
+- Thứ tự: Gọi 115 → Đặt khăn → Ép một lòng bàn tay → Giữ 2 phút → app báo "khăn đã thấm" → đặt thêm khăn, tiếp tục giữ.
 
 **Cấp 3**
 - Tình huống "Đứt tay vì dao trong bếp, máu chảy nhiều", giữ 3 phút.
