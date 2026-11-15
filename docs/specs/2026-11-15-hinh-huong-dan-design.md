@@ -91,3 +91,38 @@ Quy tắc phong cách chung:
 Han thấy SVG tự vẽ H3 sai tỉ lệ (tay quá dài, bàn ngang mặt ghế), nên tạo lại cả bộ bằng Codex theo một khối prompt phong cách chung. Ảnh gốc đã xử lý ở `design/illustrations/codex/` (PNG nền trong suốt): xoá nền, cắt sát nội dung; H2 dùng bản thứ ba (gót tay nằm trên xương ức) và cắt vùng ngực; H3 cắt bỏ phần chân dưới để vừa thẻ 2:1; H4 lật ngang để điện thoại ở phía trước bên phải người tập, khớp chữ "bên phải bạn". Trong mỗi component, nội dung là một hình chữ nhật "ảnh" tô ảnh kiểu FIT. SVG cũ trong `design/illustrations/` không còn dùng.
 
 H1 có đủ hai pha (`h1-ep-tim-len.png`, `h1-ep-tim-xuong.png`), cắt cùng một khung để hai ảnh khớp nhau khi đổi qua lại. Vì là ảnh bitmap, Smart Animate chỉ đổi mờ giữa hai ảnh chứ không trượt từng phần; ở nhịp 0,275 giây vẫn đọc được là đang ép lên xuống.
+
+## Đợt hai: H6–H18 (Codex)
+
+Đã soát 13 ảnh Codex theo `design/illustrations/codex/prompts.md`, rồi xử lý như đợt đầu (tách nền, cắt sát, rộng tối đa 1100px).
+
+Đã đưa vào Figma 8 ảnh. Mỗi ô "minh hoạ" giờ là một hình chữ nhật "ảnh" (FIT), bên dưới vẫn giữ dòng chú thích:
+
+| Hình | Màn | Ô |
+|---|---|---|
+| H6 camera xem bạn tập | A0 Chào 1/3 | 76:8 |
+| H7 loa đọc lời nhắc | A0 Chào 2/3 | 76:21 |
+| H8 video không rời máy | A0 Chào 3/3 | 76:34 |
+| H9 camera chỉ nhìn tư thế | A0c Quyền camera | 76:73 |
+| H11 chưa có buổi tập | A2 · trống | 77:210 |
+| H12 quét QR web giảng viên | A3.4 Mở chế độ trạm | 77:475 |
+| H13 đặt máy cầm máu | B2 Đặt máy – Cầm máu | 79:71 |
+| H14 xoay ngang | B3 Xoay ngang | 79:115 |
+
+Với H7, đã xoá mũi tên lên cạnh gối. Prompt không yêu cầu mũi tên này, và nó dễ bị đọc nhầm thành "nhấc tay".
+
+H16 (gọi 115) và H18 (đặt thêm khăn) đạt yêu cầu. Hai ảnh đã lưu trong repo nhưng chưa có màn để gắn vào.
+
+Ba hình phải làm lại vì sai về y khoa, nên chưa đưa vào Figma:
+
+- **H10 ngửa đầu nâng cằm:** một ngón tay chọc vào chỗ nối cằm với cổ, không phải hai ngón nâng xương cằm. Đầu manikin cũng chưa ngửa. Ô A1.2 (76:417) vẫn để trống.
+- **H15 kiểm tra phản ứng:** bàn tay gần đặt giữa ngực chứ không đặt lên vai. Đường nét đứt lại đi ra từ miệng, trông như đang thổi hơi.
+- **H17 thổi ngạt:** bàn tay bên trán che mất mặt manikin, ngón tay đặt trên cổ, không thấy được thao tác bịt mũi và ngậm kín miệng.
+
+### Bản làm lại H10, H15, H17
+
+- **H10:** đạt. Tay đặt phẳng trên trán, hai ngón nâng xương cằm từ dưới lên, cổ để trống, đầu đã ngửa. Ảnh đã gắn vào ô A1.2 (76:417, hình chữ nhật 145:742).
+- **H15:** đạt. Hai tay đặt trên hai vai. Đường nhìn nét đứt bắt đầu ở khoảng một phần ba trên của mặt, tức ngang tầm mắt, và kết thúc ở giữa ngực, có ba vạch nhỏ. Chưa có màn nào để gắn.
+- **H17:** đạt. Bàn tay trên trán bịt mũi bằng ngón cái và ngón trỏ, hai ngón tay kia nâng cằm từ dưới lên, mặt người tập úp kín miệng manikin, mũi tên chỉ ngực phồng lên. Chưa có màn nào để gắn.
+
+Cả ba ảnh vẫn là bản nháp về y khoa, chờ cố vấn duyệt.
