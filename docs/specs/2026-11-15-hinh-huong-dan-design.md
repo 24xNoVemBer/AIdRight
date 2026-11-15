@@ -126,3 +126,16 @@ Ba hình phải làm lại vì sai về y khoa, nên chưa đưa vào Figma:
 - **H17:** đạt. Bàn tay trên trán bịt mũi bằng ngón cái và ngón trỏ, hai ngón tay kia nâng cằm từ dưới lên, mặt người tập úp kín miệng manikin, mũi tên chỉ ngực phồng lên. Chưa có màn nào để gắn.
 
 Cả ba ảnh vẫn là bản nháp về y khoa, chờ cố vấn duyệt.
+
+### Màn cho H15–H18
+
+Tạo 4 màn mới bằng cách nhân bản mẫu A1.2 Kỹ năng tự xác nhận (76:413). Các màn nằm ở hàng A3 trong section "A · App học viên", tại các ô trống x = 2940–4350:
+
+| Màn | Node | Hình | Ba điểm chính (bản nháp) |
+|---|---|---|---|
+| A1.2 CPR · Kiểm tra phản ứng | 149:741 | H15 | Vỗ nhẹ hai vai và gọi to · Nhìn ngực không quá 10 giây · Không đáp, không thở bình thường: gọi 115 |
+| A1.2 CPR · Gọi 115 | 149:763 | H16 | Gọi 115 và bật loa ngoài · Nói rõ địa chỉ và tình trạng nạn nhân · Đặt máy cạnh đầu, bắt đầu ép tim ngay |
+| A1.2 CPR · Thổi 2 hơi | 149:785 | H17 | Ngửa đầu nâng cằm, bịt mũi nạn nhân · Ngậm kín miệng, thổi đều khoảng 1 giây · Thấy ngực phồng lên là đủ một hơi |
+| A1.2 Cầm máu · Đặt thêm khăn | 149:807 | H18 | Không bỏ khăn cũ ra · Đặt khăn mới chồng lên trên · Ép thẳng xuống bằng lòng bàn tay, giữ tiếp |
+
+Kỹ năng "5 hơi thổi đầu" của biến thể đuối nước dùng chung hình H17, nhưng chưa có màn riêng. Lời trong các màn này là bản nháp theo AHA/ILCOR, chờ cố vấn y khoa duyệt.
