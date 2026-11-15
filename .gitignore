@@ -24,3 +24,6 @@ Thumbs.db
 
 # Tín hiệu gửi về từ trang thử (web/serve.py)
 logs/
+
+# Bản phác và sổ làm việc của Claude (không commit)
+.superpowers/
