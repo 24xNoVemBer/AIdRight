@@ -137,5 +137,6 @@ Tạo 4 màn mới bằng cách nhân bản mẫu A1.2 Kỹ năng tự xác nh�
 | A1.2 CPR · Gọi 115 | 149:763 | H16 | Gọi 115 và bật loa ngoài · Nói rõ địa chỉ và tình trạng nạn nhân · Đặt máy cạnh đầu, bắt đầu ép tim ngay |
 | A1.2 CPR · Thổi 2 hơi | 149:785 | H17 | Ngửa đầu nâng cằm, bịt mũi nạn nhân · Ngậm kín miệng, thổi đều khoảng 1 giây · Thấy ngực phồng lên là đủ một hơi |
 | A1.2 Cầm máu · Đặt thêm khăn | 149:807 | H18 | Không bỏ khăn cũ ra · Đặt khăn mới chồng lên trên · Ép thẳng xuống bằng lòng bàn tay, giữ tiếp |
+| A1.2 CPR đuối nước · 5 hơi thổi đầu | 151:753 | H17 | Ngửa đầu nâng cằm, bịt mũi nạn nhân · Thổi 5 hơi, mỗi hơi khoảng 1 giây · Ngực phồng mỗi hơi, xong thì ép tim |
 
-Kỹ năng "5 hơi thổi đầu" của biến thể đuối nước dùng chung hình H17, nhưng chưa có màn riêng. Lời trong các màn này là bản nháp theo AHA/ILCOR, chờ cố vấn y khoa duyệt.
+Kỹ năng "5 hơi thổi đầu" chỉ có ở biến thể đuối nước. Màn này nhân bản từ màn "Thổi 2 hơi", dùng chung hình H17, đặt ở (4820, 4360); section A được nới rộng thêm để chứa nó. Lời trong các màn này là bản nháp theo AHA/ILCOR, chờ cố vấn y khoa duyệt.
