@@ -20,16 +20,32 @@ Hai skill đã cài sẵn:
   - Ghi hệ thiết kế vào `DESIGN.md`.
 - **`design-taste-frontend`**: chỉ tham khảo cho các nguyên tắc chống "AI slop". Skill này viết cho website, nên không áp bố cục landing page vào app.
 
-## Tham khảo và asset: Figma CoSign `KMKXIfYBQBL0mCd550tdDQ`
+## Ảnh tham khảo (đã xuất sẵn, KHÔNG cần Figma MCP)
+
+Token Figma của MCP `figma` đang hết hạn. **Không gọi MCP figma.** Mọi ảnh cần dùng đã được xuất sẵn vào thư mục dùng chung (đường dẫn tuyệt đối, nằm ngoài worktree):
+
+`E:/Project/First_AIde/design/hifi-ref/`
+- `lowfi/`: ảnh các màn low-fi hiện tại của First AIde, gồm:
+  - `trang-chu-nguoi-moi.png`, `trang-chu-dang-hoc.png`;
+  - `b6-dung-nhip.png`, `b6-tay-roi-nguc.png`;
+  - `b7-ket-qua-dat.png`, `hop-goi-115.png`;
+  - `design-system.png` (token và component hiện tại).
+- `cosign/`: ảnh từ Figma CoSign (`KMKXIfYBQBL0mCd550tdDQ`), gồm:
+  - minh hoạ: `no-wifi`, `empty`, `complete`, `404`, `quit`, `welcome-1/2`, `landing`;
+  - `components-page.png`;
+  - `hifi-phase1-overview.png`;
+  - `misc-assets.png`.
+
+Hai lưu ý về ảnh tham khảo:
+- Ảnh B6 low-fi có nền là ảnh mẫu có mặt người thật. Chỉ xem bố cục, **không** chép ảnh đó vào thiết kế.
+- Thư mục `hifi-ref` không được commit. Asset nào dùng thì chép vào thư mục của mình.
+
+## Tham khảo CoSign
 
 - CoSign là dự án cùng nhóm, **được phép lấy asset**.
-- Trang nên xem:
-  - "High-Fi Design - PHASE 1" (0:1), nhóm "SVG Assets";
-  - "Components" (1:7060);
-  - "Miscellaneous Assets" (32:12465).
-- Đọc qua MCP `figma`: `get_file_nodes`, `get_image`. Lấy SVG bằng `get_image` với format svg. Chỉ đọc.
 - Chỉ học cách làm, không chép giao diện CoSign: tông cobalt sáng, minh hoạ phẳng có nhân vật, thẻ trắng bo tròn.
 - First AIde là app sơ cứu, phải có bản sắc riêng.
+- Minh hoạ CoSign có vài mảng tím (#9370DB). Khi dùng phải đổi sang màu khác trong bảng màu của mình, vì app cấm màu tím.
 - Asset lấy về lưu ở `design/hifi/<hướng>/assets/`, kèm `SOURCES.md` ghi node id gốc.
 
 ## Phạm vi đợt này: 5 màn chính
