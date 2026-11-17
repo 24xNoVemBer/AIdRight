@@ -289,8 +289,8 @@ Nhãn: **Đ1** là đợt 1, **Đ2** là đợt 2. Một gạch đầu dòng có
 - Nguồn quy trình, cố vấn y tế, phiên bản app.
 
 **Nút nổi gọi 115 (Đ1)** *(đổi ngày 17/11, thay thẻ 115 trong A3.3)*
-- Nút hình viên thuốc ở góc dưới bên phải: biểu tượng điện thoại và chữ "115". Nền đỏ (`status/danger`), chữ và biểu tượng trắng.
-- Cao 52, cách mép phải 16, cách thanh tab 16.
+- Nút tròn 64 ở góc dưới bên phải, nền trắng có bóng nhẹ, bên trong là logo gọi cấp cứu: ống nghe đỏ (`status/danger`) cạnh bong bóng xám có chữ thập đỏ. Không có chữ trên nút; tên cho trình đọc màn hình là "Gọi 115".
+- Cách mép phải 16, cách thanh tab 16.
 - Chỉ có ở Trang chủ (cả 3 trạng thái).
 - Không có ở mọi màn khác: Tiến độ, Cá nhân, Trợ giúp & an toàn, phiên tập, căn chỉnh, đặt máy, kết quả, chế độ trạm. Trong phiên đã có bước luyện "Gọi 115", lại đang ép tim nên dễ chạm nhầm.
 - Bấm vào thì mở hộp xác nhận "Gọi 115 ngay bây giờ?" (Huỷ / Gọi 115). Chỉ nút trong hộp mới gọi.
@@ -339,9 +339,13 @@ Mỗi module có một bộ cấu hình chuẩn bị riêng: đạo cụ, cách 
 - Đếm ngược 3-2-1.
 
 **B6 Phiên tập (Đ1)**, màn ngang, nền tối.
-- **Bố cục:**
+- **Bố cục** *(sửa ngày 17/11)*:
   - Thanh trên: module · cấp · bước, thời gian đã tập.
-  - Giữa màn: lời nhắc chữ to; vòng nhịp, đếm lần ép, đếm hơi thổi, chu kỳ.
+  - Giữa màn: vòng nhịp bên trái (số nhịp, màu theo trạng thái nhịp) và **một** lời nhắc chữ to bên phải. Khi đúng hoặc tạm dừng, lời nhắc có biểu tượng đứng trước (✓ đúng, ‖ tạm dừng).
+  - Cảnh báo (nhịp chậm/nhanh, tay rời ngực, máy nóng): dải màu hổ phách ở đáy màn, ngay trên viền tiến độ, ghi **tên lỗi** ("TAY RỜI NGỰC"). Lời nhắc to phía trên ghi **cách sửa** ("Giữ tay trên ngực"), chữ trắng, không lặp tên lỗi. Người tập sửa xong là dải ẩn ngay, không giữ lại, không có bước "đã sửa" cho cảnh báo; màn trở về trạng thái đúng nhịp. (Màn "đã sửa" chỉ dùng sau lỗi nguy hiểm.)
+  - Mép dưới màn: viền tiến độ cao 6, chạy hết chiều ngang, chia 5 đoạn (xong: trắng · đang làm: xám · chưa: xám mờ). Bước 1–4 chia theo bước; bước ép tim chia theo chu kỳ, chỉ cập nhật khi xong một chu kỳ. Không có chữ.
+  - Không hiện số lần ép, không đếm hơi thổi. Dải ở đáy chỉ có khi cảnh báo, không dùng cho trạng thái đúng hay đang đo.
+  - Lỗi nguy hiểm vẫn dùng lớp phủ đỏ toàn màn (dừng phiên).
 - **Theo cấp:**
   - Cấp 1: "đạt liên tiếp 2/3".
   - Cấp 2: danh sách bước.
