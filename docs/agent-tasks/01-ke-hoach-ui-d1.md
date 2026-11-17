@@ -14,8 +14,10 @@ Sau khi review xong bản này, mình sẽ giao các việc code tiếp theo, c�
    - `AGENTS.md`;
    - mục 5 của `docs/specs/2026-11-14-ui-ux-mvp-design.md`;
    - `web/vision/README.md` (phần hợp đồng JSON).
-2. Đọc Figma file `0R6q7yDNWMyeBdWrxbrrhP` (3 trang ghi trong AGENTS.md).
-   - Nếu không có quyền truy cập Figma (MCP), ghi rõ điều đó trong kế hoạch.
+2. Đọc Figma file `0R6q7yDNWMyeBdWrxbrrhP` (3 trang ghi trong AGENTS.md) qua MCP `figma`.
+   - Bắt đầu bằng `check_api_key`. Sau đó dùng `get_file_nodes` cho các node 71:2, 71:3, 71:6.
+   - Không gọi `get_file` cho cả file vì quá nặng.
+   - Nếu MCP lỗi hoặc không có quyền, ghi rõ lỗi đó trong kế hoạch.
    - Khi đó dừng lại, **không đoán** giao diện.
 3. Viết `docs/plans/ui-d1-plan.md` gồm các mục sau.
    - **Nền tảng:**

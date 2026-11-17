@@ -11,6 +11,7 @@ App huấn luyện sơ cứu (CPR) bằng camera, giao diện tiếng Việt.
    - "MVP – Web giảng viên" (71:6)
 2. `docs/specs/2026-11-14-ui-ux-mvp-design.md` (mục 5 là UI/UX).
 
+- Đọc Figma qua MCP `figma` (đã cấu hình sẵn): `get_file_nodes` để lấy cấu trúc, `get_image` để lấy ảnh màn so sánh. **Chỉ đọc**: không `post_comment`, `delete_comment`, `set_api_key`.
 - Bỏ qua các trang Figma có đuôi "– lưu trữ" và file `design/screens.html` (bộ màn cũ 12/11).
 - Spec và Figma lệch nhau thì **DỪNG LẠI HỎI**, không tự chọn.
 
