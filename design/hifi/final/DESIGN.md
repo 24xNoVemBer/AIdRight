@@ -238,7 +238,7 @@ Bảng màu tách bạch rõ ba lớp chức năng: bề mặt giấy ấm cầm
 - **`Session/Subprompt`** (`600`, `24px`, line-height `1.25`, tracking `-0.01em`): Dòng giải thích nguyên nhân theo bước trên lớp phủ lỗi nguy hiểm (`Bé cần được ép tim ngay`).
 - **`Session/Bar`** (`600` / `500`, `20px`, line-height `1.25`): Thanh trên B6 (`CPR · Cấp 2 · Ép tim`, `Đã tập 1:24`), đơn vị `lần/phút`, nhãn huy hiệu `LỖI NGUY HIỂM` và chú thích dừng phiên.
 - **`App/Display`** (`700`, `28px`, line-height `1.18`, tracking `-0.02em`): Lời chào Trang chủ (`Chào bạn`, `Chào Lan`) và kết luận B7 (`Đạt`).
-- **`App/Title`** (`700`, `20px`, line-height `1.26`, tracking `-0.015em`): Tiêu đề thẻ chính (`Hồi sinh tim phổi (CPR) · Cấp 1`, `CPR · Cấp 2`) và tiêu đề hộp thoại xác nhận (`Gọi 115 ngay bây giờ?`).
+- **`App/Title`** (`700`, `20px`, line-height `1.26`, tracking `-0.015em`): Tiêu đề thẻ chính (`CPR · Cấp 1`, `CPR · Cấp 2`) và tiêu đề hộp thoại xác nhận (`Gọi 115 ngay bây giờ?`).
 - **`App/Heading`** (`700`, `16px`, line-height `1.3`, tracking `-0.01em`): Tiêu đề khu vực `Module` và tiêu đề các bảng kết quả trên B7 (`Từng bước`, `Chỉ số`, `So với lần trước`).
 - **`App/Label`** (`600` / `400`, `15px`, line-height `1.35`–`1.5`): Tên module trong danh sách, chữ trên nút bấm (`48px`), câu dẫn dưới lời chào và nội dung hộp thoại `115`.
 - **`App/Body`** (`400` / `500` / `600`, `14px`, line-height `1.4`–`1.45`): Dòng phụ dưới tiêu đề thẻ chính, dòng bước & chỉ số trên B7, tiêu đề thẻ `Đã mở cấp 3` và `Sắp có`.
@@ -292,7 +292,7 @@ Hệ thống kết hợp phân lớp sắc độ bề mặt ấm (`#ECEAE4` khay
   - `btn--danger`: Nền đỏ cấp cứu `#C81E1E`, chữ `#FFFFFF` (**5.74:1**), chỉ dùng cho nút xác nhận `Gọi 115`; `:hover` `#A61919`.
 
 ### 3. Ready Panel (`.ready-panel` — Thẻ chính Trang chủ)
-- **Trạng thái `Người mới`:** Tiêu đề `Hồi sinh tim phổi (CPR) · Cấp 1`, dòng phụ bên dưới `Bắt đầu · Tập từng kỹ năng, khoảng 5 phút`, nút trắng `Tập ngay`.
+- **Trạng thái `Người mới`:** Tiêu đề ngắn `CPR · Cấp 1`, dòng phụ bên dưới `Bắt đầu · Tập từng kỹ năng, khoảng 5 phút`, nút trắng `Tập ngay`.
 - **Trạng thái `Đang tập dở`:** Tiêu đề ngắn `CPR · Cấp 2`, dòng phụ `Tiếp tục · khoảng 6 phút`, nhãn + thanh tiến độ `role="progressbar"` (rãnh `#0E3582` viền sáng `rgba(255,255,255,0.36)`), dòng lịch sử buổi trước `Lần trước chưa đạt: tay rời ngực 4 lần` kèm icon đồng hồ lịch sử `16×16` nằm trực tiếp trên nền thẻ (chỉ ngăn bằng đường kẻ mảnh `1px`, **không** đóng khung giả nút bấm, **không** dùng màu vàng cảnh báo, **không** gắn `role="status"`), và nút `Tập ngay`.
 
 ### 4. Module Item & Upcoming Card (`.module-item`, `.module-upcoming`)
@@ -321,7 +321,7 @@ Hệ thống kết hợp phân lớp sắc độ bề mặt ấm (`#ECEAE4` khay
 
 ### Do:
 - **Do** dùng 100% biến CSS từ `tokens.css` theo đúng nhánh tên Figma (`--color-text-primary`, `--color-brand-cobalt`, `--space-16`, `--radius-12`...) trên mọi màn hình mới.
-- **Do** giữ nguyên văn chữ tiếng Việt đủ dấu từ Figma/Spec mục 5.1 (viết tắt `"CPR · Cấp 2"` trên thẻ tiếp tục và B7, tên đầy đủ `"Hồi sinh tim phổi (CPR)"` ở danh sách Module và thẻ người mới).
+- **Do** giữ nguyên văn chữ tiếng Việt đủ dấu từ Figma/Spec mục 5.1 và quyết định chốt (viết ngắn `"CPR · Cấp 1"` / `"CPR · Cấp 2"` trên mọi thẻ chính và B7; tên đầy đủ `"Hồi sinh tim phổi (CPR)"` chỉ dùng ở danh sách Module).
 - **Do** kiểm tra mọi thành phần viền thẻ, rãnh thanh tiến độ và viền tiến độ `6px` đạt tương phản phi văn bản `≥ 3.0:1` và mọi văn bản đạt `≥ 4.5:1`.
 
 ### Don't:

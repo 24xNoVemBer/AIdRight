@@ -100,7 +100,7 @@ URL hop-goi-115         (390x844) -> EXIT=0 OUT=[]
 
 ### Ghi nhận các điểm khác biệt có chủ đích so với ảnh Figma low-fi gốc (`E:/Project/First_AIde/design/hifi-ref/lowfi/`)
 
-1. **Đưa dòng phụ xuống dưới tiêu đề thẻ chính (`trang-chu-nguoi-moi`, `trang-chu-dang-hoc`):** Thay vì đặt `"Bắt đầu"` / `"Tiếp tục · khoảng 6 phút"` phía trên tiêu đề như bản low-fi, đã đưa xuống ngay dưới tiêu đề theo quyết định chốt mục 3 của `04-hifi-chot.md` (cấm eyebrow/kicker).
+1. **Tên ngắn trên mọi thẻ chính & đưa dòng phụ xuống dưới tiêu đề (`trang-chu-nguoi-moi`, `trang-chu-dang-hoc`):** Đổi tiêu đề thẻ chính người mới thành `"CPR · Cấp 1"` (tên đầy đủ `"Hồi sinh tim phổi (CPR)"` chỉ xuất hiện ở danh sách Module theo quyết định chốt mục 2 của `04-hifi-chot.md`), đồng thời đưa `"Bắt đầu · …"` / `"Tiếp tục · khoảng 6 phút"` xuống ngay dưới tiêu đề theo mục 3 (cấm eyebrow/kicker).
 2. **Đổi màu nút `"Gọi 115"` trong hộp xác nhận sang đỏ cấp cứu `#C81E1E` (`hop-goi-115`):** Thay cho màu xanh Cobalt trong `lowfi/hop-goi-115.png` theo quyết định chốt mục 4 của `04-hifi-chot.md` để ngăn bấm nhầm theo thói quen nút xanh luyện tập.
 3. **Nền camera trung tính & chữ trắng trên lớp phủ đỏ (`b6-*`):** Thay ảnh mẫu có người thật của bản low-fi bằng `camera-room-neutral.svg` + phủ tối `74%` theo `AGENTS.md`; trên `b6-loi-nguy-hiem`, dùng nền đỏ cấp cứu đậm `rgba(185, 28, 28, 0.94)` với chữ trắng `#FFFFFF` (`6.74:1`) thay vì nền `#EF4444` chữ tối (`4.80:1`) của `design-system.png` để giữ độ đọc vượt trội từ 2 m kể cả với người khiếm sắc đỏ (protanopia).
 4. **Bổ sung Pictogram `48×48` nét `2px` ở thẻ Module & thẻ `Đã mở cấp 3`:** Theo quyết định gộp mục 1 của `04-hifi-chot.md` và danh sách thành phần `Pictogram` ở mục 5.4 Spec.
