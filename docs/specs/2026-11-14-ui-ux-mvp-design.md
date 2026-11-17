@@ -283,16 +283,16 @@ Nhãn: **Đ1** là đợt 1, **Đ2** là đợt 2. Một gạch đầu dòng có
 - Không có ô đồng ý nghiên cứu ở đây. Việc đó quản lý ở D8.
 
 **A3.3 Trợ giúp & an toàn (Đ1)**
-- Không còn thẻ "Gặp cấp cứu thật? Gọi 115" trong màn. Gọi 115 nằm ở nút nổi (xem "Nút nổi gọi 115" bên dưới).
+- Không còn thẻ "Gặp cấp cứu thật? Gọi 115" trong màn. Gọi 115 chỉ nằm ở nút nổi trên Trang chủ (xem "Nút nổi gọi 115" bên dưới).
 - Xem lại thông báo an toàn, hướng dẫn đặt máy, câu hỏi thường gặp.
 - Báo lỗi qua email, không gửi video.
 - Nguồn quy trình, cố vấn y tế, phiên bản app.
 
 **Nút nổi gọi 115 (Đ1)** *(đổi ngày 17/11, thay thẻ 115 trong A3.3)*
 - Nút hình viên thuốc ở góc dưới bên phải: biểu tượng điện thoại và chữ "115". Nền đỏ (`status/danger`), chữ và biểu tượng trắng.
-- Cao 52, cách mép phải 16. Ở màn có thanh tab thì cách thanh tab 16; ở A3.3 thì cách đáy 32.
-- Có ở: Trang chủ (cả 3 trạng thái), A2 Tiến độ (cả 3 màn), A3 Cá nhân, A3.3 Trợ giúp & an toàn.
-- Không có ở: phiên tập, căn chỉnh, đặt máy, kết quả, chế độ trạm. Trong phiên đã có bước luyện "Gọi 115", lại đang ép tim nên dễ chạm nhầm.
+- Cao 52, cách mép phải 16, cách thanh tab 16.
+- Chỉ có ở Trang chủ (cả 3 trạng thái).
+- Không có ở mọi màn khác: Tiến độ, Cá nhân, Trợ giúp & an toàn, phiên tập, căn chỉnh, đặt máy, kết quả, chế độ trạm. Trong phiên đã có bước luyện "Gọi 115", lại đang ép tim nên dễ chạm nhầm.
 - Bấm vào thì mở hộp xác nhận "Gọi 115 ngay bây giờ?" (Huỷ / Gọi 115). Chỉ nút trong hộp mới gọi.
 - Danh sách cuộn phải chừa khoảng trống dưới cùng (khoảng 84) để nút không che dòng cuối.
 - Figma: component `FAB/Gọi 115`, overlay `A3.3 · hộp gọi 115 (overlay)`.
