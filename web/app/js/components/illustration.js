@@ -2,10 +2,15 @@ import { el } from "./dom.js";
 
 const PROP_FILE_MAP = {
   "búp bê tập CPR": "h5-bup-be.svg",
+  "Búp bê tập CPR": "h5-bup-be.svg",
   gối: "h5-goi.svg",
+  Gối: "h5-goi.svg",
   "thú bông": "h5-thu-bong.svg",
+  "Thú bông": "h5-thu-bong.svg",
   khăn: "h5-khan.svg",
+  "Khăn sạch": "h5-khan.svg",
   áo: "h5-ao.svg",
+  "Áo hoặc vải sạch": "h5-ao.svg",
 };
 
 /**
@@ -39,6 +44,7 @@ export function createIllustration(props = {}) {
       fileName = "h3-cam-mau.svg";
       break;
     case "đặt máy CPR":
+    case "Đặt máy CPR":
       fileName = "h4-dat-may.svg";
       height = 214;
       break;

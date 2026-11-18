@@ -33,8 +33,8 @@ export function createSessionHoldTimer(props = {}) {
   const computedAria =
     ariaLabel ||
     (normalizedState === "lifted"
-      ? `Thời gian giữ ép ${elapsedText}, đã nhấc tay`
-      : `Thời gian đang giữ ép ${elapsedText}`);
+      ? `${elapsedText}, Đã nhấc tay`
+      : `${elapsedText}, Đang giữ ép`);
 
   return el(
     "div",

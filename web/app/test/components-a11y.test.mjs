@@ -231,4 +231,11 @@ test("Input, Select, Illustration, Station/*, Web/* và gallery.js hoạt độn
     seenIds.add(idVal);
   }
   assert.equal(galleryRoot.textContent.toLowerCase().includes("manikin"), false);
+  assert.equal(galleryRoot.textContent.includes("ĐÃ NHẤC TAY"), false);
+  assert.equal(galleryRoot.textContent.includes("Đặt tay ép lại lên khăn"), false);
+  assert.equal(galleryRoot.textContent.includes("Ép chậm lại một chút"), false);
+  assert.equal(galleryRoot.textContent.includes("Ôn nhanh"), false);
+  assert.equal(galleryRoot.textContent.includes("Ép chậm hơn"), true);
+  assert.equal(galleryRoot.textContent.includes("Ép lại ngay, đừng mở khăn!"), true);
+  assert.equal(galleryRoot.querySelector('[data-type="review"]'), null);
 });

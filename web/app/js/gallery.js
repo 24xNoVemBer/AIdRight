@@ -1,6 +1,5 @@
 import {
   el,
-  tnum,
   createLogo,
   createButton,
   createProgressBar,
@@ -19,11 +18,8 @@ import {
   createQR,
   createSetupCondition,
   createSessionTopBar,
-  createSessionRateRing,
   createSessionHoldTimer,
   createSessionStatusIcon,
-  createSessionStatusBand,
-  createSessionDangerOverlay,
   createSessionProgressSeg,
   createSessionProgress,
   createSessionHud,
@@ -76,9 +72,9 @@ function componentGroup(name, nodeId, bodyNode) {
 function buildAppCoreSection() {
   // 1. Logo (90:238)
   const logoGrid = el("div", { className: "gallery-app-grid" }, [
-    appCell("Logo · nền sáng (90:238)", createLogo({ showMark: true })),
+    appCell("Logo (90:238)", createLogo({ showMark: true })),
     appCell(
-      "Logo · nền tối phiên tập (90:238)",
+      "Logo · Phiên tập (nền tối) (90:238)",
       el(
         "div",
         {
@@ -93,7 +89,7 @@ function buildAppCoreSection() {
     ),
   ]);
 
-  // 2. Button (74:19)
+  // 2. Button (74:19) — chữ nguyên văn Figma 74:3..74:17 & 76:15
   const buttonGrid = el("div", { className: "gallery-app-grid" }, [
     appCell(
       "Button · kind=primary, size=md (74:3)",
@@ -101,7 +97,7 @@ function buildAppCoreSection() {
     ),
     appCell(
       "Button · kind=primary, size=lg (74:5)",
-      createButton({ label: "Tập tiếp cấp 2", kind: "primary", size: "lg", icon: "arrow-right" })
+      createButton({ label: "Tập ngay", kind: "primary", size: "lg", icon: "arrow-right" })
     ),
     appCell(
       "Button · kind=secondary, size=md (74:7)",
@@ -109,7 +105,7 @@ function buildAppCoreSection() {
     ),
     appCell(
       "Button · kind=secondary, size=lg (74:9)",
-      createButton({ label: "Tập lại kỹ năng này", kind: "secondary", size: "lg" })
+      createButton({ label: "Về module", kind: "secondary", size: "lg" })
     ),
     appCell(
       "Button · kind=text, size=md (74:11)",
@@ -117,18 +113,18 @@ function buildAppCoreSection() {
     ),
     appCell(
       "Button · kind=text, size=lg (74:13)",
-      createButton({ label: "Xem hướng dẫn chi tiết", kind: "text", size: "lg" })
+      createButton({ label: "Để sau", kind: "text", size: "lg" })
     ),
     appCell(
       "Button · kind=danger, size=md (74:15)",
-      createButton({ label: "Gọi 115", kind: "danger", size: "md" })
+      createButton({ label: "Thoát trạm", kind: "danger", size: "md" })
     ),
     appCell(
       "Button · kind=danger, size=lg (74:17)",
-      createButton({ label: "Xoá toàn bộ lịch sử", kind: "danger", size: "lg" })
+      createButton({ label: "Thoát trạm", kind: "danger", size: "lg" })
     ),
     appCell(
-      "Button · kind=inverse (hi-fi chốt · trên nền Cobalt)",
+      "Button · kind=inverse (76:114)",
       el(
         "div",
         {
@@ -138,22 +134,22 @@ function buildAppCoreSection() {
             borderRadius: "var(--radius-12)",
           },
         },
-        createButton({ label: "Bắt đầu phiên tập", kind: "inverse", icon: "arrow-right" })
+        createButton({ label: "Tập ngay", kind: "inverse", icon: "arrow-right" })
       )
     ),
     appCell(
-      "Button · disabled (trạng thái vô hiệu)",
-      createButton({ label: "Đang tải dữ liệu", kind: "primary", disabled: true })
+      "Button · disabled (76:15)",
+      createButton({ label: "Tiếp", kind: "primary", disabled: true })
     ),
   ]);
 
   // 3. ProgressBar (74:29)
   const progressVariants = [
-    { pct: 0, node: "74:20", label: "Tiến độ 0 phần trăm" },
-    { pct: 25, node: "74:21", label: "Tiến độ 25 phần trăm" },
-    { pct: 50, node: "74:23", label: "Tiến độ 50 phần trăm" },
-    { pct: 75, node: "74:25", label: "Tiến độ 75 phần trăm" },
-    { pct: 100, node: "74:27", label: "Tiến độ 100 phần trăm" },
+    { pct: 0, node: "74:20" },
+    { pct: 25, node: "74:21" },
+    { pct: 50, node: "74:23" },
+    { pct: 75, node: "74:25" },
+    { pct: 100, node: "74:27" },
   ];
   const progressGrid = el(
     "div",
@@ -161,15 +157,19 @@ function buildAppCoreSection() {
     progressVariants.map((item) =>
       appCell(
         `ProgressBar · pct=${item.pct} (${item.node})`,
-        createProgressBar({ value: item.pct, label: item.label, surface: "card" })
+        createProgressBar({
+          value: item.pct,
+          label: "Tiến độ CPR Cấp 2",
+          surface: "card",
+        })
       )
     )
   );
 
-  // 4. Card/Hero (74:50)
+  // 4. Card/Hero (74:50) — chỉ giữ 2 trạng thái Đ1 (new 74:44, continue 74:36); bỏ review (Đ2)
   const heroGrid = el("div", { className: "gallery-app-grid" }, [
     appCell(
-      "Card/Hero · type=new (74:44 · Đ1 người mới)",
+      "Card/Hero · type=new (74:44 · Trang chủ người mới 76:114)",
       createHeroCard({
         type: "new",
         title: "CPR · Cấp 1",
@@ -179,7 +179,7 @@ function buildAppCoreSection() {
       })
     ),
     appCell(
-      "Card/Hero · type=continue (74:36 · Đ1 đang học)",
+      "Card/Hero · type=continue (74:36 · Trang chủ đang học 76:146)",
       createHeroCard({
         type: "continue",
         title: "CPR · Cấp 2",
@@ -190,17 +190,6 @@ function buildAppCoreSection() {
         progressAriaLabel: "Tiến độ CPR Cấp 2",
         previousNote: "Lần trước chưa đạt: tay rời ngực 4 lần",
         ctaLabel: "Tập ngay",
-        headingTag: "h4",
-      })
-    ),
-    appCell(
-      "Card/Hero · type=review (74:30 · biến thể hệ thiết kế)",
-      createHeroCard({
-        type: "review",
-        title: "CPR · Cấp 3",
-        meta: "Ôn nhanh · Bài ngắn khoảng 4 phút",
-        previousNote: "Lần tập gần nhất cách đây 2 tuần",
-        ctaLabel: "Ôn ngay",
         headingTag: "h4",
       })
     ),
@@ -250,7 +239,7 @@ function buildAppCoreSection() {
     ),
   ]);
 
-  // 6. LevelPath/Step (74:120)
+  // 6. LevelPath/Step (74:120) — nguyên văn Figma 74:66..74:114
   const levelSpecs = [
     { level: 1, state: "done", node: "74:66", title: "Cấp 1 · Từng kỹ năng", statusText: "Đã xong" },
     { level: 1, state: "current", node: "74:72", title: "Cấp 1 · Từng kỹ năng", statusText: "Đang tập" },
@@ -273,7 +262,7 @@ function buildAppCoreSection() {
     )
   );
 
-  // 7. StatusChip (74:133)
+  // 7. StatusChip (74:133) — nguyên văn Figma 74:121..74:131
   const chipSpecs = [
     { status: "ok", label: "Đúng", node: "74:121" },
     { status: "warn", label: "Cảnh báo", node: "74:123" },
@@ -293,33 +282,33 @@ function buildAppCoreSection() {
     )
   );
 
-  // 8. ListRow/History (74:134)
+  // 8. ListRow/History (74:134) — nguyên văn Figma A2 Tiến độ (77:162, 77:170, 77:178)
   const historyGrid = el("div", { className: "gallery-app-grid" }, [
     appCell(
-      "ListRow/History · phiên đạt chuẩn (74:134)",
+      "ListRow/History · 77:162 (74:134)",
       createHistoryRow({
         title: "CPR · Cấp 2",
-        meta: "Hôm nay · 6 phút · không có lỗi nguy hiểm",
+        meta: "6 phút · không có lỗi nguy hiểm",
         chipStatus: "ok",
         chipLabel: "Đạt",
         href: "#lich-su-1",
       })
     ),
     appCell(
-      "ListRow/History · phiên có cảnh báo (74:134)",
+      "ListRow/History · 77:170 (74:134)",
       createHistoryRow({
-        title: "Cầm máu · Cấp 1",
-        meta: "Hôm qua · 4 phút · nhấc tay sớm 1 lần",
+        title: "CPR · Cấp 2",
+        meta: "5 phút · tay rời ngực 4 lần",
         chipStatus: "warn",
         chipLabel: "Chưa đạt",
         href: "#lich-su-2",
       })
     ),
     appCell(
-      "ListRow/History · phiên bị gián đoạn (74:134)",
+      "ListRow/History · 77:178 (74:134)",
       createHistoryRow({
         title: "CPR · Cấp 1 · Ép đúng nhịp",
-        meta: "2 ngày trước · 2 phút · có cuộc gọi đến",
+        meta: "2 phút · có cuộc gọi đến",
         chipStatus: "interrupted",
         chipLabel: "Gián đoạn",
         href: "#lich-su-3",
@@ -331,22 +320,22 @@ function buildAppCoreSection() {
   const tabGrid = el("div", { className: "gallery-app-grid" }, [
     appCell(
       "TabBar · active=tap (74:141)",
-      createTabBar({ active: "tap", navLabel: "Điều hướng mẫu tab Tập" }),
+      createTabBar({ active: "tap", navLabel: "Điều hướng chính" }),
       "gallery-app-stage--flush"
     ),
     appCell(
       "TabBar · active=tiendo (74:151)",
-      createTabBar({ active: "tiendo", navLabel: "Điều hướng mẫu tab Tiến độ" }),
+      createTabBar({ active: "tiendo", navLabel: "Điều hướng chính" }),
       "gallery-app-stage--flush"
     ),
     appCell(
       "TabBar · active=canhan (74:161)",
-      createTabBar({ active: "canhan", navLabel: "Điều hướng mẫu tab Cá nhân" }),
+      createTabBar({ active: "canhan", navLabel: "Điều hướng chính" }),
       "gallery-app-stage--flush"
     ),
   ]);
 
-  // 10. FAB/Gọi 115 (177:774) & Dialog (74:186)
+  // 10. FAB/Gọi 115 (177:774) & Dialog (74:186 / 177:778 / 91:724)
   const emergencyPair = createEmergency115({
     dialogProps: { headingTag: "h4" },
   });
@@ -355,7 +344,7 @@ function buildAppCoreSection() {
     {
       style: {
         position: "relative",
-        minHeight: "196px",
+        minHeight: "204px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -363,61 +352,54 @@ function buildAppCoreSection() {
     },
     [
       el(
-        "p",
+        "div",
         {
           style: {
             padding: "var(--space-20) var(--space-20) var(--space-88)",
-            fontSize: "var(--font-size-app-body)",
-            color: "var(--color-text-secondary)",
           },
         },
         [
-          "Vùng cuộn Trang chủ chừa đáy ",
-          tnum("88px"),
-          " để nút nổi không che nội dung. Bấm nút để mở hộp xác nhận.",
+          el("p", { className: "home-header__title" }, "Chào bạn"),
+          el("p", { className: "home-header__subtitle" }, "Bắt đầu bằng 5 phút đầu tiên nhé"),
         ]
       ),
       emergencyPair.fab,
       emergencyPair.dialog,
-      createTabBar({ active: "tap", navLabel: "Điều hướng đi kèm FAB 115" }),
+      createTabBar({ active: "tap", navLabel: "Điều hướng chính" }),
     ]
   );
 
   const previewDialog115 = createEmergency115Dialog({ headingTag: "h4" });
+  // Nguyên văn Figma A3.2 · xác nhận xoá (91:724)
   const previewDialogDelete = createDialog({
-    title: "Xoá toàn bộ lịch sử tập?",
-    description: "Các bản ghi luyện tập lưu trên máy này sẽ bị xoá vĩnh viễn.",
+    title: "Xoá toàn bộ lịch sử?",
+    description: "Không khôi phục được. Kết quả đã gửi về lớp không bị xoá.",
     cancelLabel: "Huỷ",
-    confirmLabel: "Xoá dữ liệu",
+    confirmLabel: "Xoá",
     confirmKind: "danger",
     headingTag: "h4",
   });
 
   const dialogGrid = el("div", { className: "gallery-app-grid" }, [
     appCell(
-      "FAB/Gọi 115 · chỉ có ở Trang chủ, bấm mở Dialog (177:774)",
+      "FAB/Gọi 115 (177:774)",
       fabStage,
       "gallery-app-stage--flush"
     ),
     appCell(
-      "Dialog · xác nhận Gọi 115, nút đỏ tel:115 (74:186 / 177:778)",
+      "Dialog · A3.3 hộp gọi 115 (74:186 / 177:778)",
       el("div", { className: "dialog-backdrop-layer" }, previewDialog115),
       "gallery-app-stage--dialog"
     ),
     appCell(
-      "Dialog · xác nhận xoá dữ liệu (74:186 / 91:707)",
+      "Dialog · A3.2 xác nhận xoá (74:186 / 91:724)",
       el("div", { className: "dialog-backdrop-layer" }, previewDialogDelete),
       "gallery-app-stage--dialog"
     ),
   ]);
 
   return el("section", { className: "gallery-section", id: "sec-app-core" }, [
-    el("h2", { className: "gallery-section__title" }, "Thành phần ứng dụng cầm tay (khung 390px)"),
-    el(
-      "p",
-      { className: "gallery-section__desc" },
-      "Nhóm thành phần cốt lõi cho Trang chủ, chi tiết module, lịch sử tiến độ và luồng xác nhận khẩn cấp 115 trên nền giấy ấm (--color-bg-app)."
-    ),
+    el("h2", { className: "gallery-section__title" }, "App học viên (390×844)"),
     componentGroup("Logo", "90:238", logoGrid),
     componentGroup("Button", "74:19", buttonGrid),
     componentGroup("ProgressBar", "74:29", progressGrid),
@@ -427,22 +409,23 @@ function buildAppCoreSection() {
     componentGroup("StatusChip", "74:133", chipGrid),
     componentGroup("ListRow/History", "74:134", historyGrid),
     componentGroup("TabBar", "74:171", tabGrid),
-    componentGroup("FAB/Gọi 115 & Dialog", "177:774 · 74:186", dialogGrid),
+    componentGroup("FAB/Gọi 115 · Dialog", "177:774 · 74:186", dialogGrid),
   ]);
 }
 
 function buildPictogramAndIllustrationSection() {
+  // Chữ nguyên văn từ các màn A0 (76:6, 76:19, 76:32), A1.2 (111:818), A0c (76:71), A2 (77:207), B3 (79:113), Home & B7
   const pictoSpecs = [
-    { kind: "đặt máy", node: "90:6", title: "Đặt máy trên chân máy" },
-    { kind: "giọng nói", node: "90:8", title: "Hướng dẫn giọng nói" },
+    { kind: "đặt máy", node: "90:6", title: "Camera xem bạn tập" },
+    { kind: "giọng nói", node: "90:8", title: "Sửa ngay bằng giọng nói" },
     { kind: "riêng tư", node: "90:10", title: "Video không rời máy" },
-    { kind: "tay", node: "90:12", title: "Đặt hai tay giữa ngực" },
-    { kind: "camera", node: "90:14", title: "Quyền truy cập camera" },
-    { kind: "trống", node: "90:16", title: "Chưa có buổi tập" },
+    { kind: "tay", node: "90:12", title: "Đặt tay đúng chỗ" },
+    { kind: "camera", node: "90:14", title: "Cho phép dùng camera" },
+    { kind: "trống", node: "90:16", title: "Chưa có buổi tập nào" },
     { kind: "xoay", node: "90:18", title: "Xoay ngang điện thoại" },
-    { kind: "cpr", node: "hi-fi chốt", title: "Module Hồi sinh tim phổi" },
-    { kind: "cầm máu", node: "hi-fi chốt", title: "Module Cầm máu trực tiếp" },
-    { kind: "mở cấp 3", node: "hi-fi chốt", title: "Đã mở khoá cấp 3" },
+    { kind: "cpr", node: "76:114", title: "Hồi sinh tim phổi (CPR)" },
+    { kind: "cầm máu", node: "76:114", title: "Cầm máu bằng ép trực tiếp" },
+    { kind: "mở cấp 3", node: "79:143", title: "Đã mở cấp 3" },
   ];
 
   const pictoGrid = el(
@@ -478,35 +461,37 @@ function buildPictogramAndIllustrationSection() {
     )
   );
 
+  // Mô tả hình lấy nguyên văn từ Figma 76:394, 111:822, 111:909, 79:54
   const illuSpecs = [
     {
       caption: "Illustration/Ép tim · pha=lên (110:8)",
-      props: { type: "ép tim", phase: "lên", label: "Tư thế ép tim pha ngực nở hết" },
+      props: { type: "ép tim", phase: "lên", label: "Hai tay chồng lên nhau ở giữa ngực, tay thẳng" },
     },
     {
       caption: "Illustration/Ép tim · pha=xuống (110:9)",
-      props: { type: "ép tim", phase: "xuống", label: "Tư thế ép tim pha ấn thẳng xuống" },
+      props: { type: "ép tim", phase: "xuống", label: "Hai tay chồng lên nhau ở giữa ngực, tay thẳng" },
     },
     {
       caption: "Illustration/Đặt tay (110:921)",
-      props: { type: "đặt tay", label: "Đặt gót bàn tay chính giữa xương ức" },
+      props: { type: "đặt tay", label: "Gót bàn tay đặt giữa ngực, tay kia chồng lên" },
     },
     {
       caption: "Illustration/Cầm máu (110:922)",
-      props: { type: "cầm máu", label: "Một lòng bàn tay ép thẳng lên khăn sạch" },
+      props: { type: "cầm máu", label: "Khăn che kín dấu vết thương, lòng bàn tay ép thẳng xuống" },
     },
     {
       caption: "Illustration/Đặt máy CPR (110:923)",
-      props: { type: "đặt máy CPR", label: "Đặt điện thoại chéo 45 độ cách khoảng 2 mét" },
+      props: { type: "Đặt máy CPR", label: "Máy đặt chéo 45° so với gối, bên phải bạn, cách khoảng 2 m" },
     },
   ];
 
+  // Tên đạo cụ nguyên văn từ Figma B1 (79:6 & 79:29)
   const propSpecs = [
-    { propKind: "búp bê tập CPR", node: "111:1049", title: "Búp bê tập CPR" },
-    { propKind: "gối", node: "111:1050", title: "Gối" },
-    { propKind: "thú bông", node: "111:1051", title: "Thú bông" },
-    { propKind: "khăn", node: "111:1052", title: "Khăn sạch" },
-    { propKind: "áo", node: "111:1053", title: "Áo gấp gọn" },
+    { propKind: "Búp bê tập CPR", node: "111:1049", title: "Búp bê tập CPR" },
+    { propKind: "Gối", node: "111:1050", title: "Gối" },
+    { propKind: "Thú bông", node: "111:1051", title: "Thú bông" },
+    { propKind: "Khăn sạch", node: "111:1052", title: "Khăn sạch" },
+    { propKind: "Áo hoặc vải sạch", node: "111:1053", title: "Áo hoặc vải sạch" },
   ];
 
   const illuGrid = el("div", { className: "gallery-app-grid" }, [
@@ -544,70 +529,66 @@ function buildPictogramAndIllustrationSection() {
   ]);
 
   return el("section", { className: "gallery-section", id: "sec-app-media" }, [
-    el("h2", { className: "gallery-section__title" }, "Biểu tượng kỹ thuật & Hình hướng dẫn (khung 390px)"),
-    el(
-      "p",
-      { className: "gallery-section__desc" },
-      "Toàn bộ Pictogram nét đơn 2px và hình minh hoạ tư thế H1–H5 dùng biến màu trong tokens.css, không chứa ảnh người thật."
-    ),
+    el("h2", { className: "gallery-section__title" }, "Pictogram · Illustration (390×844)"),
     componentGroup("Pictogram", "90:20", pictoGrid),
     componentGroup("Illustration/*", "110:53 · 110:921–923 · 111:1054", illuGrid),
   ]);
 }
 
 function buildFormsStationWebSection() {
-  // Input (74:177) & Select (74:181)
+  // Input (74:177, 82:36) & Select (74:181, 83:356)
   const formGrid = el("div", { className: "gallery-app-grid" }, [
     appCell(
-      "Input · mặc định (74:177)",
+      "Input (74:177)",
       createInput({
-        label: "Tên lớp học",
-        placeholder: "Nhập tên lớp tập huấn",
+        label: "Tên lớp",
+        placeholder: "Nhập tên lớp",
       })
     ),
     appCell(
-      "Input · trạng thái báo lỗi (74:177)",
+      "Input · C1 Chọn trạm + PIN (82:36)",
       createInput({
-        label: "Mã PIN thoát trạm",
-        value: "12",
+        label: "Đặt mã PIN để thoát trạm",
+        placeholder: "4 chữ số",
         inputMode: "numeric",
-        error: "Mã PIN cần đủ 4 chữ số.",
       })
     ),
     appCell(
-      "Select · mặc định (74:181)",
+      "Select (74:181 · 83:356)",
       createSelect({
-        label: "Loại lớp học",
+        label: "Loại lớp",
         placeholder: "Chọn loại lớp",
         options: [
-          { value: "thuong", label: "Lớp thường" },
-          { value: "can-thiep", label: "Thí điểm · can thiệp" },
-          { value: "doi-chung", label: "Thí điểm · đối chứng" },
+          { value: "thuong", label: "Thường" },
+          { value: "can-thiep", label: "Thí điểm – can thiệp" },
+          { value: "doi-chung", label: "Thí điểm – đối chứng" },
         ],
       })
     ),
   ]);
 
-  // QR (90:21)
+  // QR (90:21) — nguyên văn Figma D4 (83:596) & C1 (82:51)
   const qrGrid = el("div", { className: "gallery-app-grid" }, [
     appCell(
-      "QR · đang hiệu lực (90:21)",
+      "QR (90:21 · 83:596)",
       createQR({
-        code: "FIRSTAIDE-LOP-10A1-TRAM-02",
-        caption: "Hết hạn sau 04:30",
+        code: "CTĐ-07",
+        label: "Quét mã của lớp",
+        caption: "Quét bằng app để mở trạm. Mã hết hạn sau 10 phút.",
       })
     ),
     appCell(
-      "QR · đã hết hạn (90:21 / 82:47)",
+      "QR · C1 QR hết hạn (90:21 · 82:47)",
       createQR({
-        code: "FIRSTAIDE-EXPIRED-00",
+        code: "CTĐ-07-EXPIRED",
         expired: true,
-        caption: "Xin mã mới từ giảng viên",
+        label: "Mã QR đã hết hạn",
+        caption: "Mã QR đã hết hạn",
       })
     ),
   ]);
 
-  // Station/NameTile (75:78)
+  // Station/NameTile (75:78) — nguyên văn Figma 75:66..75:75 & C3 (92:696)
   const tileGrid = el("div", { className: "gallery-app-grid" }, [
     appCell(
       "Station/NameTile · state=default (75:66)",
@@ -620,7 +601,7 @@ function buildFormsStationWebSection() {
     appCell(
       "Station/NameTile · state=done (75:69)",
       createStationNameTile({
-        name: "Trần Minh",
+        name: "Trần Bình",
         statusText: "Đã xong",
         state: "done",
       })
@@ -628,7 +609,7 @@ function buildFormsStationWebSection() {
     appCell(
       "Station/NameTile · state=busy (75:72)",
       createStationNameTile({
-        name: "Lê Thuỳ",
+        name: "Lê Chi",
         statusText: "Đang tập ở trạm 3",
         state: "busy",
       })
@@ -636,27 +617,27 @@ function buildFormsStationWebSection() {
     appCell(
       "Station/NameTile · state=consent-missing (75:75)",
       createStationNameTile({
-        name: "HS-07",
+        name: "Nguyễn An",
         statusText: "Chưa có phiếu đồng ý",
         state: "consent-missing",
       })
     ),
   ]);
 
-  // Web/StationCard (75:97)
+  // Web/StationCard (75:97) — nguyên văn Figma 75:79..75:91 & D4 (83:602)
   const stationCardGrid = el("div", { className: "gallery-app-grid" }, [
     appCell(
       "Web/StationCard · state=online (75:79)",
       createWebStationCard({
-        title: "Trạm 1",
+        title: "Trạm 2",
         statusText: "Trực tuyến · Lan đang tập",
         state: "online",
       })
     ),
     appCell(
-      "Web/StationCard · state=offline (75:85)",
+      "Web/StationCard · state=offline (75:85 · 83:602)",
       createWebStationCard({
-        title: "Trạm 2",
+        title: "Trạm 4",
         statusText: "Mất kết nối 2 phút",
         state: "offline",
       })
@@ -664,19 +645,19 @@ function buildFormsStationWebSection() {
     appCell(
       "Web/StationCard · state=pending (75:91)",
       createWebStationCard({
-        title: "Trạm 3",
+        title: "Trạm 2",
         statusText: "3 kết quả chờ gửi",
         state: "pending",
       })
     ),
   ]);
 
-  // Web/StudentCell (75:106)
+  // Web/StudentCell (75:106) — nguyên văn Figma 75:98..75:104 & D4 (83:641)
   const studentCellGrid = el("div", { className: "gallery-app-grid" }, [
     appCell(
       "Web/StudentCell · state=notyet (75:98)",
       createWebStudentCell({
-        name: "HS-01",
+        name: "Phạm Dung",
         statusText: "Chưa tập",
         state: "notyet",
       })
@@ -684,7 +665,7 @@ function buildFormsStationWebSection() {
     appCell(
       "Web/StudentCell · state=active (75:100)",
       createWebStudentCell({
-        name: "HS-02",
+        name: "Nguyễn An",
         statusText: "Đang tập",
         state: "active",
       })
@@ -692,7 +673,7 @@ function buildFormsStationWebSection() {
     appCell(
       "Web/StudentCell · state=pass (75:102)",
       createWebStudentCell({
-        name: "HS-03",
+        name: "Trần Bình",
         statusText: "Đạt",
         state: "pass",
       })
@@ -700,7 +681,7 @@ function buildFormsStationWebSection() {
     appCell(
       "Web/StudentCell · state=fail (75:104)",
       createWebStudentCell({
-        name: "HS-04",
+        name: "Hoàng Giang",
         statusText: "Chưa đạt",
         state: "fail",
       })
@@ -708,13 +689,8 @@ function buildFormsStationWebSection() {
   ]);
 
   return el("section", { className: "gallery-section", id: "sec-station-web" }, [
-    el("h2", { className: "gallery-section__title" }, "Biểu mẫu, Chế độ trạm & Web giảng viên (khung 390px)"),
-    el(
-      "p",
-      { className: "gallery-section__desc" },
-      "Bản cơ bản đúng chuẩn biến màu cho các trường nhập liệu, mã QR vào trạm, lưới chọn học viên C3 và bảng giám sát lớp học D4."
-    ),
-    componentGroup("Input & Select", "74:177 · 74:181", formGrid),
+    el("h2", { className: "gallery-section__title" }, "Chế độ trạm · Web giảng viên (390px)"),
+    componentGroup("Input · Select", "74:177 · 74:181", formGrid),
     componentGroup("QR", "90:21", qrGrid),
     componentGroup("Station/NameTile", "75:78", tileGrid),
     componentGroup("Web/StationCard", "75:97", stationCardGrid),
@@ -723,7 +699,7 @@ function buildFormsStationWebSection() {
 }
 
 function buildSessionSection() {
-  // 1. Setup/Condition (75:65) trong khung 844×390 B4
+  // 1. Setup/Condition (75:65) trong khung 844×390 B4 (80:59)
   const setupMetFrame = el("div", { className: "session-frame" }, [
     sessionBackdrop(),
     createSessionTopBar({
@@ -756,18 +732,18 @@ function buildSessionSection() {
     sessionCell("Setup/Condition · met=false (75:62)", setupUnmetFrame),
   ]);
 
-  // 2. Session/TopBar (75:6) + Session/RateRing (75:32) + Session/Progress (189:23)
+  // 2. Session/TopBar (75:6) + Session/RateRing (75:32) + Session/StatusBand (90:237)
   const rateMeasuringHud = createSessionHud({
     mode: "cpr",
     status: "measuring",
     contextText: "CPR · Cấp 2 · Ép tim",
     timerPrefix: "Đã tập",
-    timerValue: "0:03",
-    timerAriaLabel: "Thời gian đã tập 3 giây",
+    timerValue: "1:24",
+    timerAriaLabel: "Thời gian đã tập 1 phút 24 giây",
     bpm: null,
     promptText: "Bắt đầu ép",
     progressCurrent: 1,
-    progressValueText: "Chu kỳ 1 trên 5",
+    progressValueText: "Chu kỳ 1/5",
     headingTag: "h4",
   });
 
@@ -786,38 +762,41 @@ function buildSessionSection() {
     headingTag: "h4",
   });
 
+  // Nguyên văn Figma B6 CPR · chậm (80:237): lời nhắc "Ép nhanh hơn", dải "NHỊP CHẬM"
   const rateSlowHud = createSessionHud({
     mode: "cpr",
     status: "warn",
     contextText: "CPR · Cấp 2 · Ép tim",
     timerPrefix: "Đã tập",
-    timerValue: "1:38",
-    timerAriaLabel: "Thời gian đã tập 1 phút 38 giây",
+    timerValue: "1:24",
+    timerAriaLabel: "Thời gian đã tập 1 phút 24 giây",
     bpm: 92,
     rateZone: "slow",
     promptText: "Ép nhanh hơn",
-    warningLabel: "CHẬM",
+    warningLabel: "NHỊP CHẬM",
     progressCurrent: 2,
     progressValueText: "Chu kỳ 2 trên 5",
     headingTag: "h4",
   });
 
+  // Quyết định Han chốt 18/11: lời nhắc "Ép chậm hơn" + dải "NHANH"
   const rateFastHud = createSessionHud({
     mode: "cpr",
     status: "warn",
     contextText: "CPR · Cấp 2 · Ép tim",
     timerPrefix: "Đã tập",
-    timerValue: "1:52",
-    timerAriaLabel: "Thời gian đã tập 1 phút 52 giây",
+    timerValue: "1:24",
+    timerAriaLabel: "Thời gian đã tập 1 phút 24 giây",
     bpm: 131,
     rateZone: "fast",
-    promptText: "Ép chậm lại một chút",
+    promptText: "Ép chậm hơn",
     warningLabel: "NHANH",
-    progressCurrent: 3,
-    progressValueText: "Chu kỳ 3 trên 5",
+    progressCurrent: 2,
+    progressValueText: "Chu kỳ 2 trên 5",
     headingTag: "h4",
   });
 
+  // Nguyên văn Figma B6 CPR · tay rời ngực (80:262)
   const handsOffHud = createSessionHud({
     mode: "cpr",
     status: "warn",
@@ -836,31 +815,33 @@ function buildSessionSection() {
 
   const rateRingStack = el("div", { className: "gallery-session-stack" }, [
     sessionCell(
-      "Session/RateRing · state=measuring (75:12) + Session/TopBar (75:6) + Session/Progress (189:23)",
+      "Session/RateRing · state=measuring (75:12 · 80:187) + Session/TopBar (75:6) + Session/Progress (189:23)",
       rateMeasuringHud
     ),
     sessionCell(
-      "Session/RateRing · state=ok (75:17) + Session/StatusIcon ok (189:6)",
+      "Session/RateRing · state=ok (75:17 · 80:212) + Session/StatusIcon state=ok (189:6)",
       rateOkHud
     ),
     sessionCell(
-      "Session/RateRing · state=slow (75:22) + Session/StatusBand warn (90:225)",
+      "Session/RateRing · state=slow (75:22 · 80:237) + Session/StatusBand state=warn (90:225)",
       rateSlowHud
     ),
     sessionCell(
-      "Session/RateRing · state=fast (75:27) + Session/StatusBand warn (90:225)",
+      "Session/RateRing · state=fast (75:27 · Han chốt 18/11) + Session/StatusBand state=warn (90:225)",
       rateFastHud
     ),
     sessionCell(
-      "Session/StatusBand · cảnh báo TAY RỜI NGỰC trên B6 (90:237 / 80:262)",
+      "Session/StatusBand · state=warn (90:237 · 80:262)",
       handsOffHud
     ),
   ]);
 
-  // 3. Session/HoldTimer (75:43)
+  // 3. Session/HoldTimer (75:43): state=ok (75:33 / 80:370) và state=lifted (75:38 / 80:384)
+  // Cầm máu nhấc tay là LỖI NGUY HIỂM phủ đỏ toàn màn (80:384), tuyệt đối không dùng dải hổ phách
   const holdOkHud = createSessionHud({
     mode: "bleed",
     status: "ok",
+    holdState: "ok",
     contextText: "Cầm máu · Cấp 1 · Giữ ép",
     timerPrefix: "Đã tập",
     timerValue: "0:42",
@@ -868,41 +849,66 @@ function buildSessionSection() {
     holdTargetText: "1:00",
     promptText: "Giữ chặt, đừng mở khăn",
     progressCurrent: 3,
-    progressValueText: "Bước 3 trên 5",
+    progressValueText: "Chu kỳ 2/5",
     headingTag: "h4",
   });
 
-  const holdLiftedFrame = el("div", { className: "session-frame" }, [
+  const holdLiftedDangerHud = createSessionHud({
+    mode: "bleed",
+    holdState: "lifted",
+    contextText: "Cầm máu · Cấp 1 · Giữ ép",
+    timerPrefix: "Đã tập",
+    timerValue: "0:17",
+    holdElapsedText: "0:17",
+    holdTargetText: "1:00",
+    dangerCommand: "Ép lại ngay, đừng mở khăn!",
+    dangerReason: "Máu chưa cầm thì chưa được buông tay",
+    dangerNote: "Phiên tạm dừng cho đến khi sửa xong",
+    dangerInteractive: false,
+    progressCurrent: 3,
+    progressValueText: "Chu kỳ 2/5",
+    headingTag: "h4",
+  });
+
+  const holdRingsSpecimenFrame = el("div", { className: "session-frame" }, [
     sessionBackdrop(),
     createSessionTopBar({
       contextText: "Cầm máu · Cấp 1 · Giữ ép",
       timerPrefix: "Đã tập",
-      timerValue: "0:17",
+      timerValue: "0:42",
       headingTag: "h4",
     }),
-    el("div", { className: "session-stage" }, [
+    el("div", { className: "gallery-session-stage-center" }, [
+      createSessionHoldTimer({
+        state: "ok",
+        elapsedText: "0:42",
+        targetText: "1:00",
+      }),
       createSessionHoldTimer({
         state: "lifted",
         elapsedText: "0:17",
         targetText: "1:00",
       }),
-      el("div", { className: "session-prompt" }, [
-        el("p", { className: "session-prompt__text" }, "Đặt tay ép lại lên khăn"),
-      ]),
     ]),
-    createSessionStatusBand({
-      state: "warn",
-      label: "ĐÃ NHẤC TAY",
-    }),
-    createSessionProgress({ current: 3, valueText: "Bước 3 trên 5" }),
+    createSessionProgress({ current: 3, valueText: "Chu kỳ 2/5" }),
   ]);
 
   const holdStack = el("div", { className: "gallery-session-stack" }, [
-    sessionCell("Session/HoldTimer · state=ok (75:33)", holdOkHud),
-    sessionCell("Session/HoldTimer · state=lifted (75:38)", holdLiftedFrame),
+    sessionCell(
+      "Session/HoldTimer · state=ok (75:33) · B6 Cầm máu đang giữ (80:370)",
+      holdOkHud
+    ),
+    sessionCell(
+      "Session/HoldTimer · state=lifted (75:38) + Session/DangerOverlay · B6 Cầm máu nhấc tay (80:384)",
+      holdLiftedDangerHud
+    ),
+    sessionCell(
+      "Session/HoldTimer · state=ok (75:33) · state=lifted (75:38)",
+      holdRingsSpecimenFrame
+    ),
   ]);
 
-  // 4. Session/StatusIcon (189:18) & Tạm dừng B6
+  // 4. Session/StatusIcon (189:18) & B6 mất khung (80:333)
   const pausedHud = createSessionHud({
     mode: "step",
     status: "paused",
@@ -911,15 +917,16 @@ function buildSessionSection() {
     timerValue: "0:04",
     promptText: "Tôi không thấy bạn",
     progressCurrent: 2,
-    progressValueText: "Chu kỳ 2 trên 5",
+    progressValueText: "Chu kỳ 2/5",
     headingTag: "h4",
   });
 
   const iconSpecimenFrame = el("div", { className: "session-frame" }, [
     sessionBackdrop(),
     createSessionTopBar({
-      contextText: "Session/StatusIcon · 3 biến thể (189:18)",
-      timerText: "Đối chiếu Figma",
+      contextText: "CPR · Cấp 2 · Ép tim",
+      timerPrefix: "Đã tập",
+      timerValue: "1:24",
       headingTag: "h4",
     }),
     el("div", { className: "gallery-session-stage-center" }, [
@@ -927,7 +934,7 @@ function buildSessionSection() {
         "div",
         { style: { display: "flex", alignItems: "center", gap: "var(--space-12)" } },
         [
-          createSessionStatusIcon({ state: "ok", ariaLabel: "Trạng thái đúng" }),
+          createSessionStatusIcon({ state: "ok", ariaLabel: "Đúng" }),
           el("span", { style: { fontSize: "var(--font-size-session-bar)", fontWeight: "600" } }, "state=ok (189:6)"),
         ]
       ),
@@ -935,7 +942,7 @@ function buildSessionSection() {
         "div",
         { style: { display: "flex", alignItems: "center", gap: "var(--space-12)" } },
         [
-          createSessionStatusIcon({ state: "warn", ariaLabel: "Trạng thái cảnh báo" }),
+          createSessionStatusIcon({ state: "warn", ariaLabel: "Cảnh báo" }),
           el("span", { style: { fontSize: "var(--font-size-session-bar)", fontWeight: "600" } }, "state=warn (189:9)"),
         ]
       ),
@@ -943,7 +950,7 @@ function buildSessionSection() {
         "div",
         { style: { display: "flex", alignItems: "center", gap: "var(--space-12)" } },
         [
-          createSessionStatusIcon({ state: "paused", ariaLabel: "Trạng thái tạm dừng" }),
+          createSessionStatusIcon({ state: "paused", ariaLabel: "Tạm dừng" }),
           el("span", { style: { fontSize: "var(--font-size-session-bar)", fontWeight: "600" } }, "state=paused (189:14)"),
         ]
       ),
@@ -951,16 +958,16 @@ function buildSessionSection() {
     createSessionProgress({
       segments: ["done", "done", "current", "todo", "todo"],
       current: 3,
-      valueText: "Chu kỳ 3 trên 5",
+      valueText: "Chu kỳ 2/5",
     }),
   ]);
 
   const iconStack = el("div", { className: "gallery-session-stack" }, [
-    sessionCell("Session/StatusIcon · state=paused trên B6 mất khung (189:14 / 80:333)", pausedHud),
-    sessionCell("Session/StatusIcon · đủ 3 biến thể ok, warn, paused (189:18) & Session/ProgressSeg done, current, todo (189:22)", iconSpecimenFrame),
+    sessionCell("Session/StatusIcon · state=paused (189:14 · 80:333)", pausedHud),
+    sessionCell("Session/StatusIcon · state=ok, warn, paused (189:18)", iconSpecimenFrame),
   ]);
 
-  // 5. Session/DangerOverlay (75:54)
+  // 5. Session/DangerOverlay (75:54 / 80:311) & Session/ProgressSeg (189:22)
   const dangerHud = createSessionHud({
     mode: "cpr",
     status: "danger",
@@ -975,12 +982,12 @@ function buildSessionSection() {
     headingTag: "h4",
   });
 
-  // 6. Session/ProgressSeg (189:22) đối chiếu độc lập
   const segFrame = el("div", { className: "session-frame" }, [
     sessionBackdrop(),
     createSessionTopBar({
-      contextText: "Đối chiếu đoạn tiến độ",
-      timerText: "Không có chữ trên viền",
+      contextText: "CPR · Cấp 2 · Ép tim",
+      timerPrefix: "Đã tập",
+      timerValue: "1:24",
       headingTag: "h4",
     }),
     el("div", { className: "gallery-session-stage-center" }, [
@@ -1017,22 +1024,17 @@ function buildSessionSection() {
   ]);
 
   const dangerAndProgressStack = el("div", { className: "gallery-session-stack" }, [
-    sessionCell("Session/DangerOverlay · phủ đỏ toàn màn dừng phiên (75:54 / 80:311)", dangerHud),
-    sessionCell("Session/ProgressSeg (189:22) & Session/Progress 5 đoạn 6px (189:23)", segFrame),
+    sessionCell("Session/DangerOverlay · B6 lỗi nguy hiểm (75:54 · 80:311)", dangerHud),
+    sessionCell("Session/ProgressSeg (189:22) · Session/Progress (189:23)", segFrame),
   ]);
 
   return el("section", { className: "gallery-section", id: "sec-session" }, [
-    el("h2", { className: "gallery-section__title" }, "Thành phần phiên tập & căn chỉnh (khung 844×390 nền tối)"),
-    el(
-      "p",
-      { className: "gallery-section__desc" },
-      "Đặt trên nền cảnh phòng sáng trung tính phủ tối 74% theo đúng AGENTS.md: không hiện số lần ép hay hơi thổi, cảnh báo đáy ẩn ngay khi sửa xong, chữ và ký hiệu đọc rõ từ khoảng cách 2 mét."
-    ),
+    el("h2", { className: "gallery-section__title" }, "Phiên tập (nền tối) (844×390)"),
     componentGroup("Setup/Condition", "75:65", setupStack),
     componentGroup("Session/TopBar · Session/RateRing · Session/StatusBand", "75:6 · 75:32 · 90:237", rateRingStack),
     componentGroup("Session/HoldTimer", "75:43", holdStack),
     componentGroup("Session/StatusIcon", "189:18", iconStack),
-    componentGroup("Session/DangerOverlay & Session/Progress", "75:54 · 189:22 · 189:23", dangerAndProgressStack),
+    componentGroup("Session/DangerOverlay · Session/Progress", "75:54 · 189:22 · 189:23", dangerAndProgressStack),
   ]);
 }
 
@@ -1043,12 +1045,7 @@ export function mountGallery(root) {
 
   const header = el("header", { className: "gallery-header" }, [
     createLogo({ showMark: true }),
-    el("h1", { className: "gallery-header__title" }, "Thư viện thành phần giao diện Đợt 1"),
-    el(
-      "p",
-      { className: "gallery-header__desc" },
-      "Trưng bày toàn bộ 28 nhóm thành phần dùng chung của First AIde (đã loại bỏ Session/Counter 75:53 và BadgeĐợt 74:176 theo quyết định chốt Gói 0). Mọi thành phần dựng bằng hàm ES module nhận dữ liệu qua tham số, dùng 100% biến từ tokens.css."
-    ),
+    el("h1", { className: "gallery-header__title" }, "Design system (71:2)"),
   ]);
 
   root.replaceChildren(

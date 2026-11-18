@@ -31,13 +31,13 @@ export function createSessionRateRing(props = {}) {
   let computedAria = ariaLabel;
   if (!computedAria) {
     if (!hasBpm) {
-      computedAria = "Đang đo nhịp ép tim";
+      computedAria = "Đang đo…";
     } else if (normalizedState === "ok") {
       computedAria = `Nhịp ép tim hiện tại: ${displayValue} lần mỗi phút, đúng nhịp`;
     } else if (normalizedState === "slow") {
-      computedAria = `Nhịp ép tim hiện tại: ${displayValue} lần mỗi phút, nhịp chậm`;
+      computedAria = `${displayValue} ${unitLabel}, Chậm, ép nhanh hơn`;
     } else {
-      computedAria = `Nhịp ép tim hiện tại: ${displayValue} lần mỗi phút, nhịp nhanh`;
+      computedAria = `${displayValue} ${unitLabel}, Nhanh, ép chậm hơn`;
     }
   }
 

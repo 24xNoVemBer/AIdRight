@@ -9,7 +9,7 @@ export async function registerAppServiceWorker() {
   try {
     return await navigator.serviceWorker.register("./sw.js", { scope: "./" });
   } catch (err) {
-    console.warn("Không đăng ký được Service Worker:", err);
+    console.warn(err);
     return null;
   }
 }
@@ -22,14 +22,14 @@ function mountAppShell() {
 
   const shell = el("main", { className: "shell-placeholder", id: "main-content" }, [
     createLogo({ showMark: true }),
-    el("h1", { className: "home-header__title" }, "Khung ứng dụng sẵn sàng"),
+    el("h1", { className: "home-header__title" }, "First AIde"),
     el(
       "p",
       { className: "shell-placeholder__desc" },
-      "Gói nền tảng PWA, hệ biến thiết kế và thư viện thành phần giao diện hoạt động ngoại tuyến."
+      "Huấn luyện sơ cứu Hồi sinh tim phổi (CPR) và cầm máu bằng camera trực tiếp trên máy."
     ),
     createButton({
-      label: "Mở trang trưng bày thành phần",
+      label: "Thư viện thành phần",
       kind: "primary",
       icon: "arrow-right",
       href: "./gallery.html",

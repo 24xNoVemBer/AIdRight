@@ -142,3 +142,54 @@ test("Luật cảnh báo & lỗi nguy hiểm trên B6: cảnh báo ẩn ngay kh�
   assert.equal(hud.getAttribute("data-status"), "resolved");
   assert.equal(hud.querySelector(".session-danger-overlay").hidden, true);
 });
+
+test("Cầm máu nhấc tay (HoldTimer lifted) là LỖI NGUY HIỂM phủ đỏ toàn màn, không bao giờ render dải cảnh báo hổ phách", () => {
+  installDomShim();
+
+  const standaloneHold = Components.createSessionHoldTimer({
+    state: "lifted",
+    elapsedText: "0:17",
+    targetText: "1:00",
+  });
+  assert.equal(standaloneHold.getAttribute("data-state"), "lifted");
+  assert.equal(standaloneHold.querySelector(".session-warning-band"), null);
+
+  // Ngay cả khi truyền nhầm status="warn" và warningLabel, holdState="lifted" vẫn buộc phủ đỏ DangerOverlay
+  const bleedLiftedHud = Components.createSessionHud({
+    mode: "bleed",
+    status: "warn",
+    holdState: "lifted",
+    warningLabel: "CẢNH BÁO GIẢ",
+    contextText: "Cầm máu · Cấp 1 · Giữ ép",
+    timerPrefix: "Đã tập",
+    timerValue: "0:17",
+    holdElapsedText: "0:17",
+    holdTargetText: "1:00",
+  });
+
+  assert.equal(bleedLiftedHud.getAttribute("data-status"), "danger");
+
+  const warnBand = bleedLiftedHud.querySelector(".session-warning-band");
+  assert.equal(warnBand.hidden, true);
+  assert.equal(warnBand.textContent, "");
+
+  const dangerOverlay = bleedLiftedHud.querySelector(".session-danger-overlay");
+  assert.equal(dangerOverlay.hidden, false);
+  assert.ok(dangerOverlay.querySelector(".session-danger-overlay__badge svg"));
+  assert.equal(
+    dangerOverlay.querySelector(".session-danger-overlay__badge").textContent,
+    "LỖI NGUY HIỂM"
+  );
+  assert.equal(
+    dangerOverlay.querySelector(".session-danger-overlay__command").textContent,
+    "Ép lại ngay, đừng mở khăn!"
+  );
+  assert.equal(
+    dangerOverlay.querySelector(".session-danger-overlay__reason").textContent,
+    "Máu chưa cầm thì chưa được buông tay"
+  );
+  assert.equal(
+    dangerOverlay.querySelector(".session-danger-overlay__note").textContent,
+    "Phiên tạm dừng cho đến khi sửa xong"
+  );
+});

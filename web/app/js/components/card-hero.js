@@ -3,7 +3,7 @@ import { createButton } from "./button.js";
 import { createProgressBar } from "./progress-bar.js";
 import { createIcon } from "./icons.js";
 
-const VALID_TYPES = new Set(["new", "continue", "review"]);
+const VALID_TYPES = new Set(["new", "continue"]);
 
 /**
  * Card/Hero (Figma: 74:50 — hi-fi chốt: .ready-panel)

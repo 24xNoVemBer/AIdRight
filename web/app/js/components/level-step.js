@@ -85,7 +85,7 @@ export function createLevelStep(props = {}) {
 }
 
 export function createLevelPath(props = {}) {
-  const { steps = [], ariaLabel = "Lộ trình cấp độ" } = props;
+  const { steps = [], ariaLabel = "Lộ trình 3 cấp" } = props;
   return el(
     "ol",
     { className: "level-path", "aria-label": ariaLabel },
