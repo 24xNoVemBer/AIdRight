@@ -4,6 +4,7 @@ import { createButton } from "./components/button.js";
 import { createStatusChip } from "./components/status-chip.js";
 import { expandManifestStates } from "./screens/manifest.js";
 import { buildHash } from "./core/router.js";
+import { registerAppServiceWorker } from "./pwa.js";
 
 const GOI_TITLES = Object.freeze({
   1: "Gói 1 · Mở đầu, Quyền camera, Trang chủ & Nút 115",
@@ -159,9 +160,14 @@ export async function mountDevCatalog(customRoot, customImplementedSet) {
     const sections = [];
     for (const [goiNum, rows] of grouped.entries()) {
       const items = rows.map((row) => {
-        const isDone = Boolean(row.module && implementedModules.has(row.module));
+        // Gói 7 (web giảng viên) là app riêng trong web/instructor/, cùng id màn.
+        const isInstructor = row.goi === 7;
+        const isDone =
+          isInstructor || Boolean(row.module && implementedModules.has(row.module));
         const routeHash = buildHash(row.id, { state: row.state });
-        const href = `./index.html${routeHash}`;
+        const href = isInstructor
+          ? `../instructor/index.html${routeHash}`
+          : `./index.html${routeHash}`;
         const chip = createStatusChip({
           status: isDone ? "ok" : "unscored",
           label: isDone ? "Đã làm" : "Chưa làm",
@@ -271,4 +277,6 @@ export async function mountDevCatalog(customRoot, customImplementedSet) {
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   mountDevCatalog();
+  // Trang danh mục cũng kiểm tra bản mới, để mở thẳng dev.html không bị kẹt bản cũ
+  registerAppServiceWorker();
 }

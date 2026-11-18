@@ -462,9 +462,11 @@ test("Fixtures common.js, dev.html catalog, shell.css và precache.mjs khớp đ
   const expectedStates = expandManifestStates();
   const renderedLinks = devRoot.querySelectorAll(".dev-row__link");
   assert.equal(renderedLinks.length, expectedStates.length);
+  // Gói 7 (web giảng viên, app riêng trong web/instructor/) luôn tính là đã làm
+  const goi7StateCount = expandManifestStates({ goi: 7 }).length;
   assert.equal(
     devRoot.querySelectorAll('[data-implemented="true"]').length,
-    getScreenEntry("home").states.length
+    getScreenEntry("home").states.length + goi7StateCount
   );
 
   // Kiểm tra shell.css và css/screens/*.css không chứa mã màu cứng

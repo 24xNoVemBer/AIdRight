@@ -173,7 +173,12 @@ export async function mountAppShell(customRoot) {
   return router;
 }
 
-if (typeof window !== "undefined" && typeof document !== "undefined") {
+// Chỉ dựng app khi trang có #app-root (index.html). Trang khác (dev.html) chỉ import registerAppServiceWorker.
+if (
+  typeof window !== "undefined" &&
+  typeof document !== "undefined" &&
+  document.getElementById?.("app-root")
+) {
   mountAppShell();
   registerAppServiceWorker();
 }
