@@ -1,4 +1,9 @@
-import { el, createButton, createPictogram } from "../../components/index.js";
+import {
+  el,
+  createButton,
+  createPictogram,
+  createIllustration,
+} from "../../components/index.js";
 import { A0_WELCOME_SLIDES } from "../../fixtures/goi1.js";
 
 /**
@@ -68,6 +73,38 @@ function renderStepDots(activeStep, totalSteps) {
 }
 
 /**
+ * Dựng hình minh hoạ cho khung mở đầu A0 / A0c:
+ * - Nếu đã có hình tương ứng trong component Illustration (js/components/illustration.js) thì dùng Illustration.
+ * - Nếu chưa có hình Illustration tương ứng thì giữ Pictogram của Gói 0 (không tự vẽ hình mới có người thật).
+ * - Chữ mô tả chỗ đặt hình của bản low-fi luôn đưa vào aria-label, không hiện trên màn.
+ */
+export function renderOnboardStageGraphic({
+  illustrationType = null,
+  pictogramKind = "đặt máy",
+  caption = "",
+} = {}) {
+  if (illustrationType) {
+    const illu = createIllustration({
+      type: illustrationType,
+      label: caption,
+    });
+    illu.classList.add("onboard-stage__illustration");
+    const img = illu.querySelector("img");
+    if (img && caption) {
+      img.setAttribute("aria-label", caption);
+    }
+    return illu;
+  }
+
+  return createPictogram({
+    kind: pictogramKind,
+    size: "lg",
+    label: caption,
+    className: "onboard-stage__pictogram",
+  });
+}
+
+/**
  * Dựng màn chào A0 (1/3, 2/3, 3/3) theo đúng Figma 76:6, 76:19, 76:32.
  * @param {1 | 2 | 3} step
  * @param {{ store?: any, go?: (id: string, params?: Record<string, any>) => any }} ctx
@@ -95,13 +132,12 @@ export function renderWelcomeSlide(step, ctx = {}) {
     },
     [
       el("main", { className: "onboard-screen", id: "main-content" }, [
-        el("figure", { className: "onboard-stage" }, [
-          createPictogram({
-            kind: slide.pictogramKind,
-            size: "lg",
-            className: "onboard-stage__pictogram",
+        el("div", { className: "onboard-stage" }, [
+          renderOnboardStageGraphic({
+            illustrationType: slide.illustrationType,
+            pictogramKind: slide.pictogramKind,
+            caption: slide.caption,
           }),
-          el("figcaption", { className: "onboard-stage__caption" }, slide.caption),
         ]),
         el("div", { className: "onboard-copy" }, [
           el("h1", { className: "onboard-title" }, slide.title),

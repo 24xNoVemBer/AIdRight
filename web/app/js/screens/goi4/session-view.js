@@ -158,16 +158,7 @@ export function createB6HudRenderer(initialViewState, options = {}) {
     onPause,
   });
 
-  // Nếu mở trực tiếp trạng thái "đã sửa" (ví dụ ?state=da-sua), mồi trạng thái danger trước 1 nhịp
-  // để thoả điều kiện bảo vệ trong Session/Hud ("đã sửa" chỉ được phép sau lỗi nguy hiểm).
-  const hud =
-    initialViewState.status === "resolved"
-      ? createSessionHud({
-          ...initialProps,
-          status: "danger",
-          dangerCommand: "Đặt nạn nhân nằm xuống!",
-        })
-      : createSessionHud(initialProps);
+  const hud = createSessionHud(initialProps);
 
   function applyState(viewState, audioPlaying = currentAudioPlaying) {
     currentAudioPlaying = Boolean(audioPlaying);
@@ -183,24 +174,14 @@ export function createB6HudRenderer(initialViewState, options = {}) {
       onPause,
     });
 
-    if (
-      viewState.status === "resolved" &&
-      hud.getAttribute("data-status") !== "danger"
-    ) {
-      hud.update({
-        ...nextProps,
-        status: "danger",
-        dangerCommand: "Đặt nạn nhân nằm xuống!",
-      });
-    }
     hud.update(nextProps);
     decorateHudDom(hud, viewState, { onAction, doc });
     return hud;
   }
 
   // Khởi tạo trang trí lần đầu
-  lastSignature = "";
-  applyState(initialViewState, currentAudioPlaying);
+  lastSignature = computeRenderSignature(initialViewState, currentAudioPlaying);
+  decorateHudDom(hud, initialViewState, { onAction, doc });
 
   return {
     hud,

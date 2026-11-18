@@ -15,6 +15,7 @@ export const A0_WELCOME_SLIDES = Object.freeze({
     id: "a0-chao-1",
     nextId: "a0-chao-2",
     figma: "76:6",
+    illustrationType: "đặt máy CPR",
     pictogramKind: "đặt máy",
     caption: "Điện thoại trên chân máy, nhìn người đang tập",
     title: "Camera xem bạn tập",
@@ -27,6 +28,7 @@ export const A0_WELCOME_SLIDES = Object.freeze({
     id: "a0-chao-2",
     nextId: "a0-chao-3",
     figma: "76:19",
+    illustrationType: null,
     pictogramKind: "giọng nói",
     caption: "Loa điện thoại đọc lời nhắc",
     title: "Sửa ngay bằng giọng nói",
@@ -39,6 +41,7 @@ export const A0_WELCOME_SLIDES = Object.freeze({
     id: "a0-chao-3",
     nextId: "a0-an-toan",
     figma: "76:32",
+    illustrationType: null,
     pictogramKind: "riêng tư",
     caption: "Video ở lại trong điện thoại",
     title: "Video không rời máy",
@@ -63,6 +66,7 @@ export const A0_SAFETY_CONTENT = Object.freeze({
 export const A0C_CAMERA_CONTENT = Object.freeze({
   "xin-quyen": Object.freeze({
     figma: "76:71",
+    illustrationType: null,
     pictogramKind: "camera",
     caption: "Camera nhìn tư thế, không quay phim",
     title: "Cho phép dùng camera",

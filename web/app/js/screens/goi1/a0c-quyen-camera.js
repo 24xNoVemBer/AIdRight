@@ -1,8 +1,9 @@
-import { el, createButton, createPictogram } from "../../components/index.js";
+import { el, createButton } from "../../components/index.js";
 import { A0C_CAMERA_CONTENT } from "../../fixtures/goi1.js";
 import {
   detectCameraDeniedState,
   requestCameraPermission,
+  renderOnboardStageGraphic,
 } from "./onboarding-shared.js";
 
 const VALID_STATES = new Set(["xin-quyen", "tu-choi-ios", "tu-choi-android"]);
@@ -162,13 +163,12 @@ export const a0cQuyenCameraScreen = {
       },
       [
         el("main", { className: "onboard-screen", id: "main-content" }, [
-          el("figure", { className: "onboard-stage onboard-stage--compact" }, [
-            createPictogram({
-              kind: promptCopy.pictogramKind,
-              size: "lg",
-              className: "onboard-stage__pictogram",
+          el("div", { className: "onboard-stage onboard-stage--compact" }, [
+            renderOnboardStageGraphic({
+              illustrationType: promptCopy.illustrationType,
+              pictogramKind: promptCopy.pictogramKind,
+              caption: promptCopy.caption,
             }),
-            el("figcaption", { className: "onboard-stage__caption" }, promptCopy.caption),
           ]),
           el("div", { className: "onboard-copy" }, [
             el("h1", { className: "onboard-title" }, promptCopy.title),
