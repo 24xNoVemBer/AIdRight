@@ -183,13 +183,13 @@ test("Manifest: id không trùng, chữ thường không dấu, đủ Gói 1–5
       );
     }
 
-    if (entry.goi >= 1 && entry.goi <= 5) {
+    if (entry.goi >= 1 && entry.goi <= 6) {
       assert.ok(
         typeof entry.module === "string" && entry.module.startsWith(`./js/screens/goi${entry.goi}/`),
         `Màn ${entry.id} (Gói ${entry.goi}) phải có đường dẫn module đúng thư mục gói`
       );
     } else {
-      assert.equal(entry.module, null, `Khu C, D (${entry.id}) chưa cần đường dẫn module`);
+      assert.equal(entry.module, null, `Khu D (${entry.id}) chưa cần đường dẫn module trong web/app`);
     }
   }
 
@@ -470,7 +470,7 @@ test("Fixtures common.js, dev.html catalog, shell.css và precache.mjs khớp đ
   // Kiểm tra shell.css và css/screens/*.css không chứa mã màu cứng
   const cssFiles = [
     path.join(APP_DIR, "css", "shell.css"),
-    ...[1, 2, 3, 4, 5].map((n) => path.join(APP_DIR, "css", "screens", `goi${n}.css`)),
+    ...[1, 2, 3, 4, 5, 6].map((n) => path.join(APP_DIR, "css", "screens", `goi${n}.css`)),
   ];
   for (const cssFile of cssFiles) {
     const text = fs.readFileSync(cssFile, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

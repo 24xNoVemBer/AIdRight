@@ -463,7 +463,7 @@ export const SCREEN_MANIFEST = Object.freeze([
   }),
 
   /* ========================================================================
-     GÓI 6 · Khu C — Chế độ Trạm tại Lớp học (chỉ liệt kê, chưa cần đường dẫn)
+     GÓI 6 · Khu C — Chế độ Trạm tại Lớp học (C1–C6)
      ======================================================================== */
   defineEntry({
     id: "c1-mo-tram",
@@ -471,7 +471,7 @@ export const SCREEN_MANIFEST = Object.freeze([
     area: "C",
     goi: 6,
     orientation: "portrait",
-    module: null,
+    module: "./js/screens/goi6/c1-mo-tram.js",
     figma: "82:6, 82:16, 82:47",
     states: ["quet-qr", "chon-tram-pin", "qr-het-han"],
     figmaByState: {
@@ -486,7 +486,7 @@ export const SCREEN_MANIFEST = Object.freeze([
     area: "C",
     goi: 6,
     orientation: "portrait",
-    module: null,
+    module: "./js/screens/goi6/c2-thiet-lap-tram.js",
     figma: "82:60",
     states: ["mac-dinh"],
     figmaByState: { "mac-dinh": "82:60" },
@@ -497,7 +497,7 @@ export const SCREEN_MANIFEST = Object.freeze([
     area: "C",
     goi: 6,
     orientation: "landscape",
-    module: null,
+    module: "./js/screens/goi6/c3-chon-ten.js",
     figma: "92:682, 92:725, 92:755, 92:795, 92:808, 92:820",
     states: [
       "mac-dinh",
@@ -522,7 +522,7 @@ export const SCREEN_MANIFEST = Object.freeze([
     area: "C",
     goi: 6,
     orientation: "landscape",
-    module: null,
+    module: "./js/screens/goi6/c4-luot-tap.js",
     figma: "86:587, 92:872, 82:328, 82:336",
     states: ["dang-ep", "huy-luot", "kiem-tra-ban-dung", "kiem-tra-ban-chi-ghi"],
     figmaByState: {
@@ -538,7 +538,7 @@ export const SCREEN_MANIFEST = Object.freeze([
     area: "C",
     goi: 6,
     orientation: "landscape",
-    module: null,
+    module: "./js/screens/goi6/c5-ket-qua-ngan.js",
     figma: "92:880, 92:900",
     states: ["mac-dinh", "khong-phai-toi"],
     figmaByState: {
@@ -552,7 +552,7 @@ export const SCREEN_MANIFEST = Object.freeze([
     area: "C",
     goi: 6,
     orientation: "landscape",
-    module: null,
+    module: "./js/screens/goi6/c5t-da-ghi-lai.js",
     figma: "92:926",
     states: ["mac-dinh"],
     figmaByState: { "mac-dinh": "92:926" },
@@ -563,7 +563,7 @@ export const SCREEN_MANIFEST = Object.freeze([
     area: "C",
     goi: 6,
     orientation: "landscape",
-    module: null,
+    module: "./js/screens/goi6/c6-thoat-tram.js",
     figma: "92:941, 92:955",
     states: ["mac-dinh", "con-ket-qua-chua-gui"],
     figmaByState: {
