@@ -128,13 +128,33 @@ test("Service Worker lưu sẵn toàn bộ file của web/app (cache-first), kh�
         return storedCache.get(rel) || null;
       },
     },
-    fetch: async (req) => ({
-      status: 200,
-      url: req.url,
-      clone() {
-        return this;
-      },
-    }),
+    fetch: async (req) => {
+      const reqUrl = typeof req === "string" ? req : req.url;
+      if (reqUrl === "./precache.json" || String(reqUrl).endsWith("/precache.json")) {
+        const precacheJson = JSON.parse(
+          fs.readFileSync(path.join(APP_DIR, "precache.json"), "utf8")
+        );
+        return {
+          ok: true,
+          status: 200,
+          url: reqUrl,
+          async json() {
+            return precacheJson;
+          },
+          clone() {
+            return this;
+          },
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        url: reqUrl,
+        clone() {
+          return this;
+        },
+      };
+    },
     self: {
       location: { origin: "http://localhost:8123" },
       skipWaiting: () => {},
@@ -147,10 +167,19 @@ test("Service Worker lưu sẵn toàn bộ file của web/app (cache-first), kh�
 
   vm.runInNewContext(swCode, sandbox, { filename: "sw.js" });
 
+  // Giả lập sự kiện install (đọc precache.json và nạp Cache Storage)
+  let installPromise;
+  listeners.get("install")({
+    waitUntil(p) {
+      installPromise = p;
+    },
+  });
+  await installPromise;
+
   const assets = sandbox.self.__APP_SHELL_ASSETS;
   assert.ok(Array.isArray(assets) && assets.length > 0);
 
-  // Không được cache model 9 MB (.task) ở Gói 0
+  // Không được cache model 9 MB (.task) ở Gói 0 / 0b
   for (const item of assets) {
     assert.equal(item.endsWith(".task"), false);
     if (item !== "./") {
@@ -158,18 +187,19 @@ test("Service Worker lưu sẵn toàn bộ file của web/app (cache-first), kh�
       assert.equal(
         fs.existsSync(diskPath),
         true,
-        `Tệp khai báo trong sw.js không tồn tại: ${item}`
+        `Tệp khai báo trong precache.json không tồn tại: ${item}`
       );
     }
   }
 
-  // Mọi file runtime trong web/app (trừ test/, docs/, sw.js, DESIGN.md) đều phải nằm trong APP_SHELL_ASSETS
+  // Mọi file runtime trong web/app (trừ test/, docs/, tools/, sw.js, DESIGN.md) đều phải nằm trong precache.json
   const allAppFiles = listFilesRecursive(APP_DIR)
     .map((f) => "./" + path.relative(APP_DIR, f).replace(/\\/g, "/"))
     .filter(
       (rel) =>
         !rel.startsWith("./test/") &&
         !rel.startsWith("./docs/") &&
+        !rel.startsWith("./tools/") &&
         rel !== "./sw.js" &&
         rel !== "./DESIGN.md"
     );
@@ -179,18 +209,10 @@ test("Service Worker lưu sẵn toàn bộ file của web/app (cache-first), kh�
     assert.equal(
       assetSet.has(rel),
       true,
-      `Tệp runtime ${rel} chưa được đưa vào APP_SHELL_ASSETS trong sw.js`
+      `Tệp runtime ${rel} chưa được đưa vào precache.json (chạy node web/app/tools/precache.mjs)`
     );
   }
 
-  // Giả lập sự kiện install và fetch cache-first
-  let installPromise;
-  listeners.get("install")({
-    waitUntil(p) {
-      installPromise = p;
-    },
-  });
-  await installPromise;
   assert.equal(storedCache.get("./gallery.html"), "cached:./gallery.html");
 
   let fetchResultPromise;

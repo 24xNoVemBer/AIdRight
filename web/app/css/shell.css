@@ -1,0 +1,324 @@
+/* ==========================================================================
+   FIRST AIDE — VỎ ỨNG DỤNG, KHUNG XEM MÁY TÍNH & DANH MỤC MÀN (Gói 0b)
+   100% sử dụng biến từ tokens.css, không mã màu cứng.
+   ========================================================================== */
+
+/* 1. Chế độ tắt khung (?frame=0) — sát mép để chụp ảnh đúng kích thước */
+body[data-framed="false"] {
+  margin: 0;
+  padding: 0;
+}
+
+body[data-framed="false"] #app-root[data-orientation="portrait"] {
+  width: 100%;
+  max-width: 390px;
+  min-height: 844px;
+  margin: 0 auto;
+}
+
+body[data-framed="false"] #app-root[data-orientation="landscape"] {
+  width: 100%;
+  max-width: 844px;
+  min-height: 390px;
+  margin: 0 auto;
+}
+
+/* 2. Khung điện thoại trên màn rộng máy tính (bật mặc định khi không có ?frame=0) */
+@media (min-width: 480px) {
+  body[data-framed="true"][data-orientation="portrait"] {
+    min-height: 100vh;
+    padding: var(--space-24);
+    background-color: var(--color-bg-app);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body[data-framed="true"][data-orientation="portrait"] #app-root {
+    box-sizing: content-box;
+    position: relative;
+    width: 390px;
+    height: 844px;
+    background-color: var(--color-bg-app);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-16);
+    box-shadow: var(--shadow-dialog);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+}
+
+@media (min-width: 900px) {
+  body[data-framed="true"][data-orientation="landscape"] {
+    min-height: 100vh;
+    padding: var(--space-24);
+    background-color: var(--color-bg-app);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body[data-framed="true"][data-orientation="landscape"] #app-root {
+    box-sizing: content-box;
+    position: relative;
+    width: 844px;
+    height: 390px;
+    background-color: var(--color-session-bg);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-16);
+    box-shadow: var(--shadow-dialog);
+    overflow: hidden;
+  }
+}
+
+/* 3. Màn chờ "Chưa làm: <id>" */
+.placeholder-screen--portrait {
+  padding: var(--space-40) var(--space-20);
+  justify-content: center;
+}
+
+.placeholder-screen__body {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-16);
+  padding: var(--space-24);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.placeholder-screen--landscape {
+  padding: var(--space-24) var(--space-40);
+  align-items: center;
+  justify-content: center;
+}
+
+.placeholder-screen__card--dark {
+  width: 100%;
+  max-width: 560px;
+  background-color: var(--color-session-surface);
+  border: 1px solid var(--color-session-border);
+  border-radius: var(--radius-16);
+  padding: var(--space-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.placeholder-screen__meta {
+  font-size: var(--font-size-app-caption);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-brand-cobalt-ink);
+}
+
+.placeholder-screen--landscape .placeholder-screen__meta {
+  color: var(--color-session-text-secondary);
+}
+
+.placeholder-screen__title {
+  font-size: var(--font-size-app-title);
+  font-weight: 700;
+  line-height: 1.26;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+}
+
+.placeholder-screen--landscape .placeholder-screen__title {
+  font-size: var(--font-size-app-display);
+  color: var(--color-session-text);
+}
+
+.placeholder-screen__desc {
+  font-size: var(--font-size-app-body);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.placeholder-screen--landscape .placeholder-screen__desc {
+  color: var(--color-session-text-secondary);
+}
+
+.placeholder-screen__actions {
+  margin-top: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.placeholder-screen--landscape .placeholder-screen__actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/* 4. Trang danh mục màn phát triển (dev.html) */
+.dev-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-32) var(--space-20) var(--space-88);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.dev-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding-bottom: var(--space-20);
+  border-bottom: 1px solid var(--color-border-divider);
+}
+
+.dev-header__titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.dev-header__title {
+  font-size: var(--font-size-app-display);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.dev-header__summary {
+  font-size: var(--font-size-app-body);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  max-width: 62ch;
+}
+
+.dev-header__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+}
+
+.dev-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.dev-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-14);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-app-body);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.dev-filter-btn:hover {
+  background-color: var(--color-bg-subtle);
+}
+
+.dev-filter-btn[aria-pressed="true"] {
+  background-color: var(--color-brand-cobalt);
+  border-color: var(--color-brand-cobalt);
+  color: var(--color-on-brand);
+}
+
+.dev-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-28);
+}
+
+.dev-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.dev-group__title {
+  font-size: var(--font-size-app-title);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+}
+
+.dev-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-16);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.dev-row + .dev-row {
+  border-top: 1px solid var(--color-border-divider);
+}
+
+.dev-row__link {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.4fr) minmax(180px, 1.4fr) minmax(130px, 0.9fr) auto;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 52px;
+  padding: var(--space-10) var(--space-16);
+  text-decoration: none;
+  color: inherit;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.dev-row__link:hover {
+  background-color: var(--color-bg-app);
+}
+
+.dev-row__route {
+  font-size: var(--font-size-app-body);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-brand-cobalt-ink);
+  word-break: break-word;
+}
+
+.dev-row__title {
+  font-size: var(--font-size-app-body);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+}
+
+.dev-row__meta {
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.dev-row__status {
+  justify-self: end;
+}
+
+@media (max-width: 720px) {
+  .dev-row__link {
+    grid-template-columns: 1fr auto;
+    row-gap: var(--space-4);
+  }
+
+  .dev-row__title,
+  .dev-row__meta {
+    grid-column: 1 / -1;
+  }
+}

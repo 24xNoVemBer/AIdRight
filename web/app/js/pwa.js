@@ -1,9 +1,8 @@
-import { el } from "./components/dom.js";
-import { createLogo } from "./components/logo.js";
-import { createButton } from "./components/button.js";
+import { appStore } from "./core/store.js";
+import { createRouter, isDesktopFrameEnabled } from "./core/router.js";
 
 export async function registerAppServiceWorker() {
-  if (!("serviceWorker" in navigator)) {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
     return null;
   }
   try {
@@ -14,30 +13,39 @@ export async function registerAppServiceWorker() {
   }
 }
 
-function mountAppShell() {
-  const root = document.getElementById("app-root");
+export async function mountAppShell(customRoot) {
+  if (typeof document === "undefined") {
+    return null;
+  }
+  const root = customRoot || document.getElementById("app-root");
   if (!root) {
-    return;
+    return null;
   }
 
-  const shell = el("main", { className: "shell-placeholder", id: "main-content" }, [
-    createLogo({ showMark: true }),
-    el("h1", { className: "home-header__title" }, "First AIde"),
-    el(
-      "p",
-      { className: "shell-placeholder__desc" },
-      "Huấn luyện sơ cứu Hồi sinh tim phổi (CPR) và cầm máu bằng camera trực tiếp trên máy."
-    ),
-    createButton({
-      label: "Thư viện thành phần",
-      kind: "primary",
-      icon: "arrow-right",
-      href: "./gallery.html",
-    }),
-  ]);
+  if (typeof window !== "undefined") {
+    document.body.setAttribute(
+      "data-framed",
+      isDesktopFrameEnabled(window.location) ? "true" : "false"
+    );
+  }
 
-  root.replaceChildren(shell);
+  await appStore.init();
+
+  const router = createRouter({
+    root,
+    store: appStore,
+  });
+
+  if (typeof window !== "undefined") {
+    window.__FA_STORE__ = appStore;
+    window.__FA_ROUTER__ = router;
+  }
+
+  await router.start();
+  return router;
 }
 
-mountAppShell();
-registerAppServiceWorker();
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  mountAppShell();
+  registerAppServiceWorker();
+}

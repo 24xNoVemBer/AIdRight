@@ -1,0 +1,687 @@
+/**
+ * Bộ định tuyến hash (#/<id>?state=<trạng thái>) cho vỏ ứng dụng First AIde (Gói 0b).
+ * Tự nạp CSS theo gói (css/screens/goi1..5.css), quản lý vòng đời render/destroy,
+ * và hiển thị màn chờ "Chưa làm: <id>" an toàn khi tệp màn hình chưa được dựng.
+ */
+
+import { el } from "../components/dom.js";
+import { createButton } from "../components/button.js";
+import { SCREEN_MANIFEST, getScreenEntry } from "../screens/manifest.js";
+
+/**
+ * Tách chuỗi hash dạng `#/<id>?state=...` thành `{ id, params }`.
+ * @param {string} rawHash
+ * @param {string} [fallbackSearch]
+ * @returns {{ id: string, params: Record<string, string> }}
+ */
+export function parseHash(rawHash = "", fallbackSearch = "") {
+  const params = {};
+
+  if (fallbackSearch) {
+    const pageSearch = new URLSearchParams(fallbackSearch.replace(/^\?/, ""));
+    for (const [k, v] of pageSearch.entries()) {
+      if (k !== "frame") {
+        params[k] = v;
+      }
+    }
+  }
+
+  const trimmed = String(rawHash || "").replace(/^#+/, "").trim();
+  if (!trimmed || trimmed === "/") {
+    return { id: "", params };
+  }
+
+  const qIdx = trimmed.indexOf("?");
+  const rawPath = qIdx >= 0 ? trimmed.slice(0, qIdx) : trimmed;
+  const rawQuery = qIdx >= 0 ? trimmed.slice(qIdx + 1) : "";
+
+  const id = rawPath.replace(/^\/+|\/+$/g, "").trim();
+  if (rawQuery) {
+    const hashSearch = new URLSearchParams(rawQuery);
+    for (const [k, v] of hashSearch.entries()) {
+      params[k] = v;
+    }
+  }
+
+  return { id, params };
+}
+
+/**
+ * Tạo chuỗi hash chuẩn `#/<id>?...` từ `id` và `params`.
+ * @param {string} id
+ * @param {Record<string, string | number | boolean | null | undefined>} [params]
+ * @returns {string}
+ */
+export function buildHash(id, params = {}) {
+  const cleanId = String(id || "").replace(/^#?\/+/, "").trim();
+  const usp = new URLSearchParams();
+  if (params && typeof params === "object") {
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && v !== "") {
+        usp.set(k, String(v));
+      }
+    }
+  }
+  const query = usp.toString();
+  return query ? `#/${cleanId}?${query}` : `#/${cleanId}`;
+}
+
+/**
+ * Kiểm tra tham số ?frame=0 trên URL trang hoặc trong hash.
+ * @param {Location | { search?: string, hash?: string } | null} [loc]
+ * @returns {boolean} true nếu bật khung điện thoại trên màn rộng
+ */
+export function isDesktopFrameEnabled(loc) {
+  if (!loc) {
+    return true;
+  }
+  try {
+    const searchParams = new URLSearchParams(String(loc.search || "").replace(/^\?/, ""));
+    if (searchParams.get("frame") === "0") {
+      return false;
+    }
+    const hashStr = String(loc.hash || "");
+    const qIdx = hashStr.indexOf("?");
+    if (qIdx >= 0) {
+      const hashParams = new URLSearchParams(hashStr.slice(qIdx + 1));
+      if (hashParams.get("frame") === "0") {
+        return false;
+      }
+    }
+  } catch {
+    return true;
+  }
+  return true;
+}
+
+/**
+ * Bộ dò tệp màn hình tránh lỗi 404 trên console trình duyệt khi màn chưa dựng:
+ * 1. Đọc precache.json (nếu có tệp trong danh sách -> có thật).
+ * 2. Trên máy chủ dev (serve.py / shoot.mjs), đọc mục lục thư mục ./js/screens/ (200 OK)
+ *    để nhận diện ngay cả tệp mới thêm khi chưa chạy lại precache.mjs.
+ */
+function createBrowserModuleProbe() {
+  let precacheSetPromise = null;
+  let rootDirsPromise = null;
+  const folderFilesCache = new Map();
+
+  function parseDirLinks(html) {
+    const items = new Set();
+    const re = /href=["']([^"'?#]+)["']/gi;
+    let m;
+    while ((m = re.exec(html)) !== null) {
+      const href = decodeURIComponent(m[1]).replace(/^\.\//, "");
+      if (href && !href.startsWith("..") && !href.startsWith("/")) {
+        items.add(href);
+      }
+    }
+    return items;
+  }
+
+  async function getPrecacheSet() {
+    if (!precacheSetPromise) {
+      precacheSetPromise = (async () => {
+        try {
+          if (typeof fetch !== "function") {
+            return null;
+          }
+          const url = new URL("../../precache.json", import.meta.url);
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res || !res.ok || typeof res.json !== "function") {
+            return null;
+          }
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : data.assets || [];
+          return new Set(list.map((p) => String(p).replace(/^\.\//, "")));
+        } catch {
+          return null;
+        }
+      })();
+    }
+    return precacheSetPromise;
+  }
+
+  async function getScreenSubdirs() {
+    if (!rootDirsPromise) {
+      rootDirsPromise = (async () => {
+        try {
+          if (typeof fetch !== "function") {
+            return null;
+          }
+          const url = new URL("../screens/", import.meta.url);
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res || !res.ok || typeof res.text !== "function") {
+            return null;
+          }
+          const text = await res.text();
+          if (!text.includes("<a ") && !text.includes("<A ")) {
+            return null;
+          }
+          return parseDirLinks(text);
+        } catch {
+          return null;
+        }
+      })();
+    }
+    return rootDirsPromise;
+  }
+
+  async function getFolderFiles(folderName) {
+    if (!folderFilesCache.has(folderName)) {
+      folderFilesCache.set(
+        folderName,
+        (async () => {
+          try {
+            const url = new URL(`../screens/${folderName}/`, import.meta.url);
+            const res = await fetch(url, { cache: "no-store" });
+            if (!res || !res.ok || typeof res.text !== "function") {
+              return null;
+            }
+            const text = await res.text();
+            if (!text.includes("<a ") && !text.includes("<A ")) {
+              return null;
+            }
+            return parseDirLinks(text);
+          } catch {
+            return null;
+          }
+        })()
+      );
+    }
+    return folderFilesCache.get(folderName);
+  }
+
+  return async function canImportModule(relModulePath) {
+    if (!relModulePath) {
+      return false;
+    }
+    // Trong môi trường Node test không có trình duyệt, để import() tự xử lý trực tiếp
+    if (typeof window === "undefined") {
+      return true;
+    }
+
+    const cleanRel = String(relModulePath).replace(/^\.\//, "");
+    const precacheSet = await getPrecacheSet();
+    if (precacheSet && precacheSet.has(cleanRel)) {
+      return true;
+    }
+
+    const match = cleanRel.match(/^js\/screens\/([^/]+)\/([^/]+)$/);
+    if (match) {
+      const [, subDir, fileName] = match;
+      const dirs = await getScreenSubdirs();
+      if (dirs) {
+        if (!dirs.has(`${subDir}/`) && !dirs.has(subDir)) {
+          return false;
+        }
+        const files = await getFolderFiles(subDir);
+        if (files) {
+          return files.has(fileName);
+        }
+      }
+    }
+
+    // Nếu máy chủ tĩnh tắt liệt kê thư mục và đã có precache.json thì tin theo precache.json
+    if (precacheSet) {
+      return false;
+    }
+    return true;
+  };
+}
+
+/**
+ * Nạp thẻ <link rel="stylesheet"> cho gói màn hình (goi1 .. goi5).
+ */
+async function ensurePackageStylesheet(doc, goiNumber) {
+  if (!doc || !goiNumber || goiNumber < 1 || goiNumber > 5) {
+    return;
+  }
+  const goiTag = `goi${goiNumber}`;
+  const host = doc.head || doc.body;
+  if (!host) {
+    return;
+  }
+  const existing = host.querySelector(`[data-goi-css="${goiTag}"]`);
+  if (existing) {
+    return;
+  }
+
+  const link = el(
+    "link",
+    {
+      rel: "stylesheet",
+      href: `./css/screens/${goiTag}.css`,
+      dataset: { goiCss: goiTag },
+    },
+    null,
+    doc
+  );
+
+  const shouldAwaitLoad =
+    typeof window !== "undefined" &&
+    doc.head &&
+    typeof HTMLLinkElement !== "undefined" &&
+    link instanceof HTMLLinkElement;
+
+  if (!shouldAwaitLoad) {
+    host.appendChild(link);
+    return;
+  }
+
+  await new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (!settled) {
+        settled = true;
+        resolve();
+      }
+    };
+    link.addEventListener("load", finish);
+    link.addEventListener("error", finish);
+    setTimeout(finish, 300);
+    host.appendChild(link);
+  });
+}
+
+/**
+ * Dựng màn chờ chuẩn cho các màn chưa có tệp thực thi.
+ */
+export function renderPlaceholderScreen({ id, params, entry, go, doc }) {
+  const orientation = entry?.orientation || "portrait";
+  const stateVal = params?.state || "";
+  const figmaVal =
+    (stateVal && entry?.figmaByState?.[stateVal]) || entry?.figma || "chưa khai báo";
+  const goiLabel = entry?.goi ? `Gói ${entry.goi}` : "Ngoài danh mục";
+
+  if (orientation === "landscape") {
+    return el(
+      "section",
+      {
+        className: "session-frame placeholder-screen placeholder-screen--landscape",
+        dataset: {
+          placeholder: "true",
+          screenId: id,
+          orientation: "landscape",
+        },
+        "aria-labelledby": "placeholder-heading",
+      },
+      [
+        el("div", { className: "placeholder-screen__card placeholder-screen__card--dark" }, [
+          el(
+            "h1",
+            { className: "placeholder-screen__title", id: "placeholder-heading" },
+            `Chưa làm: ${id}`
+          ),
+          el(
+            "p",
+            { className: "placeholder-screen__meta" },
+            `${goiLabel} · Figma ${figmaVal}${stateVal ? ` · state=${stateVal}` : ""}`
+          ),
+          el(
+            "p",
+            { className: "placeholder-screen__desc" },
+            entry?.title
+              ? `${entry.title} đang ở trạng thái màn chờ trong vỏ ứng dụng.`
+              : "Mã màn hình này chưa có tệp thực thi."
+          ),
+          el("div", { className: "placeholder-screen__actions" }, [
+            createButton({
+              label: "Mở danh mục màn",
+              kind: "inverse",
+              href: "./dev.html",
+              fullWidth: false,
+            }),
+          ]),
+        ]),
+      ],
+      doc
+    );
+  }
+
+  return el(
+    "section",
+    {
+      className: "app-frame placeholder-screen placeholder-screen--portrait",
+      dataset: {
+        placeholder: "true",
+        screenId: id,
+        orientation: "portrait",
+      },
+      "aria-labelledby": "placeholder-heading",
+    },
+    [
+      el("div", { className: "placeholder-screen__body" }, [
+        el(
+          "h1",
+          { className: "placeholder-screen__title", id: "placeholder-heading" },
+          `Chưa làm: ${id}`
+        ),
+        el(
+          "p",
+          { className: "placeholder-screen__meta" },
+          `${goiLabel} · Figma ${figmaVal}${stateVal ? ` · state=${stateVal}` : ""}`
+        ),
+        el(
+          "p",
+          { className: "placeholder-screen__desc" },
+          entry?.title
+            ? `${entry.title} đang ở trạng thái màn chờ trong vỏ ứng dụng.`
+            : "Mã màn hình này chưa có tệp thực thi."
+        ),
+        el("div", { className: "placeholder-screen__actions" }, [
+          createButton({
+            label: "Mở danh mục màn",
+            kind: "secondary",
+            href: "./dev.html",
+            doc,
+          }),
+          ...(id !== "home"
+            ? [
+                createButton({
+                  label: "Về Trang chủ",
+                  kind: "text",
+                  onClick: () => go("home"),
+                  doc,
+                }),
+              ]
+            : []),
+        ]),
+      ]),
+    ],
+    doc
+  );
+}
+
+function normalizeLoadedModule(mod) {
+  if (!mod || typeof mod !== "object") {
+    return null;
+  }
+  const candidate = mod.default && typeof mod.default === "object" ? mod.default : mod;
+  if (typeof candidate.render !== "function") {
+    return null;
+  }
+  return candidate;
+}
+
+/**
+ * Khởi tạo router cho ứng dụng.
+ * @param {{
+ *   root: HTMLElement,
+ *   store: object,
+ *   manifest?: readonly import("../screens/manifest.js").ScreenManifestEntry[],
+ *   doc?: Document,
+ *   win?: Window,
+ *   defaultRoute?: string | ((store: object) => string),
+ *   moduleLoader?: (modulePath: string, entry: object) => Promise<any>,
+ *   onRouteChange?: (info: object) => void
+ * }} options
+ */
+export function createRouter(options) {
+  const {
+    root,
+    store,
+    manifest = SCREEN_MANIFEST,
+    doc = globalThis.document,
+    win = typeof window !== "undefined" ? window : null,
+    defaultRoute,
+    moduleLoader,
+    onRouteChange,
+  } = options || {};
+
+  if (!root) {
+    throw new Error("createRouter cần phần tử gốc root.");
+  }
+
+  const probeModuleExists = createBrowserModuleProbe();
+  const historyStack = [];
+  let activeInstance = null;
+  let currentHash = "";
+  let navSeq = 0;
+  let started = false;
+  let ignoreHashEvent = false;
+
+  function resolveDefaultId() {
+    if (typeof defaultRoute === "function") {
+      return defaultRoute(store) || "home";
+    }
+    if (typeof defaultRoute === "string" && defaultRoute) {
+      return defaultRoute;
+    }
+    if (store && typeof store.isOnboarded === "function") {
+      return store.isOnboarded() ? "home" : "a0-chao-1";
+    }
+    return "home";
+  }
+
+  async function loadScreenModule(entry) {
+    if (!entry || !entry.module) {
+      return null;
+    }
+    try {
+      if (typeof moduleLoader === "function") {
+        const loaded = await moduleLoader(entry.module, entry);
+        return normalizeLoadedModule(loaded);
+      }
+      const exists = await probeModuleExists(entry.module);
+      if (!exists) {
+        return null;
+      }
+      const cleanRel = String(entry.module).replace(/^\.\//, "");
+      const moduleUrl = new URL(`../../${cleanRel}`, import.meta.url).href;
+      const imported = await import(moduleUrl);
+      return normalizeLoadedModule(imported);
+    } catch {
+      return null;
+    }
+  }
+
+  function cleanupActiveScreen() {
+    if (!activeInstance) {
+      return;
+    }
+    const prev = activeInstance;
+    activeInstance = null;
+    if (typeof prev.destroy === "function") {
+      try {
+        prev.destroy();
+      } catch {
+        // Không để lỗi dọn dẹp làm gãy chuyển màn
+      }
+    }
+  }
+
+  function syncDocumentFrame(orientation, id, params, entry) {
+    if (!doc || !doc.body) {
+      return;
+    }
+    const framed = isDesktopFrameEnabled(win ? win.location : null);
+    doc.body.setAttribute("data-orientation", orientation);
+    doc.body.setAttribute("data-framed", framed ? "true" : "false");
+    doc.body.setAttribute("data-screen-id", id);
+
+    if (entry?.area) {
+      doc.body.setAttribute("data-area", entry.area);
+    } else {
+      doc.body.removeAttribute("data-area");
+    }
+
+    if (orientation === "landscape" && !framed) {
+      doc.body.classList.add("session-body");
+    } else {
+      doc.body.classList.remove("session-body");
+    }
+
+    root.setAttribute("data-orientation", orientation);
+    root.setAttribute("data-route-ready", `${id}:${params.state || ""}`);
+  }
+
+  async function renderHash(rawHash, { pushHistory = true } = {}) {
+    const seq = ++navSeq;
+    const pageSearch = win?.location?.search || "";
+    const parsed = parseHash(rawHash, pageSearch);
+    const id = parsed.id || resolveDefaultId();
+    const params = parsed.params;
+    const normalizedHash = buildHash(id, params);
+
+    const entry = getScreenEntry(id, manifest);
+    if (entry?.goi) {
+      await ensurePackageStylesheet(doc, entry.goi);
+    }
+
+    const screenDef = await loadScreenModule(entry);
+    if (seq !== navSeq) {
+      return null;
+    }
+
+    cleanupActiveScreen();
+
+    if (pushHistory && currentHash && currentHash !== normalizedHash) {
+      historyStack.push(currentHash);
+    }
+    currentHash = normalizedHash;
+
+    const orientation =
+      screenDef?.orientation === "landscape" || screenDef?.orientation === "portrait"
+        ? screenDef.orientation
+        : entry?.orientation || "portrait";
+
+    const ctx = {
+      id,
+      entry,
+      params: { ...params },
+      store,
+      go,
+      back,
+    };
+
+    let mountedEl = null;
+    let implemented = false;
+
+    if (screenDef) {
+      try {
+        mountedEl = await screenDef.render(ctx);
+        implemented = Boolean(mountedEl);
+      } catch {
+        mountedEl = null;
+        implemented = false;
+      }
+    }
+
+    if (seq !== navSeq) {
+      return null;
+    }
+
+    if (!mountedEl) {
+      mountedEl = renderPlaceholderScreen({ id, params, entry, go, doc });
+      activeInstance = null;
+    } else {
+      const destroyFn =
+        typeof mountedEl.destroy === "function"
+          ? () => mountedEl.destroy()
+          : typeof screenDef.destroy === "function"
+            ? () => screenDef.destroy()
+            : null;
+      activeInstance = { destroy: destroyFn };
+    }
+
+    root.replaceChildren(mountedEl);
+    syncDocumentFrame(orientation, id, params, entry);
+
+    const routeInfo = {
+      id,
+      params: { ...params },
+      hash: normalizedHash,
+      orientation,
+      entry,
+      implemented,
+    };
+
+    if (typeof onRouteChange === "function") {
+      try {
+        onRouteChange(routeInfo);
+      } catch {
+        // Bỏ qua lỗi callback ngoài
+      }
+    }
+
+    return routeInfo;
+  }
+
+  function updateBrowserHash(targetHash) {
+    if (!win || !win.location) {
+      return;
+    }
+    if (win.location.hash !== targetHash) {
+      ignoreHashEvent = true;
+      win.location.hash = targetHash;
+    }
+  }
+
+  /**
+   * Điều hướng sang màn hình `id` với tham số `params`.
+   * @param {string} id
+   * @param {Record<string, any>} [params]
+   */
+  async function go(id, params = {}) {
+    const nextHash = buildHash(id, params);
+    updateBrowserHash(nextHash);
+    return renderHash(nextHash, { pushHistory: true });
+  }
+
+  /**
+   * Quay lại màn trước đó trong lịch sử phiên; nếu ở đầu lịch sử thì về màn mặc định.
+   */
+  async function back() {
+    if (historyStack.length > 0) {
+      const prevHash = historyStack.pop();
+      updateBrowserHash(prevHash);
+      return renderHash(prevHash, { pushHistory: false });
+    }
+    const fallbackHash = buildHash(resolveDefaultId());
+    updateBrowserHash(fallbackHash);
+    return renderHash(fallbackHash, { pushHistory: false });
+  }
+
+  function handleHashChange() {
+    if (ignoreHashEvent) {
+      ignoreHashEvent = false;
+      return;
+    }
+    const raw = win?.location?.hash || "";
+    renderHash(raw, { pushHistory: true });
+  }
+
+  return {
+    go,
+    back,
+    renderHash,
+    getCurrentHash() {
+      return currentHash;
+    },
+    async start(initialHash) {
+      if (started && win) {
+        win.removeEventListener("hashchange", handleHashChange);
+      }
+      started = true;
+      if (win && typeof win.addEventListener === "function") {
+        win.addEventListener("hashchange", handleHashChange);
+      }
+      const startHash =
+        initialHash !== undefined ? initialHash : win?.location?.hash || "";
+      const effectiveHash = startHash || buildHash(resolveDefaultId());
+      if (win && !win.location.hash) {
+        updateBrowserHash(effectiveHash);
+      }
+      return renderHash(effectiveHash, { pushHistory: false });
+    },
+    stop() {
+      if (win && typeof win.removeEventListener === "function") {
+        win.removeEventListener("hashchange", handleHashChange);
+      }
+      cleanupActiveScreen();
+      started = false;
+    },
+  };
+}
+
+export default createRouter;
