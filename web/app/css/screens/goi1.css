@@ -1,1 +1,144 @@
-/* Kiểu riêng cho Gói 1 (Chào, Quyền camera, Trang chủ, Hộp gọi 115) — chỉ dùng biến từ tokens.css */
+/* ==========================================================================
+   GÓI 1 · LUỒNG CHÀO A0, QUYỀN CAMERA A0c & TRANG CHỦ (goi1.css)
+   100% sử dụng biến từ tokens.css — không mã màu cứng.
+   ========================================================================== */
+
+.onboard-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-40) var(--space-20) var(--space-34);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.onboard-stage {
+  margin: 0;
+  width: 100%;
+  min-height: 232px;
+  padding: var(--space-24) var(--space-20);
+  border-radius: var(--radius-16);
+  background-color: var(--color-brand-cobalt-subtle);
+  border: 1px solid var(--color-brand-cobalt-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-16);
+  text-align: center;
+}
+
+.onboard-stage--compact {
+  min-height: 208px;
+}
+
+.onboard-stage__pictogram {
+  width: 80px;
+  height: 80px;
+}
+
+.onboard-stage__caption {
+  max-width: 30ch;
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-brand-cobalt-ink);
+}
+
+.onboard-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.onboard-title {
+  font-size: var(--font-size-app-display);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.onboard-body {
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.onboard-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: var(--space-4);
+}
+
+.onboard-dots__dot {
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-default);
+}
+
+.onboard-dots__dot--active {
+  width: var(--space-24);
+  background-color: var(--color-brand-cobalt);
+  border-color: var(--color-brand-cobalt);
+}
+
+.onboard-card {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-16);
+  padding: var(--space-16);
+  box-shadow: var(--shadow-card);
+}
+
+.onboard-list {
+  margin: 0;
+  padding-left: var(--space-20);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.onboard-list li,
+.onboard-steps li {
+  text-wrap: pretty;
+}
+
+.onboard-list li::marker {
+  color: var(--color-text-secondary);
+}
+
+.onboard-steps {
+  margin: 0;
+  padding-left: var(--space-20);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  font-size: var(--font-size-app-label);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.onboard-steps li::marker {
+  font-weight: 600;
+  color: var(--color-brand-cobalt-ink);
+}
+
+.onboard-actions {
+  margin-top: auto;
+  padding-top: var(--space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
