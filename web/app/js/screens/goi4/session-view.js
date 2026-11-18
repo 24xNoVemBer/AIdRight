@@ -1,0 +1,763 @@
+/**
+ * Bộ dựng giao diện và điều phối vòng đời chung cho 3 màn Gói 4:
+ * - b6-cpr (11 trạng thái)
+ * - b6-cam-mau (2 trạng thái)
+ * - b6x (2 trạng thái: gián đoạn, máy nóng)
+ *
+ * Hỗ trợ 3 chế độ hoạt động:
+ * 1. Tĩnh (?state=<trạng-thái>): hiển thị đúng mẫu chuẩn Figma / Hi-Fi chốt để chụp ảnh và kiểm tra.
+ * 2. Tín hiệu giả thời gian thực (?fake=<kịch-bản>): chạy bộ máy phiên tập + fake-vision 15 Hz + âm thanh.
+ * 3. Phiên tập thật: nhận đối tượng vision từ B5 qua store.getActiveVision() (hoặc mở camera trước),
+ *    chạy bộ máy phiên tập + WebAudio 110 bpm + speechSynthesis, kết thúc lưu SessionResult và sang B7.
+ */
+
+import { el, tnum } from "../../components/dom.js";
+import { createButton } from "../../components/button.js";
+import { createSessionHud } from "../../components/session-hud.js";
+import { getGoi4Fixture } from "../../fixtures/goi4.js";
+import {
+  createSessionEngine,
+  createFakeVision,
+  resolveScenarioMeta,
+  createSessionAudio,
+} from "../../session/index.js";
+
+function computeRenderSignature(viewState, audioPlaying) {
+  const segKey = Array.isArray(viewState.progress?.segments)
+    ? viewState.progress.segments.join(",")
+    : "";
+  const actKey = Array.isArray(viewState.actions)
+    ? viewState.actions.map((a) => `${a.id}:${a.label}`).join("|")
+    : "";
+  return [
+    viewState.stateKey,
+    viewState.hudMode,
+    viewState.status,
+    viewState.contextText,
+    viewState.timerPrefix,
+    viewState.timerValue,
+    viewState.timerText,
+    viewState.rateRing?.visible ? viewState.rateRing.state : "none",
+    viewState.rateRing?.bpm ?? "null",
+    viewState.holdTimer?.visible ? viewState.holdTimer.state : "none",
+    viewState.holdTimer?.elapsedText || "",
+    viewState.holdTimer?.targetText || "",
+    viewState.prompt,
+    viewState.note || "",
+    viewState.warning?.label || "",
+    viewState.danger?.code || "",
+    viewState.danger?.command || "",
+    viewState.danger?.reason || "",
+    segKey,
+    viewState.progress?.valueText || "",
+    audioPlaying ? "audio:1" : "audio:0",
+    actKey,
+  ].join("::");
+}
+
+function buildHudProps(viewState, { audioPlaying = false, showCameraScene = true, onPause = null } = {}) {
+  const isDanger = viewState.status === "danger";
+  const isBleedLifted =
+    viewState.hudMode === "bleed" &&
+    (viewState.status === "danger" || viewState.holdTimer?.state === "lifted");
+
+  return {
+    mode: viewState.hudMode || "cpr",
+    status: viewState.status || "ok",
+    holdState: isBleedLifted ? "lifted" : viewState.holdTimer?.state || "ok",
+    contextText: viewState.contextText,
+    timerPrefix: viewState.timerPrefix || "",
+    timerValue: viewState.timerValue || "",
+    timerText: viewState.timerText || "",
+    timerAriaLabel: viewState.timerAriaLabel || "",
+    bpm: viewState.rateRing?.visible ? viewState.rateRing.bpm : null,
+    rateZone: viewState.rateRing?.visible ? viewState.rateRing.state : null,
+    holdElapsedText: viewState.holdTimer?.elapsedText || "0:00",
+    holdTargetText: viewState.holdTimer?.targetText || "",
+    promptText: isDanger ? "" : viewState.prompt,
+    warningLabel: viewState.warning?.label || "",
+    dangerCommand: viewState.danger?.command || "",
+    dangerReason: viewState.danger?.reason || "",
+    dangerNote: viewState.danger?.note || "",
+    dangerInteractive: true,
+    progressSegments: viewState.progress?.segments || null,
+    progressCurrent: viewState.progress?.current || 1,
+    progressTotal: viewState.progress?.total || 5,
+    progressValueText: viewState.progress?.valueText || "",
+    audioPlaying,
+    showCameraScene,
+    headingTag: "h1",
+    onPause,
+  };
+}
+
+function decorateHudDom(hud, viewState, { onAction = null, doc } = {}) {
+  hud.setAttribute("data-screen-state", viewState.stateKey || "");
+
+  const stage = hud.querySelector(".session-stage");
+  if (stage) {
+    stage.setAttribute("role", "main");
+    if (viewState.hudMode === "step") {
+      stage.classList.add("session-stage--step");
+      if (Array.isArray(viewState.actions) && viewState.actions.length > 0) {
+        stage.classList.add("session-stage--with-actions");
+      }
+
+      if (viewState.note) {
+        const noteChildren = viewState.countdownParts
+          ? [
+              viewState.countdownParts.before,
+              tnum(viewState.countdownParts.secText),
+              viewState.countdownParts.after,
+            ]
+          : viewState.note;
+        stage.appendChild(
+          el("p", { className: "b6-stage-note" }, noteChildren, doc)
+        );
+      }
+
+      if (Array.isArray(viewState.actions) && viewState.actions.length > 0) {
+        const actionButtons = viewState.actions.map((act) =>
+          createButton({
+            label: act.label,
+            kind: act.kind || "secondary",
+            size: "lg",
+            fullWidth: false,
+            onClick: () => {
+              if (typeof onAction === "function") {
+                onAction(act.id, viewState);
+              }
+            },
+          })
+        );
+        stage.appendChild(
+          el("div", { className: "b6-stage-actions" }, actionButtons, doc)
+        );
+      }
+    }
+  }
+}
+
+/**
+ * Tạo phần tử HUD B6 đã nạp trạng thái ban đầu và hàm cập nhật chống giật DOM.
+ */
+export function createB6HudRenderer(initialViewState, options = {}) {
+  const {
+    showCameraScene = true,
+    onPause = null,
+    onAction = null,
+    doc = globalThis.document,
+  } = options;
+
+  let currentAudioPlaying = Boolean(options.audioPlaying);
+  let lastSignature = "";
+
+  const initialProps = buildHudProps(initialViewState, {
+    audioPlaying: currentAudioPlaying,
+    showCameraScene,
+    onPause,
+  });
+
+  // Nếu mở trực tiếp trạng thái "đã sửa" (ví dụ ?state=da-sua), mồi trạng thái danger trước 1 nhịp
+  // để thoả điều kiện bảo vệ trong Session/Hud ("đã sửa" chỉ được phép sau lỗi nguy hiểm).
+  const hud =
+    initialViewState.status === "resolved"
+      ? createSessionHud({
+          ...initialProps,
+          status: "danger",
+          dangerCommand: "Đặt nạn nhân nằm xuống!",
+        })
+      : createSessionHud(initialProps);
+
+  function applyState(viewState, audioPlaying = currentAudioPlaying) {
+    currentAudioPlaying = Boolean(audioPlaying);
+    const sig = computeRenderSignature(viewState, currentAudioPlaying);
+    if (sig === lastSignature) {
+      return hud;
+    }
+    lastSignature = sig;
+
+    const nextProps = buildHudProps(viewState, {
+      audioPlaying: currentAudioPlaying,
+      showCameraScene,
+      onPause,
+    });
+
+    if (
+      viewState.status === "resolved" &&
+      hud.getAttribute("data-status") !== "danger"
+    ) {
+      hud.update({
+        ...nextProps,
+        status: "danger",
+        dangerCommand: "Đặt nạn nhân nằm xuống!",
+      });
+    }
+    hud.update(nextProps);
+    decorateHudDom(hud, viewState, { onAction, doc });
+    return hud;
+  }
+
+  // Khởi tạo trang trí lần đầu
+  lastSignature = "";
+  applyState(initialViewState, currentAudioPlaying);
+
+  return {
+    hud,
+    applyState,
+  };
+}
+
+async function updateLevel1StreakInStore(store, result) {
+  if (
+    !store ||
+    typeof store.getProgress !== "function" ||
+    typeof store.setProgress !== "function" ||
+    result.level !== 1 ||
+    !result.skillId ||
+    result.outcome === "interrupted"
+  ) {
+    return;
+  }
+
+  const lvl1 = store.getProgress(result.module, result.variant, 1) || {
+    pct: 0,
+    state: "current",
+    bestScore: null,
+    skills: {},
+  };
+  const prevSkill = lvl1.skills?.[result.skillId] || {
+    streak: 0,
+    confirmed: false,
+    done: false,
+  };
+  const nextStreak = result.outcome === "pass" ? prevSkill.streak + 1 : 0;
+  const nextDone = Boolean(prevSkill.done || nextStreak >= 3);
+  await store.setProgress(result.module, result.variant, 1, {
+    skills: {
+      [result.skillId]: {
+        ...prevSkill,
+        streak: nextStreak,
+        done: nextDone,
+      },
+    },
+  });
+}
+
+function navigateToB7(ctx, result) {
+  if (!ctx || typeof ctx.go !== "function") {
+    return;
+  }
+  if (result.outcome === "interrupted") {
+    ctx.go("b7-ket-qua", { state: "gian-doan" });
+    return;
+  }
+  if (result.module === "cam-mau" && result.outcome === "pass") {
+    ctx.go("b7-ket-qua", { state: "cam-mau" });
+    return;
+  }
+  ctx.go("b7-tom-tat", {
+    state: result.outcome === "pass" ? "dat" : "chua-dat",
+  });
+}
+
+function drawPoseSkeleton(canvas, msg) {
+  if (!canvas || typeof canvas.getContext !== "function" || !msg?.person_found) {
+    return;
+  }
+  const ctx2d = canvas.getContext("2d");
+  if (!ctx2d) {
+    return;
+  }
+  const w = canvas.width || 844;
+  const h = canvas.height || 390;
+  ctx2d.clearRect(0, 0, w, h);
+
+  const shoulders = msg.debug?.shoulders || [];
+  const wrists = msg.debug?.wrists || [];
+  if (shoulders.length === 0 && wrists.length === 0) {
+    return;
+  }
+
+  let strokeColor = "";
+  if (typeof getComputedStyle === "function" && typeof document !== "undefined") {
+    strokeColor = getComputedStyle(document.documentElement)
+      .getPropertyValue("--color-status-correct")
+      .trim();
+  }
+  if (!strokeColor) {
+    return;
+  }
+
+  ctx2d.strokeStyle = strokeColor;
+  ctx2d.fillStyle = strokeColor;
+  ctx2d.lineWidth = 3;
+
+  if (shoulders.length === 2) {
+    ctx2d.beginPath();
+    ctx2d.moveTo(shoulders[0].x * w, shoulders[0].y * h);
+    ctx2d.lineTo(shoulders[1].x * w, shoulders[1].y * h);
+    ctx2d.stroke();
+  }
+
+  for (let i = 0; i < Math.min(shoulders.length, wrists.length); i += 1) {
+    ctx2d.beginPath();
+    ctx2d.moveTo(shoulders[i].x * w, shoulders[i].y * h);
+    ctx2d.lineTo(wrists[i].x * w, wrists[i].y * h);
+    ctx2d.stroke();
+  }
+
+  for (const pt of [...shoulders, ...wrists]) {
+    ctx2d.beginPath();
+    ctx2d.arc(pt.x * w, pt.y * h, 5, 0, Math.PI * 2);
+    ctx2d.fill();
+  }
+}
+
+/**
+ * Gắn và khởi chạy màn hình phiên tập B6 / B6x theo tham số định tuyến.
+ * @param {object} ctx - Ngữ cảnh từ router ({ id, params, store, go, back })
+ * @param {{ defaultModule: "cpr" | "cam-mau", defaultState: string }} screenCfg
+ */
+export async function mountSessionScreen(ctx, screenCfg) {
+  const params = ctx?.params || {};
+  const store = ctx?.store || null;
+  const doc = globalThis.document;
+
+  const hasExplicitState = Boolean(params.state) && !params.fake && !params.live;
+
+  // =========================================================================
+  // CHẾ ĐỘ 1: HIỂN THỊ TRẠNG THÁI TĨNH (?state=...) CHO CHỤP ẢNH & KIỂM TRA
+  // =========================================================================
+  if (hasExplicitState) {
+    let activeFixture = getGoi4Fixture(ctx.id, params.state);
+    let staticRenderer = null;
+
+    const handleStaticPause = () => {
+      if (activeFixture.paused) {
+        activeFixture = getGoi4Fixture(
+          ctx.id,
+          screenCfg.defaultModule === "cam-mau" ? "dang-giu" : "dung-nhip"
+        );
+      } else {
+        activeFixture = getGoi4Fixture("b6-cpr", "mat-khung");
+      }
+      staticRenderer.applyState(activeFixture, false);
+    };
+
+    const handleStaticAction = (actionId) => {
+      const modKey = screenCfg.defaultModule === "cam-mau" ? "cam-mau" : "cpr";
+      if (actionId === "resume") {
+        ctx.go(modKey === "cam-mau" ? "b6-cam-mau" : "b6-cpr", {
+          state: modKey === "cam-mau" ? "dang-giu" : "dung-nhip",
+        });
+      } else if (actionId === "restart") {
+        ctx.go("b4-can-chinh", {
+          state: modKey === "cam-mau" ? "cam-mau" : "dang-khoa",
+        });
+      } else if (actionId === "exit") {
+        ctx.go("a1-module", { state: modKey });
+      }
+    };
+
+    staticRenderer = createB6HudRenderer(activeFixture, {
+      showCameraScene: true,
+      onPause: handleStaticPause,
+      onAction: handleStaticAction,
+      doc,
+    });
+
+    staticRenderer.hud.destroy = () => {};
+    return staticRenderer.hud;
+  }
+
+  // =========================================================================
+  // CHẾ ĐỘ 2 & 3: PHIÊN TẬP ĐỘNG (FAKE VISION THỜI GIAN THỰC HOẶC CAMERA THẬT)
+  // =========================================================================
+  const isFakeMode = Boolean(params.fake);
+  const fakeMeta = isFakeMode
+    ? resolveScenarioMeta(params.fake, screenCfg.defaultModule)
+    : null;
+
+  const sessionConfigFromStore = store?.getRuntime?.("sessionConfig", null) || null;
+  const moduleId =
+    fakeMeta?.module ||
+    params.module ||
+    sessionConfigFromStore?.module ||
+    screenCfg.defaultModule;
+
+  const activeProg = store?.getProgress?.(moduleId) || null;
+  const variant =
+    params.variant ||
+    fakeMeta?.variant ||
+    sessionConfigFromStore?.variant ||
+    activeProg?.activeVariant ||
+    (moduleId === "cam-mau" ? "mac-dinh" : "duoi-nuoc");
+
+  const levelRaw = Number(
+    params.level || fakeMeta?.level || sessionConfigFromStore?.level || 2
+  );
+  const level = levelRaw === 1 || levelRaw === 3 ? levelRaw : 2;
+  const skillId = params.skill || sessionConfigFromStore?.skillId || null;
+
+  const profile = store?.getProfile?.() || null;
+  const prop =
+    params.prop ||
+    sessionConfigFromStore?.prop ||
+    profile?.lastProp?.[moduleId] ||
+    null;
+
+  const settings = store?.getSettings?.() || {
+    voiceVolume: 80,
+    metronomeEnabled: true,
+    skeletonEnabled: false,
+  };
+
+  const previousResult =
+    store?.getLatestResult?.({
+      module: moduleId,
+      variant,
+      level,
+      includeInterrupted: false,
+    }) || null;
+
+  const lvl3Progress = store?.getProgress?.(moduleId, variant, 3) || null;
+  const level3UnlockedBefore =
+    lvl3Progress?.state === "current" || lvl3Progress?.state === "done";
+
+  let destroyed = false;
+  let resultPersisted = false;
+  let activeVisionRef = null;
+  let ownsCameraStream = false;
+  let mediaStream = null;
+  let wakeLockSentinel = null;
+  let engine = null;
+  let renderer = null;
+
+  const audio = createSessionAudio({
+    metronomeEnabled: settings.metronomeEnabled !== false,
+    voiceVolume:
+      typeof settings.voiceVolume === "number" ? settings.voiceVolume : 80,
+    onSpeakingChange: (speaking) => {
+      if (!destroyed && engine && renderer) {
+        renderer.applyState(engine.getState(), speaking);
+      }
+    },
+  });
+
+  async function persistAndFinish(result) {
+    if (resultPersisted) {
+      return;
+    }
+    resultPersisted = true;
+    audio.stopMetronome();
+
+    if (store && typeof store.addSessionResult === "function") {
+      await store.addSessionResult(result);
+      await updateLevel1StreakInStore(store, result);
+    }
+
+    if (destroyed) {
+      return;
+    }
+
+    // Nếu bị gián đoạn (cuộc gọi đến / thoát nền), giữ trên màn B6x gián đoạn (Figma 80:392)
+    // để người tập thấy rõ thông báo và chọn "Tập lại từ đầu" hoặc "Thoát".
+    if (result.outcome === "interrupted") {
+      if (renderer && engine) {
+        renderer.applyState(engine.getState(), audio.isSpeaking());
+      }
+      return;
+    }
+
+    navigateToB7(ctx, result);
+  }
+
+  // Tính bước bắt đầu: nếu chạy kịch bản fake chuyên biệt (chậm, nhanh, tay rời ngực...) và không truyền ?full=1
+  // thì vào ngay bước cuối (Ép tim / Giữ ép) để thấy phản hồi thời gian thực ngay lập tức.
+  const tempProto = createSessionEngine({
+    module: moduleId,
+    variant,
+    level,
+    skillId,
+  }).protocol;
+  const initialStepIndex =
+    isFakeMode && fakeMeta?.startsAtCompression && params.full !== "1"
+      ? Math.max(0, tempProto.steps.length - 1)
+      : isFakeMode && moduleId === "cam-mau" && params.full !== "1"
+        ? Math.max(0, tempProto.steps.length - 1)
+        : 0;
+
+  engine = createSessionEngine({
+    module: moduleId,
+    variant,
+    level,
+    skillId,
+    prop,
+    initialStepIndex,
+    previousResult,
+    level3UnlockedBefore,
+    onResetCycleCount: () => {
+      activeVisionRef?.meter?.resetCount?.();
+    },
+    onResetMeter: () => {
+      activeVisionRef?.meter?.reset?.();
+    },
+    onComplete: (res) => {
+      persistAndFinish(res);
+    },
+  });
+
+  const handleLivePause = () => {
+    audio.unlock();
+    const next = engine.togglePause();
+    audio.syncState(next);
+    renderer.applyState(next, audio.isSpeaking());
+  };
+
+  const handleLiveAction = (actionId) => {
+    audio.unlock();
+    if (actionId === "resume") {
+      const next = engine.resumeFromStopped();
+      audio.syncState(next);
+      renderer.applyState(next, audio.isSpeaking());
+      return;
+    }
+    if (actionId === "restart") {
+      if (isFakeMode) {
+        ctx.go(moduleId === "cam-mau" ? "b6-cam-mau" : "b6-cpr", {
+          fake: fakeMeta.scenario,
+        });
+      } else {
+        ctx.go("b4-can-chinh", {
+          state: moduleId === "cam-mau" ? "cam-mau" : "dang-khoa",
+        });
+      }
+      return;
+    }
+    if (actionId === "exit") {
+      const result = engine.getResult();
+      if (result && result.outcome === "interrupted") {
+        navigateToB7(ctx, result);
+      } else {
+        ctx.go("a1-module", { state: moduleId });
+      }
+    }
+  };
+
+  // Xác định có mở camera thật hay dùng cảnh phòng sáng trung tính (fake / không có camera)
+  const sharedVision = !isFakeMode ? store?.getActiveVision?.() || null : null;
+  const canTryRealCamera =
+    !isFakeMode &&
+    (Boolean(sharedVision) ||
+      (typeof navigator !== "undefined" &&
+        Boolean(navigator.mediaDevices?.getUserMedia)));
+
+  renderer = createB6HudRenderer(engine.getState(), {
+    showCameraScene: !canTryRealCamera,
+    onPause: handleLivePause,
+    onAction: handleLiveAction,
+    doc,
+  });
+
+  let rootNode = renderer.hud;
+  let skeletonCanvas = null;
+
+  function onVisionFrame(msg) {
+    if (destroyed) {
+      return;
+    }
+    if (skeletonCanvas && settings.skeletonEnabled) {
+      drawPoseSkeleton(skeletonCanvas, msg);
+    }
+    const nextState = engine.onFrame(msg);
+    audio.syncState(nextState);
+    renderer.applyState(nextState, audio.isSpeaking());
+  }
+
+  function triggerBackgroundInterruption() {
+    if (destroyed || engine.getState().completed) {
+      return;
+    }
+    activeVisionRef?.stop?.();
+    const nextState = engine.interrupt("Có cuộc gọi đến");
+    audio.syncState(nextState);
+    renderer.applyState(nextState, audio.isSpeaking());
+  }
+
+  const onVisibilityChange = () => {
+    if (doc && doc.visibilityState === "hidden") {
+      triggerBackgroundInterruption();
+    }
+  };
+
+  if (doc && typeof doc.addEventListener === "function") {
+    doc.addEventListener("visibilitychange", onVisibilityChange);
+  }
+
+  // Xin giữ màn hình sáng (Wake Lock) trong suốt phiên tập
+  if (typeof navigator !== "undefined" && navigator.wakeLock?.request) {
+    navigator.wakeLock
+      .request("screen")
+      .then((sentinel) => {
+        if (destroyed) {
+          sentinel.release?.().catch?.(() => {});
+        } else {
+          wakeLockSentinel = sentinel;
+        }
+      })
+      .catch(() => {});
+  }
+
+  if (isFakeMode) {
+    const speedNum = Number(params.speed) > 0 ? Number(params.speed) : 1;
+    const fakeVision = createFakeVision({
+      scenario: fakeMeta.scenario,
+      speed: speedNum,
+      onFrame: onVisionFrame,
+      onInterrupt: (reason) => {
+        const nextState = engine.interrupt(reason);
+        audio.syncState(nextState);
+        renderer.applyState(nextState, audio.isSpeaking());
+      },
+    });
+    activeVisionRef = fakeVision;
+    audio.syncState(engine.getState());
+    fakeVision.start();
+  } else if (canTryRealCamera) {
+    const videoEl =
+      sharedVision?.video ||
+      el(
+        "video",
+        {
+          className: "b6-live-camera__video",
+          autoplay: true,
+          playsinline: true,
+          muted: true,
+        },
+        null,
+        doc
+      );
+
+    skeletonCanvas = settings.skeletonEnabled
+      ? el(
+          "canvas",
+          {
+            className: "b6-live-camera__skeleton",
+            width: "844",
+            height: "390",
+          },
+          null,
+          doc
+        )
+      : null;
+
+    const liveCameraLayer = el(
+      "div",
+      { className: "b6-live-camera", "aria-hidden": "true" },
+      [videoEl, skeletonCanvas, el("div", { className: "session-camera__scrim" }, null, doc)],
+      doc
+    );
+
+    rootNode = el(
+      "div",
+      { className: "b6-screen-host b6-screen-host--live" },
+      [liveCameraLayer, renderer.hud],
+      doc
+    );
+
+    (async () => {
+      try {
+        if (sharedVision) {
+          // Dùng lại đối tượng vision & camera đã mở từ B4/B5, KHÔNG gọi getUserMedia lần hai
+          const visionInstance = sharedVision.vision || sharedVision;
+          activeVisionRef = visionInstance;
+          if (typeof sharedVision.setFrameHandler === "function") {
+            sharedVision.setFrameHandler(onVisionFrame);
+          } else if ("onFrame" in sharedVision) {
+            sharedVision.onFrame = onVisionFrame;
+          } else if ("onFrame" in visionInstance) {
+            visionInstance.onFrame = onVisionFrame;
+          }
+          if (sharedVision.video && typeof videoEl.play === "function") {
+            await videoEl.play().catch(() => {});
+          }
+          audio.syncState(engine.getState());
+        } else {
+          ownsCameraStream = true;
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false,
+          });
+          if (destroyed) {
+            for (const track of mediaStream.getTracks()) {
+              track.stop();
+            }
+            return;
+          }
+          videoEl.srcObject = mediaStream;
+          if (typeof videoEl.play === "function") {
+            await videoEl.play().catch(() => {});
+          }
+          const { createVision } = await import("../../../vision/pose.js");
+          if (destroyed) {
+            return;
+          }
+          const visionInstance = await createVision({ onFrame: onVisionFrame });
+          activeVisionRef = visionInstance;
+          await visionInstance.attach(videoEl);
+          audio.syncState(engine.getState());
+        }
+      } catch {
+        // Nếu không mở được camera hoặc mất mạng chưa cache model, lùi an toàn về nền trung tính
+        if (!destroyed) {
+          const fallbackHud = createB6HudRenderer(engine.getState(), {
+            showCameraScene: true,
+            onPause: handleLivePause,
+            onAction: handleLiveAction,
+            doc,
+          });
+          renderer = fallbackHud;
+          if (rootNode.classList?.contains("b6-screen-host")) {
+            rootNode.classList.remove("b6-screen-host--live");
+            rootNode.replaceChildren(fallbackHud.hud);
+          }
+        }
+      }
+    })();
+  } else {
+    // Không có camera trong môi trường kiểm thử không truyền ?state -> hiển thị trạng thái đầu phiên an toàn
+    audio.syncState(engine.getState());
+  }
+
+  function cleanup() {
+    if (destroyed) {
+      return;
+    }
+    destroyed = true;
+    if (doc && typeof doc.removeEventListener === "function") {
+      doc.removeEventListener("visibilitychange", onVisibilityChange);
+    }
+    if (wakeLockSentinel && typeof wakeLockSentinel.release === "function") {
+      wakeLockSentinel.release().catch(() => {});
+      wakeLockSentinel = null;
+    }
+    if (isFakeMode) {
+      activeVisionRef?.close?.();
+    } else if (ownsCameraStream) {
+      activeVisionRef?.close?.();
+      if (mediaStream) {
+        for (const track of mediaStream.getTracks()) {
+          track.stop();
+        }
+        mediaStream = null;
+      }
+    } else {
+      activeVisionRef?.stop?.();
+    }
+    audio.destroy();
+  }
+
+  rootNode.destroy = cleanup;
+  return rootNode;
+}

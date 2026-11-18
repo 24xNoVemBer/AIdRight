@@ -103,7 +103,17 @@
   "./js/fixtures/goi5.js",
   "./js/gallery.js",
   "./js/pwa.js",
+  "./js/screens/goi4/b6-cam-mau.js",
+  "./js/screens/goi4/b6-cpr.js",
+  "./js/screens/goi4/b6x.js",
+  "./js/screens/goi4/session-view.js",
   "./js/screens/manifest.js",
+  "./js/session/audio.js",
+  "./js/session/engine.js",
+  "./js/session/fake-vision.js",
+  "./js/session/fps-monitor.js",
+  "./js/session/index.js",
+  "./js/session/steps.js",
   "./manifest.webmanifest",
   "./precache.json"
 ]
