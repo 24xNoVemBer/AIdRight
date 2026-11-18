@@ -18,7 +18,7 @@ App huấn luyện sơ cứu (CPR) bằng camera, giao diện tiếng Việt.
 ## Phạm vi
 
 - Chỉ làm các màn nhãn **Đ1**. Bỏ mọi thứ ghi **(Đ2)**.
-- Thứ tự: design tokens + component (trang Design system) → Trang chủ (3 trạng thái) → luồng phiên tập B1→B7.
+- Thứ tự: design tokens + component (trang Design system) → Trang chủ (2 trạng thái Đ1: người mới, đang học; "đến hạn ôn" là Đ2) → luồng phiên tập B1→B7.
 
 ## Quy tắc thiết kế bắt buộc
 
@@ -32,7 +32,7 @@ App huấn luyện sơ cứu (CPR) bằng camera, giao diện tiếng Việt.
   - Nút tròn nổi 64, nền trắng, logo ống nghe đỏ + bóng thoại xám có chữ thập đỏ.
   - Không có chữ trên nút; nhãn cho trình đọc màn hình là "Gọi 115".
   - Cách mép phải 16, cách thanh tab 16.
-  - **Chỉ có ở Trang chủ** (cả 3 trạng thái).
+  - **Chỉ có ở Trang chủ** (mọi trạng thái).
   - Bấm vào mở hộp xác nhận "Gọi 115 ngay bây giờ?". Chỉ nút trong hộp mới gọi `tel:115`.
   - Danh sách ở Trang chủ chừa khoảng 84 ở đáy để nút không che nội dung.
 - **Màn phiên tập** (màn ngang 844×390, nền tối):
