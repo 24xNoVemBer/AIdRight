@@ -34,8 +34,14 @@ const VALID_STATES = ["chua-dat", "dang-khoa", "cam-mau"];
 
 export function render(ctx) {
   const { params = {}, store, go, back } = ctx;
-  const isStatic = isStaticStatePreview(params, VALID_STATES);
-  const isFake = params.fake === "1";
+  const isFake =
+    params.fake !== undefined &&
+    params.fake !== null &&
+    String(params.fake).trim() !== "" &&
+    params.fake !== false &&
+    params.fake !== "0" &&
+    params.fake !== "false";
+  const isStatic = !isFake && isStaticStatePreview(params, VALID_STATES);
   const moduleKey =
     params.state === "cam-mau" || params.module === "cam-mau" ? "cam-mau" : "cpr";
   const propKey =
@@ -260,10 +266,17 @@ export function render(ctx) {
       return;
     }
 
-    // 1. Luồng Cầm máu: tự xác nhận (mở camera nền nếu có, hoặc nền phòng trung tính khi ?fake=1)
+    // 1. Luồng Cầm máu: tự xác nhận (mở camera nền nếu có, hoặc nền phòng trung tính khi fake có giá trị)
     if (moduleKey === "cam-mau") {
       if (isFake) {
-        const fakeHandle = store?.getActiveVision?.() || createFakeVisionSession();
+        const existing = store?.getActiveVision?.();
+        if (existing && (!existing.isFake || existing.video)) {
+          existing.close?.();
+        }
+        const fakeHandle =
+          existing && existing.isFake && !existing.video
+            ? existing
+            : createFakeVisionSession();
         ownedVisionHandle = fakeHandle;
         store?.setActiveVision?.(fakeHandle);
         return;
@@ -340,11 +353,15 @@ export function render(ctx) {
 
     if (isFake) {
       const existing = store?.getActiveVision?.();
+      if (existing && (!existing.isFake || existing.video)) {
+        existing.close?.();
+      }
       const fakeHandle =
-        existing ||
-        createFakeVisionSession({
-          unmetDurationMs: params.fast === "1" ? 30 : 220,
-        });
+        existing && existing.isFake && !existing.video
+          ? existing
+          : createFakeVisionSession({
+              unmetDurationMs: params.fast === "1" ? 30 : 220,
+            });
       ownedVisionHandle = fakeHandle;
       store?.setActiveVision?.(fakeHandle);
 
