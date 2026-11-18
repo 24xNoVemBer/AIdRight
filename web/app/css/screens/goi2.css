@@ -1,1 +1,554 @@
-/* Kiểu riêng cho Gói 2 (Module A1, Kỹ năng A1.1, A1.2, A1.3) — chỉ dùng biến từ tokens.css */
+/* ==========================================================================
+   FIRST AIDE — GÓI 2: MODULE & KỸ NĂNG A1, A1.1, A1.2, A1.3 (goi2.css)
+   100% sử dụng biến từ tokens.css — không mã màu cứng, không cỡ chữ ngoài hệ thống.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Khung cuộn màn dọc 390 × 844 & Thanh quay lại đầu màn
+   -------------------------------------------------------------------------- */
+
+.goi2-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-24) var(--space-20) var(--space-28);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.goi2-body--compact {
+  padding-top: var(--space-20);
+  padding-bottom: var(--space-24);
+  gap: var(--space-10);
+}
+
+.goi2-nav-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: calc(-1 * var(--space-4));
+}
+
+.goi2-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 44px;
+  min-width: 44px;
+  padding: var(--space-8) var(--space-10) var(--space-8) var(--space-4);
+  margin-left: calc(-1 * var(--space-4));
+  border: 0;
+  border-radius: var(--radius-8);
+  background-color: transparent;
+  color: var(--color-brand-cobalt);
+  font-size: var(--font-size-app-label);
+  font-weight: 600;
+  line-height: 1.35;
+  transition: background-color var(--duration-fast) var(--ease-out),
+              color var(--duration-fast) var(--ease-out);
+}
+
+.goi2-back-btn:hover {
+  background-color: var(--color-brand-cobalt-subtle);
+  color: var(--color-brand-cobalt-ink);
+}
+
+.goi2-back-btn__icon {
+  flex-shrink: 0;
+}
+
+.goi2-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.goi2-header--tight {
+  gap: var(--space-4);
+}
+
+.goi2-title {
+  font-size: var(--font-size-app-display);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.goi2-lead {
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.goi2-meta {
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.goi2-note {
+  font-size: var(--font-size-app-caption);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.goi2-source {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  font-size: var(--font-size-app-caption);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.goi2-actions {
+  margin-top: auto;
+  padding-top: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   2. A1 Chi tiết Module: Thanh chọn biến thể & Thẻ thông tin
+   -------------------------------------------------------------------------- */
+
+.goi2-variant-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.goi2-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.goi2-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: var(--space-8) var(--space-14);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-default);
+  background-color: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-app-body);
+  font-weight: 600;
+  line-height: 1.25;
+  transition: background-color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out),
+              color var(--duration-fast) var(--ease-out);
+}
+
+.goi2-pill:hover {
+  background-color: var(--color-bg-subtle);
+  border-color: var(--color-border-strong);
+}
+
+.goi2-pill--active,
+.goi2-pill--active:hover {
+  background-color: var(--color-brand-cobalt);
+  border-color: var(--color-brand-cobalt);
+  color: var(--color-on-brand);
+}
+
+.goi2-variant-summary {
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.goi2-card {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-16);
+  padding: var(--space-12) var(--space-14);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.goi2-card .clinical-panel__heading {
+  margin: 0;
+  font-size: var(--font-size-app-heading);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.goi2-card__body {
+  font-size: var(--font-size-app-body);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+/* Giữ độ tương phản >= 4.5:1 cho bước lộ trình đang khoá khi render bằng <button disabled> */
+.goi2-card--levels .level-step:disabled {
+  opacity: 1;
+}
+
+.goi2-card--levels .level-step:not(:disabled) {
+  border-radius: var(--radius-8);
+  padding: var(--space-4) var(--space-6);
+  margin: 0 calc(-1 * var(--space-6));
+  width: calc(100% + var(--space-12));
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.goi2-card--levels .level-step:not(:disabled):hover {
+  background-color: var(--color-bg-app);
+}
+
+.goi2-cta-wrap {
+  width: 100%;
+}
+
+.goi2-bullet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.goi2-bullet-list__item {
+  position: relative;
+  padding-left: var(--space-14);
+  font-size: var(--font-size-app-body);
+  font-weight: 400;
+  line-height: 1.42;
+  color: var(--color-text-primary);
+}
+
+.goi2-bullet-list__item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--space-8);
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-full);
+  background-color: var(--color-brand-cobalt);
+}
+
+/* --------------------------------------------------------------------------
+   3. A1.1 Danh sách Kỹ năng Cấp 1 (76:314, 76:357)
+   -------------------------------------------------------------------------- */
+
+.goi2-skill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.goi2-skill-list__item {
+  margin: 0;
+  padding: 0;
+}
+
+.goi2-skill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 62px;
+  padding: var(--space-10) var(--space-14);
+  border-radius: var(--radius-16);
+  border: 1px solid var(--color-border-default);
+  background-color: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out);
+}
+
+.goi2-skill-row:hover:not(:disabled) {
+  background-color: var(--color-bg-app);
+  border-color: var(--color-border-strong);
+}
+
+.goi2-skill-row--current {
+  border-color: var(--color-brand-cobalt-border);
+}
+
+.goi2-skill-row:disabled,
+.goi2-skill-row--locked {
+  opacity: 1;
+  background-color: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.goi2-skill-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.goi2-skill-row__title {
+  font-size: var(--font-size-app-body);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+}
+
+.goi2-skill-row--locked .goi2-skill-row__title {
+  color: var(--color-text-secondary);
+}
+
+.goi2-skill-row__sub {
+  font-size: var(--font-size-app-caption);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.goi2-skill-row__status {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.goi2-skill-row__status--done {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.goi2-skill-row__status--active {
+  color: var(--color-brand-cobalt-ink);
+  font-weight: 600;
+}
+
+.goi2-skill-row__status--muted {
+  color: var(--color-text-muted);
+}
+
+.goi2-streak-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.goi2-streak-dots__dot {
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-full);
+  display: inline-block;
+}
+
+.goi2-streak-dots__dot--filled {
+  background-color: var(--color-brand-cobalt);
+  border: 1px solid var(--color-brand-cobalt);
+}
+
+.goi2-streak-dots__dot--done {
+  background-color: var(--color-text-secondary);
+  border: 1px solid var(--color-text-secondary);
+}
+
+.goi2-streak-dots__dot--empty {
+  background-color: var(--color-bg-card);
+  border: 1.5px solid var(--color-border-strong);
+}
+
+/* --------------------------------------------------------------------------
+   4. A1.2 Thẻ Kỹ Năng (9 trạng thái Figma)
+   -------------------------------------------------------------------------- */
+
+.goi2-figure-host {
+  width: 100%;
+}
+
+.goi2-figure-box {
+  margin: 0;
+  width: 100%;
+  background-color: var(--color-brand-cobalt-subtle);
+  border: 1px solid var(--color-brand-cobalt-border);
+  border-radius: var(--radius-16);
+  padding: var(--space-10) var(--space-14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  text-align: center;
+}
+
+.goi2-figure-box .illustration-frame {
+  border: 0;
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+
+.goi2-figure-box .illustration-frame img {
+  max-height: 118px;
+}
+
+.goi2-figure-box__svg-wrap {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.goi2-skill-svg {
+  width: 100%;
+  max-width: 310px;
+  height: auto;
+  max-height: 120px;
+  display: block;
+}
+
+.goi2-figure-box__captions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.goi2-figure-box__caption {
+  max-width: 34ch;
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-brand-cobalt-ink);
+}
+
+.goi2-figure-box__caption--sub {
+  font-weight: 600;
+}
+
+.goi2-listen-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+/* --------------------------------------------------------------------------
+   5. A1.3 Cấp 2 (Quy trình có nhắc) & Cấp 3 (Chọn tình huống)
+   -------------------------------------------------------------------------- */
+
+.goi2-step-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.goi2-step-list__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.goi2-step-list__num {
+  flex-shrink: 0;
+  min-width: var(--space-20);
+  font-weight: 600;
+  color: var(--color-brand-cobalt-ink);
+}
+
+.goi2-step-list__text {
+  flex: 1;
+}
+
+.goi2-scenario-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.goi2-scenario-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 68px;
+  padding: var(--space-12) var(--space-14);
+  border-radius: var(--radius-16);
+  border: 1px solid var(--color-border-default);
+  background-color: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out);
+}
+
+.goi2-scenario-row:hover {
+  background-color: var(--color-bg-app);
+  border-color: var(--color-border-strong);
+}
+
+.goi2-scenario-row--selected,
+.goi2-scenario-row--selected:hover {
+  background-color: var(--color-brand-cobalt-subtle);
+  border-color: var(--color-brand-cobalt);
+  box-shadow: none;
+}
+
+.goi2-scenario-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.goi2-scenario-row__title {
+  font-size: var(--font-size-app-label);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+}
+
+.goi2-scenario-row__sub {
+  font-size: var(--font-size-app-caption);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.goi2-scenario-row__badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--font-size-app-caption);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-brand-cobalt-ink);
+}
