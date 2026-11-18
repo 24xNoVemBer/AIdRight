@@ -1,0 +1,41 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 20 620 310" width="620" height="310">
+  
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="80" y1="322" x2="660" y2="322" stroke="#0F1720" stroke-width="3"/>
+    
+    <path d="M 404 214 L 436 294" stroke="#0F1720" stroke-width="46"/>
+    <path d="M 404 214 L 436 294" stroke="#3E4C59" stroke-width="40"/>
+    <g id="than-tren">
+      
+      <path d="M 482 126 L 482 254" stroke="#0F1720" stroke-width="26"/>
+      <path d="M 482 126 L 482 254" stroke="#E7F0FE" stroke-width="20"/>
+      
+      <path d="M 402 206 L 486 122" stroke="#0F1720" stroke-width="58"/>
+      
+      <path d="M 500 108 L 508 94" stroke="#0F1720" stroke-width="20"/>
+      <path d="M 500 108 L 508 94" stroke="#FFFFFF" stroke-width="14"/>
+      <circle cx="518" cy="72" r="23" fill="#FFFFFF" stroke="#0F1720" stroke-width="3"/>
+      <path d="M 495 70 Q 495 47 518 47 Q 541 47 541 66 Q 524 58 504 80 Z" fill="#0F1720" stroke="#0F1720" stroke-width="3"/>
+      
+      <path d="M 492 126 L 492 256" stroke="#0F1720" stroke-width="28"/>
+      <path d="M 492 126 L 492 256" stroke="#FFFFFF" stroke-width="22"/>
+      
+      <path d="M 490 120 L 492 148" stroke="#0F1720" stroke-width="36"/>
+    </g>
+    
+    <g stroke="#0F1720" stroke-width="3" fill="#ECEAE4">
+      <path d="M 122 296 Q 122 286 136 286 L 334 288 L 334 318 L 136 318 Q 122 318 122 306 Z"/>
+      <path d="M 322 278 Q 322 268 336 268 L 552 268 Q 570 268 570 286 L 570 304 Q 570 320 552 320 L 336 320 Q 322 320 322 306 Z"/>
+      <rect x="568" y="282" width="20" height="22" rx="6"/>
+      <circle cx="610" cy="293" r="25"/>
+      <path d="M 352 302 L 520 302" fill="none" stroke-width="2.5"/>
+    </g>
+    
+    <g id="ban-tay" stroke="#0F1720" stroke-width="3">
+      <rect x="468" y="257" width="48" height="13" rx="6.5" fill="#E7F0FE"/>
+      <rect x="472" y="248" width="42" height="12" rx="6" fill="#FFFFFF"/>
+    </g>
+    
+    <path d="M 566 222 L 566 188 M 557 197 L 566 187 L 575 197" stroke="#1751C5" stroke-width="4"/>
+  </g>
+</svg>

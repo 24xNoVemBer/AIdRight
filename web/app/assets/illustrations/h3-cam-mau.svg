@@ -1,0 +1,47 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 310" width="620" height="310">
+  
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <line x1="40" y1="300" x2="600" y2="300" stroke="#0F1720" stroke-width="3"/>
+    
+    <g stroke="#0F1720" stroke-width="3" fill="#ECEAE4">
+      <rect x="84" y="96" width="14" height="204" rx="7"/>
+      <rect x="84" y="204" width="110" height="14" rx="7"/>
+      <rect x="176" y="212" width="12" height="88" rx="6"/>
+    </g>
+    
+    <g stroke="#0F1720" stroke-width="3" fill="#ECEAE4">
+      <rect x="236" y="218" width="12" height="82" rx="6"/>
+      <rect x="560" y="218" width="12" height="82" rx="6"/>
+      <rect x="222" y="206" width="370" height="14" rx="7"/>
+    </g>
+    
+    <path d="M 128 192 L 220 196 L 226 282" stroke="#0F1720" stroke-width="40"/>
+    <path d="M 128 192 L 220 196 L 226 282" stroke="#3E4C59" stroke-width="34"/>
+    <path d="M 222 290 L 252 290" stroke="#0F1720" stroke-width="16"/>
+    
+    <path d="M 150 110 L 250 136 L 352 154" stroke="#0F1720" stroke-width="26"/>
+    <path d="M 150 110 L 250 136 L 352 154" stroke="#E7F0FE" stroke-width="20"/>
+    
+    <path d="M 126 192 L 146 104" stroke="#0F1720" stroke-width="62"/>
+    
+    <path d="M 160 74 L 164 60" stroke="#0F1720" stroke-width="20"/>
+    <path d="M 160 74 L 164 60" stroke="#FFFFFF" stroke-width="14"/>
+    <circle cx="170" cy="40" r="23" fill="#FFFFFF" stroke="#0F1720" stroke-width="3"/>
+    <path d="M 147 38 Q 147 15 170 15 Q 193 15 193 34 Q 176 26 156 48 Z" fill="#0F1720" stroke="#0F1720" stroke-width="3"/>
+    
+    <path d="M 152 108 L 214 192 L 470 193" stroke="#0F1720" stroke-width="28"/>
+    <path d="M 152 108 L 214 192 L 470 193" stroke="#FFFFFF" stroke-width="22"/>
+    
+    <path d="M 470 194 L 512 196" stroke="#0F1720" stroke-width="22"/>
+    <path d="M 470 194 L 512 196" stroke="#FFFFFF" stroke-width="16"/>
+    
+    <path d="M 148 106 L 166 132" stroke="#0F1720" stroke-width="38"/>
+    
+    <rect x="318" y="164" width="88" height="20" rx="5" fill="#1751C5" stroke="#0F1720" stroke-width="3"/>
+    <path d="M 328 174 L 396 174" stroke="#ECEAE4" stroke-width="3"/>
+    
+    <rect x="334" y="148" width="62" height="16" rx="8" fill="#E7F0FE" stroke="#0F1720" stroke-width="3"/>
+    
+    <path d="M 350 96 L 350 132 M 341 123 L 350 133 L 359 123 M 380 96 L 380 132 M 371 123 L 380 133 L 389 123" stroke="#1751C5" stroke-width="4"/>
+  </g>
+</svg>
