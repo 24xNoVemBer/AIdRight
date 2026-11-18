@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>First AIde — B6 Phiên tập: Lỗi nguy hiểm</title>
+  <meta name="description" content="Màn phiên tập ép tim CPR Cấp 2 nhìn xa 1–2 m: dừng phiên do lỗi nguy hiểm.">
+  <link rel="stylesheet" href="../assets/tokens.css">
+  <link rel="stylesheet" href="../assets/components.css">
+</head>
+<body class="session-body">
+  <div class="session-frame">
+    <!-- Nền phòng sáng trung tính (không có người thật) + lớp tối bắt buộc 74% -->
+    <div class="session-camera" aria-hidden="true">
+      <img class="session-camera__scene" src="../assets/camera-room-neutral.svg" width="844" height="390" alt="">
+      <div class="session-camera__scrim"></div>
+    </div>
+
+    <header class="session-topbar session-topbar--danger">
+      <h1 class="session-topbar__context">CPR · Cấp 2 · Ép tim</h1>
+      <div class="session-topbar__right">
+        <span class="session-topbar__timer" aria-label="Thời gian đã tập 1 phút 24 giây">Đã tập <span class="tnum">1:24</span></span>
+        <button type="button" class="session-pause-btn" aria-label="Tạm dừng">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M9 6v12"/>
+            <path d="M15 6v12"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- AGENTS.md & Spec: Lỗi nguy hiểm phủ đỏ toàn màn, dừng phiên cho đến khi sửa xong -->
+    <main class="session-danger-overlay" id="main-content" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="session-danger-overlay__badge">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 6 18 18"/>
+          <path d="M18 6 6 18"/>
+        </svg>
+        <span>LỖI NGUY HIỂM</span>
+      </div>
+      <p class="session-danger-overlay__command">Đặt nạn nhân nằm xuống!</p>
+      <p class="session-danger-overlay__reason">Bé cần được ép tim ngay</p>
+      <p class="session-danger-overlay__note">Phiên tạm dừng cho đến khi sửa xong</p>
+    </main>
+
+    <div class="session-progress" role="progressbar" aria-label="Tiến độ phiên tập" aria-valuenow="2" aria-valuemin="1" aria-valuemax="5" aria-valuetext="Chu kỳ 2 trên 5">
+      <div class="session-progress__seg session-progress__seg--done"></div>
+      <div class="session-progress__seg session-progress__seg--active"></div>
+      <div class="session-progress__seg"></div>
+      <div class="session-progress__seg"></div>
+      <div class="session-progress__seg"></div>
+    </div>
+  </div>
+</body>
+</html>

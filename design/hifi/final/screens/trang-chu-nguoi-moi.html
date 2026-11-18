@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>First AIde — Trang chủ (Người mới)</title>
+  <meta name="description" content="Huấn luyện sơ cứu Hồi sinh tim phổi (CPR) và cầm máu bằng camera trực tiếp trên máy.">
+  <link rel="stylesheet" href="../assets/tokens.css">
+  <link rel="stylesheet" href="../assets/components.css">
+</head>
+<body>
+  <div class="app-frame">
+    <main class="app-scroll app-scroll--with-fab" id="main-content">
+      <header class="home-header">
+        <h1 class="home-header__title">Chào bạn</h1>
+        <p class="home-header__subtitle">Bắt đầu bằng 5 phút đầu tiên nhé</p>
+      </header>
+
+      <section class="ready-panel" aria-labelledby="ready-title">
+        <div class="ready-panel__header">
+          <h2 class="ready-panel__title" id="ready-title">CPR · Cấp 1</h2>
+          <p class="ready-panel__meta">Bắt đầu · Tập từng kỹ năng, khoảng 5 phút</p>
+        </div>
+        <button type="button" class="btn btn--inverse">
+          <span>Tập ngay</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/>
+            <path d="m13 6 6 6-6 6"/>
+          </svg>
+        </button>
+      </section>
+
+      <section aria-labelledby="modules-heading">
+        <h2 class="section-heading" id="modules-heading">Module</h2>
+        <div class="module-stack">
+          <a class="module-item" href="#module-cpr">
+            <img class="module-item__pictogram" src="../assets/pictogram-cpr.svg" width="48" height="48" alt="">
+            <div class="module-item__body">
+              <span class="module-item__title">Hồi sinh tim phổi (CPR)</span>
+              <span class="module-item__meta">Chưa bắt đầu</span>
+            </div>
+            <svg class="module-item__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
+          </a>
+
+          <a class="module-item" href="#module-cam-mau">
+            <img class="module-item__pictogram" src="../assets/pictogram-bleed.svg" width="48" height="48" alt="">
+            <div class="module-item__body">
+              <span class="module-item__title">Cầm máu bằng ép trực tiếp</span>
+              <span class="module-item__meta">Chưa bắt đầu</span>
+            </div>
+            <svg class="module-item__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
+          </a>
+
+          <section class="module-upcoming" aria-labelledby="upcoming-heading">
+            <h3 class="module-upcoming__title" id="upcoming-heading">Sắp có</h3>
+            <p class="module-upcoming__list">Tư thế nằm nghiêng an toàn, Hóc dị vật</p>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <button
+      type="button"
+      class="fab-115"
+      aria-label="Gọi 115"
+      aria-haspopup="dialog"
+      aria-controls="dialog-115"
+      onclick="document.getElementById('dialog-115').showModal()"
+    >
+      <img src="../assets/icon-fab-115.svg" width="40" height="40" alt="">
+    </button>
+
+    <dialog
+      class="dialog-115"
+      id="dialog-115"
+      aria-labelledby="dialog-115-title"
+      aria-describedby="dialog-115-desc"
+      onclick="if(event.target===this)this.close()"
+    >
+      <div class="dialog-115__panel">
+        <h2 class="dialog-115__title" id="dialog-115-title">Gọi 115 ngay bây giờ?</h2>
+        <p class="dialog-115__desc" id="dialog-115-desc">Chỉ gọi khi có cấp cứu thật. First AIde là công cụ luyện tập.</p>
+        <div class="dialog-115__actions">
+          <button type="button" class="btn btn--secondary" onclick="document.getElementById('dialog-115').close()">Huỷ</button>
+          <a class="btn btn--danger" href="tel:115">Gọi 115</a>
+        </div>
+      </div>
+    </dialog>
+
+    <nav class="tab-bar" aria-label="Điều hướng chính">
+      <a class="tab-bar__item tab-bar__item--active" href="#tap" aria-current="page">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="7 5 19 12 7 19 7 5"/>
+        </svg>
+        <span>Tập</span>
+      </a>
+      <a class="tab-bar__item" href="#tien-do">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 20v-6"/>
+          <path d="M12 20V5"/>
+          <path d="M18 20v-9"/>
+        </svg>
+        <span>Tiến độ</span>
+      </a>
+      <a class="tab-bar__item" href="#ca-nhan">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M5 20a7 7 0 0 1 14 0"/>
+        </svg>
+        <span>Cá nhân</span>
+      </a>
+    </nav>
+  </div>
+</body>
+</html>
