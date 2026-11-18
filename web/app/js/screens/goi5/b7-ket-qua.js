@@ -1,0 +1,563 @@
+// B7 Kết quả chi tiết dọc (390 × 844+ · Figma 79:143 đạt, 79:199 chưa đạt, 79:274 Cầm máu, 79:311 gián đoạn)
+// Khớp cấu trúc hi-fi chuẩn design/hifi/final/screens/b7-ket-qua-dat.html
+
+import {
+  el,
+  svgEl,
+  tnum,
+  uid,
+  createIcon,
+  createButton,
+  createStatusChip,
+} from "../../components/index.js";
+import {
+  formatMmSs,
+  lowerFirstChar,
+  buildB7MetaLine,
+  resolveSessionResult,
+  resolveComparisonText,
+  resolveUnlockedLevel,
+  buildB7NavigationTargets,
+  renderTextWithScopedTnum,
+} from "./helpers.js";
+
+function createPassHeaderBadge() {
+  return el("div", { className: "result-header__badge", "aria-hidden": "true" }, [
+    svgEl(
+      "svg",
+      {
+        width: "24",
+        height: "24",
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "2.6",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+      },
+      [svgEl("path", { d: "M5 12.5 10 17.5 19 7.5" })]
+    ),
+  ]);
+}
+
+function createFailHeaderBadge() {
+  return el(
+    "div",
+    { className: "result-header__badge result-header__badge--fail", "aria-hidden": "true" },
+    [createIcon("warning", { size: 22 })]
+  );
+}
+
+function createInterruptedHeaderBadge() {
+  return el(
+    "div",
+    {
+      className: "result-header__badge result-header__badge--interrupted",
+      "aria-hidden": "true",
+    },
+    [createIcon("pause", { size: 22 })]
+  );
+}
+
+function mapStepToChipProps(step) {
+  switch (step.status) {
+    case "ok":
+      return { status: "correct", label: step.detail || "Đúng" };
+    case "warn":
+      return { status: "warn", label: step.detail || "Cảnh báo" };
+    case "fail":
+      return { status: "danger", label: step.detail || "Sai" };
+    case "unseen":
+      return { status: "unseen", label: step.detail || "Không thấy" };
+    case "unscored":
+    default:
+      return { status: "unscored", label: step.detail || "Chưa chấm" };
+  }
+}
+
+function buildDangerErrorsCard(dangerErrors) {
+  const rows = dangerErrors.map((d) => {
+    const children = [tnum(formatMmSs(d.atSec)), ` · ${d.label}`];
+    if (d.resolvedAfterSec !== null && d.resolvedAfterSec !== undefined) {
+      children.push(" (đã sửa sau ", tnum(d.resolvedAfterSec), " giây)");
+    } else {
+      children.push(" (chưa sửa)");
+    }
+    return el("li", { className: "goi5-danger-list__item" }, children);
+  });
+
+  return el(
+    "section",
+    {
+      className: "clinical-panel goi5-danger-panel",
+      "aria-label": "Lỗi nguy hiểm",
+      dataset: { section: "danger-errors" },
+    },
+    [
+      createStatusChip({
+        status: "danger",
+        label: `${dangerErrors.length} lỗi nguy hiểm`,
+      }),
+      el("ul", { className: "goi5-danger-list" }, rows),
+      el(
+        "p",
+        { className: "goi5-danger-panel__note" },
+        "Có lỗi nguy hiểm thì chưa đạt, dù đã sửa."
+      ),
+    ]
+  );
+}
+
+function buildStepsCard(steps) {
+  const headingId = uid("steps-heading");
+  const rows = steps.map((st) => {
+    const chipProps = mapStepToChipProps(st);
+    return el("li", { className: "step-list__row" }, [
+      el("span", { className: "step-list__name" }, renderTextWithScopedTnum(st.label)),
+      createStatusChip(chipProps),
+    ]);
+  });
+
+  return el(
+    "section",
+    {
+      className: "clinical-panel",
+      "aria-labelledby": headingId,
+      dataset: { section: "steps" },
+    },
+    [
+      el("h2", { className: "clinical-panel__heading", id: headingId }, "Từng bước"),
+      el("ul", { className: "step-list" }, rows),
+    ]
+  );
+}
+
+function buildMetricsCard(result) {
+  const headingId = uid("metrics-heading");
+  const m = result.metrics || {};
+
+  let rows = [];
+  if (result.module === "cam-mau") {
+    const holdSec =
+      m.holdDurationSec !== undefined && m.holdDurationSec !== null
+        ? m.holdDurationSec
+        : result.durationSec;
+    const lifts = m.liftCount !== undefined && m.liftCount !== null ? m.liftCount : 0;
+    const offSec =
+      m.offTargetSec !== undefined && m.offTargetSec !== null ? m.offTargetSec : 0;
+
+    rows = [
+      el("li", { className: "metric-list__row" }, [
+        el("span", { className: "metric-list__label" }, "Thời gian giữ ép"),
+        el("span", { className: "metric-list__value" }, [tnum(formatMmSs(holdSec))]),
+      ]),
+      el("li", { className: "metric-list__row" }, [
+        el("span", { className: "metric-list__label" }, "Số lần nhấc tay"),
+        el("span", { className: "metric-list__value" }, [tnum(lifts), " lần"]),
+      ]),
+      el("li", { className: "metric-list__row" }, [
+        el("span", { className: "metric-list__label" }, "Ép lệch chỗ"),
+        el("span", { className: "metric-list__value" }, [tnum(offSec), " giây"]),
+      ]),
+    ];
+  } else {
+    rows = [
+      el("li", { className: "metric-list__row" }, [
+        el("span", { className: "metric-list__label" }, "Nhịp trung bình"),
+        m.meanRateBpm !== null && m.meanRateBpm !== undefined
+          ? el("span", { className: "metric-list__value" }, [
+              tnum(m.meanRateBpm),
+              " lần/phút",
+            ])
+          : el(
+              "span",
+              { className: "metric-list__value metric-list__value--muted" },
+              "chưa đo"
+            ),
+      ]),
+      el("li", { className: "metric-list__row" }, [
+        el("span", { className: "metric-list__label" }, "Trong 100–120 lần/phút"),
+        m.inTargetPct !== null && m.inTargetPct !== undefined
+          ? tnum(`${m.inTargetPct}%`, "metric-list__value")
+          : el(
+              "span",
+              { className: "metric-list__value metric-list__value--muted" },
+              "chưa đo"
+            ),
+      ]),
+      el("li", { className: "metric-list__row" }, [
+        el("span", { className: "metric-list__label" }, "Khoảng dừng dài nhất"),
+        m.longestPauseSec !== null && m.longestPauseSec !== undefined
+          ? el("span", { className: "metric-list__value" }, [
+              tnum(m.longestPauseSec),
+              " giây",
+            ])
+          : el(
+              "span",
+              { className: "metric-list__value metric-list__value--muted" },
+              "chưa đo"
+            ),
+      ]),
+      el("li", { className: "metric-list__row" }, [
+        el("span", { className: "metric-list__label" }, "Tay rời ngực"),
+        el("span", { className: "metric-list__value" }, [
+          tnum(m.handsOffCount ?? 0),
+          " lần",
+        ]),
+      ]),
+      el("li", { className: "metric-list__row" }, [
+        el("span", { className: "metric-list__label" }, "Độ sâu ép"),
+        el(
+          "span",
+          { className: "metric-list__value metric-list__value--muted" },
+          "chưa đo"
+        ),
+      ]),
+    ];
+  }
+
+  return el(
+    "section",
+    {
+      className: "clinical-panel",
+      "aria-labelledby": headingId,
+      dataset: { section: "metrics" },
+    },
+    [
+      el("h2", { className: "clinical-panel__heading", id: headingId }, "Chỉ số"),
+      el("ul", { className: "metric-list" }, rows),
+    ]
+  );
+}
+
+function buildTimelineCard(timeline) {
+  const headingId = uid("timeline-heading");
+  const rows = timeline.map((ev) => {
+    const isErr = ev.severity === "danger" || ev.severity === "warn";
+    const chip = isErr
+      ? createStatusChip({
+          status: ev.severity === "danger" ? "danger" : "warn",
+          label:
+            ev.chipLabel || (ev.severity === "danger" ? "Nguy hiểm" : "Cảnh báo"),
+        })
+      : null;
+
+    return el("li", { className: "step-list__row" }, [
+      el("span", { className: "step-list__name" }, [
+        tnum(formatMmSs(ev.atSec), "goi5-timeline__time"),
+        ev.label,
+      ]),
+      chip,
+    ]);
+  });
+
+  return el(
+    "section",
+    {
+      className: "clinical-panel",
+      "aria-labelledby": headingId,
+      dataset: { section: "timeline" },
+    },
+    [
+      el("h2", { className: "clinical-panel__heading", id: headingId }, "Dòng thời gian"),
+      el("ul", { className: "step-list" }, rows),
+    ]
+  );
+}
+
+function buildComparisonCard(comparisonText) {
+  const headingId = uid("compare-heading");
+  return el(
+    "section",
+    {
+      className: "clinical-panel",
+      "aria-labelledby": headingId,
+      dataset: { section: "comparison" },
+    },
+    [
+      el(
+        "h2",
+        { className: "clinical-panel__heading", id: headingId },
+        "So với lần trước"
+      ),
+      el(
+        "p",
+        { className: "clinical-panel__body" },
+        renderTextWithScopedTnum(comparisonText)
+      ),
+    ]
+  );
+}
+
+function buildUnlockCallout(unlockedLevel) {
+  const headingId = uid("unlock-heading");
+  const titleText = unlockedLevel === 3 ? "Đã mở cấp 3" : `Đã mở cấp ${unlockedLevel}`;
+  const descText =
+    unlockedLevel === 3
+      ? "Bạn có thể thử tình huống không có lời nhắc."
+      : "Bạn có thể tập quy trình có nhắc.";
+
+  return el(
+    "section",
+    {
+      className: "unlock-callout",
+      "aria-labelledby": headingId,
+      dataset: { section: "unlock", unlockedLevel: String(unlockedLevel) },
+    },
+    [
+      el("img", {
+        className: "unlock-callout__pictogram",
+        src: "./assets/pictograms/pictogram-unlock-level3.svg",
+        width: "48",
+        height: "48",
+        alt: "",
+      }),
+      el("div", {}, [
+        el("h2", { className: "unlock-callout__title", id: headingId }, titleText),
+        el("p", { className: "unlock-callout__desc" }, descText),
+      ]),
+    ]
+  );
+}
+
+function buildRecommendedSkillCallout(recommendedSkill) {
+  const headingId = uid("recommend-heading");
+  return el(
+    "section",
+    {
+      className: "unlock-callout",
+      "aria-labelledby": headingId,
+      dataset: { section: "recommended" },
+    },
+    [
+      el("div", {}, [
+        el("h2", { className: "unlock-callout__title", id: headingId }, "Nên tập lại"),
+        el("p", { className: "unlock-callout__desc" }, recommendedSkill.label),
+      ]),
+    ]
+  );
+}
+
+export function render(ctx) {
+  const { result, fromStore } = resolveSessionResult(ctx, "dat");
+  const { retryParams, moduleParams } = buildB7NavigationTargets(result);
+
+  // 1. Trạng thái phiên bị gián đoạn (Figma 79:311 — không tính chưa đạt, không trừ tiến độ)
+  if (result.outcome === "interrupted") {
+    const reasonText = lowerFirstChar(result.interruptionReason) || "ứng dụng tạm dừng";
+    const descSentence = `Lần tập này bị ngắt giữa chừng vì ${reasonText}. Nó không tính là chưa đạt và không tính vào tiến độ.`;
+
+    const mainEl = el("main", { className: "result-scroll", id: "main-content" }, [
+      el("header", { className: "result-header" }, [
+        createInterruptedHeaderBadge(),
+        el("div", {}, [
+          el("h1", { className: "result-header__title" }, "Gián đoạn"),
+        ]),
+      ]),
+      el("div", { className: "goi5-interrupted-chip" }, [
+        createStatusChip({ status: "interrupted", label: "Gián đoạn" }),
+      ]),
+      el("p", { className: "goi5-interrupted-desc" }, descSentence),
+      el("div", { className: "result-actions result-actions--pushed" }, [
+        createButton({
+          label: "Tập lại",
+          kind: "primary",
+          onClick: () => ctx.go("b1-dao-cu", retryParams),
+        }),
+        createButton({
+          label: "Về module",
+          kind: "secondary",
+          onClick: () => ctx.go("a1-module", moduleParams),
+        }),
+      ]),
+    ]);
+
+    return el(
+      "div",
+      {
+        className: "app-frame--scroll",
+        dataset: { outcome: "interrupted", resultId: result.id },
+      },
+      [mainEl]
+    );
+  }
+
+  // 2. Phiên hoàn tất: Đạt / Chưa đạt (Figma 79:143, 79:199, 79:274)
+  const isPass = result.outcome === "pass";
+  const hasDangerErrors = Array.isArray(result.dangerErrors) && result.dangerErrors.length > 0;
+  const hasSteps = Array.isArray(result.steps) && result.steps.length > 0;
+  const hasTimelineErrors =
+    Array.isArray(result.timeline) &&
+    result.timeline.some((ev) => ev.severity === "danger" || ev.severity === "warn");
+
+  const comparisonText = resolveComparisonText(ctx.store, result);
+  const unlockedLevel = resolveUnlockedLevel(ctx.store, result, fromStore);
+  const isBleedLevel1Pass =
+    isPass && result.module === "cam-mau" && result.level === 1;
+
+  const titleChildren =
+    result.level === 3 && result.score !== null && result.score !== undefined
+      ? [isPass ? "Đạt · " : "Chưa đạt · ", tnum(`${result.score}/100`)]
+      : isPass
+        ? "Đạt"
+        : "Chưa đạt";
+
+  const sections = [
+    el("header", { className: "result-header" }, [
+      isPass ? createPassHeaderBadge() : createFailHeaderBadge(),
+      el("div", {}, [
+        el("h1", { className: "result-header__title" }, titleChildren),
+        el("p", { className: "result-header__meta" }, buildB7MetaLine(result)),
+      ]),
+    ]),
+  ];
+
+  // Quy tắc bắt buộc: Lỗi nguy hiểm luôn đặt lên đầu tiên ngay dưới header
+  if (hasDangerErrors) {
+    sections.push(buildDangerErrorsCard(result.dangerErrors));
+  }
+
+  if (hasSteps) {
+    sections.push(buildStepsCard(result.steps));
+  }
+
+  sections.push(buildMetricsCard(result));
+
+  if (hasTimelineErrors) {
+    sections.push(buildTimelineCard(result.timeline));
+  }
+
+  if (comparisonText) {
+    sections.push(buildComparisonCard(comparisonText));
+  }
+
+  if (isBleedLevel1Pass) {
+    const lvl1Prog =
+      ctx.store && typeof ctx.store.getProgress === "function"
+        ? ctx.store.getProgress("cam-mau", result.variant || "mac-dinh", 1)
+        : null;
+    const savedStreak = Number(lvl1Prog?.skills?.[result.skillId || ""]?.streak || 0);
+    const streakVal = savedStreak > 0 ? savedStreak : 2;
+    sections.push(
+      el("p", { className: "goi5-practice-note" }, [
+        "Đạt liên tiếp: ",
+        tnum(`${streakVal}/3`),
+        ". Bài tập rút ngắn còn 60 giây; ngoài đời cần ép ít nhất 10 phút.",
+      ])
+    );
+  }
+
+  if (unlockedLevel) {
+    sections.push(buildUnlockCallout(unlockedLevel));
+  }
+
+  if (!isPass && result.recommendedSkill && result.recommendedSkill.label) {
+    sections.push(buildRecommendedSkillCallout(result.recommendedSkill));
+  }
+
+  const actionButtons = [];
+  if (!isPass && result.recommendedSkill && result.recommendedSkill.skillId) {
+    actionButtons.push(
+      createButton({
+        label: "Tập lại kỹ năng này",
+        kind: "primary",
+        onClick: () =>
+          ctx.go("a1-2-the-ky-nang", {
+            state: result.recommendedSkill.skillId,
+            module: result.recommendedSkill.module || result.module,
+            skill: result.recommendedSkill.skillId,
+          }),
+      }),
+      createButton({
+        label: "Tập lại",
+        kind: "secondary",
+        onClick: () => ctx.go("b1-dao-cu", retryParams),
+      }),
+      createButton({
+        label: "Về module",
+        kind: "secondary",
+        onClick: () => ctx.go("a1-module", moduleParams),
+      })
+    );
+  } else if (isBleedLevel1Pass) {
+    actionButtons.push(
+      createButton({
+        label: "Tập lần nữa",
+        kind: "primary",
+        onClick: () => ctx.go("b1-dao-cu", retryParams),
+      }),
+      createButton({
+        label: "Về module",
+        kind: "secondary",
+        onClick: () => ctx.go("a1-module", moduleParams),
+      })
+    );
+  } else if (isPass) {
+    actionButtons.push(
+      createButton({
+        label: "Về module",
+        kind: "primary",
+        icon: "arrow-right",
+        onClick: () => ctx.go("a1-module", moduleParams),
+      }),
+      createButton({
+        label: "Tập lại",
+        kind: "secondary",
+        onClick: () => ctx.go("b1-dao-cu", retryParams),
+      })
+    );
+  } else {
+    actionButtons.push(
+      createButton({
+        label: "Tập lại",
+        kind: "primary",
+        onClick: () => ctx.go("b1-dao-cu", retryParams),
+      }),
+      createButton({
+        label: "Về module",
+        kind: "secondary",
+        onClick: () => ctx.go("a1-module", moduleParams),
+      })
+    );
+  }
+
+  const actionsClass = isBleedLevel1Pass
+    ? "result-actions result-actions--pushed"
+    : "result-actions";
+  sections.push(el("div", { className: actionsClass }, actionButtons));
+
+  const disclaimerClass = isBleedLevel1Pass
+    ? "result-disclaimer result-disclaimer--compact"
+    : "result-disclaimer";
+  sections.push(
+    el(
+      "p",
+      { className: disclaimerClass },
+      "Đây là bản ghi luyện tập, không phải giấy xác nhận trình độ."
+    )
+  );
+
+  const mainEl = el(
+    "main",
+    { className: "result-scroll", id: "main-content" },
+    sections
+  );
+
+  return el(
+    "div",
+    {
+      className: "app-frame--scroll",
+      dataset: {
+        outcome: result.outcome,
+        resultId: result.id,
+      },
+    },
+    [mainEl]
+  );
+}
+
+export default {
+  id: "b7-ket-qua",
+  orientation: "portrait",
+  render,
+};
