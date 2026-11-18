@@ -54,6 +54,7 @@ export function pickSessionFlowParams(params = {}, overrides = {}) {
     "cap",
     "level",
     "skillId",
+    "skill",
     "prop",
     "scenario",
     "fake",

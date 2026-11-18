@@ -207,7 +207,7 @@ test("B7: lỗi nguy hiểm luôn đặt lên đầu, 'So với lần trước' 
   toModuleBtn.click();
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(router.getCurrentHash(), "#/a1-module?state=cpr&module=cpr&variant=duoi-nuoc");
-  assert.equal(root.textContent.includes("Chưa làm: a1-module"), true);
+  assert.equal(root.textContent.includes("Chưa làm: a1-module"), false); // Gói 2 đã dựng A1
 
   // 3. Mở khoá cấp 2 khi hoàn thành đủ kỹ năng cấp 1 (camera đạt 3 lần liên tiếp + tự xác nhận)
   await store.setProgress("cam-mau", "mac-dinh", 1, {
