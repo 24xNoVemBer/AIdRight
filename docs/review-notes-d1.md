@@ -30,3 +30,7 @@
 ## Tích hợp đủ Gói 1–7 (0761f00)
 - Sửa: B6 đọc cap (trước chỉ level → bài cấp 1 chạy thành cấp 2); B1–B5 chuyển tiếp skill; test B7 cũ chờ màn A1 giả.
 - Kiểm: cap=1 nguoi-lon ep-dung-nhip → B6 Cấp 1 → B7, kết quả lưu level 1, skill đúng.
+
+## Hoàn thiện 1a54064 — DUYỆT, đã gộp
+- sw.js?v=<version từ precache.json>; cache theo version, xoá cache cũ, giữ vision; tự tải lại 1 lần, không tải lại ở B4–B6. Kiểm trên trình duyệt: từ bản cũ v1 → bản mới sau 1–2 lần tải lại.
+- B4 ?fake=1 không gọi getUserMedia (có test).
