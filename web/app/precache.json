@@ -103,6 +103,13 @@
   "./js/fixtures/goi5.js",
   "./js/gallery.js",
   "./js/pwa.js",
+  "./js/screens/goi1/a0-an-toan.js",
+  "./js/screens/goi1/a0-chao-1.js",
+  "./js/screens/goi1/a0-chao-2.js",
+  "./js/screens/goi1/a0-chao-3.js",
+  "./js/screens/goi1/a0c-quyen-camera.js",
+  "./js/screens/goi1/home.js",
+  "./js/screens/goi1/onboarding-shared.js",
   "./js/screens/manifest.js",
   "./manifest.webmanifest",
   "./precache.json"
