@@ -34,3 +34,7 @@
 ## Hoàn thiện 1a54064 — DUYỆT, đã gộp
 - sw.js?v=<version từ precache.json>; cache theo version, xoá cache cũ, giữ vision; tự tải lại 1 lần, không tải lại ở B4–B6. Kiểm trên trình duyệt: từ bản cũ v1 → bản mới sau 1–2 lần tải lại.
 - B4 ?fake=1 không gọi getUserMedia (có test).
+
+## Hoàn thiện e2017ae — DUYỆT, đã gộp
+- A0 trang 1 dùng hình đặt máy thật, chữ mô tả vào aria-label. A0 trang 2, 3 và A0c xin quyền chưa có hình (H7, H8, H9) nên giữ pictogram, bỏ chữ mô tả.
+- SessionHud giữ "đã sửa" liên tiếp sau lỗi nguy hiểm; bỏ đoạn mồi trong session-view.
