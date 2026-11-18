@@ -133,28 +133,56 @@ test("Gói 1 · Luồng lần đầu mở app (A0 1/3→2/3→3/3 → An toàn �
     },
   });
 
-  // Lần đầu mở app -> vào A0 Chào 1/3
+  // Lần đầu mở app -> vào A0 Chào 1/3 (dùng Illustration đặt máy CPR h4-dat-may.svg, mô tả trong aria-label, không hiện chữ mô tả)
   const r1 = await router.start();
   assert.equal(r1.id, "a0-chao-1");
   assert.equal(r1.implemented, true);
   assert.equal(root.querySelector("h1").textContent, "Camera xem bạn tập");
-  assert.equal(root.querySelector(".pictogram-box")?.getAttribute("data-kind"), "đặt máy");
+  assert.equal(
+    root.querySelector(".illustration-frame")?.getAttribute("data-type"),
+    "đặt máy CPR"
+  );
+  assert.equal(
+    root.querySelector(".illustration-frame img")?.getAttribute("src"),
+    "./assets/illustrations/h4-dat-may.svg"
+  );
+  assert.equal(
+    root.querySelector(".illustration-frame img")?.getAttribute("aria-label"),
+    "Điện thoại trên chân máy, nhìn người đang tập"
+  );
+  assert.equal(root.querySelector("figcaption"), null);
+  assert.equal(
+    root.textContent.includes("Điện thoại trên chân máy, nhìn người đang tập"),
+    false
+  );
   assert.equal(findButtonByText(root, "Bỏ qua"), null);
   assertUniqueIds(root, "a0-chao-1");
 
-  // Bấm "Tiếp" -> A0 Chào 2/3
+  // Bấm "Tiếp" -> A0 Chào 2/3 (mô tả chuyển vào aria-label, không hiện trên màn)
   findButtonByText(root, "Tiếp").click();
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(router.getCurrentHash(), "#/a0-chao-2");
   assert.equal(root.querySelector("h1").textContent, "Sửa ngay bằng giọng nói");
   assert.equal(root.querySelector(".pictogram-box")?.getAttribute("data-kind"), "giọng nói");
+  assert.equal(
+    root.querySelector(".pictogram-box")?.getAttribute("aria-label"),
+    "Loa điện thoại đọc lời nhắc"
+  );
+  assert.equal(root.querySelector("figcaption"), null);
+  assert.equal(root.textContent.includes("Loa điện thoại đọc lời nhắc"), false);
 
-  // Bấm "Tiếp" -> A0 Chào 3/3
+  // Bấm "Tiếp" -> A0 Chào 3/3 (mô tả chuyển vào aria-label, không hiện trên màn)
   findButtonByText(root, "Tiếp").click();
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(router.getCurrentHash(), "#/a0-chao-3");
   assert.equal(root.querySelector("h1").textContent, "Video không rời máy");
   assert.equal(root.querySelector(".pictogram-box")?.getAttribute("data-kind"), "riêng tư");
+  assert.equal(
+    root.querySelector(".pictogram-box")?.getAttribute("aria-label"),
+    "Video ở lại trong điện thoại"
+  );
+  assert.equal(root.querySelector("figcaption"), null);
+  assert.equal(root.textContent.includes("Video ở lại trong điện thoại"), false);
 
   // Bấm "Bắt đầu" -> A0 An toàn
   findButtonByText(root, "Bắt đầu").click();
@@ -166,7 +194,7 @@ test("Gói 1 · Luồng lần đầu mở app (A0 1/3→2/3→3/3 → An toàn �
   assert.equal(root.querySelector("h1").textContent, "Trước khi bắt đầu");
   assert.equal(root.querySelectorAll(".onboard-list li").length, 4);
 
-  // Phải bấm "Tôi hiểu" mới đi tiếp sang A0c Quyền camera
+  // Phải bấm "Tôi hiểu" mới đi tiếp sang A0c Quyền camera (mô tả chuyển vào aria-label, không hiện trên màn)
   findButtonByText(root, "Tôi hiểu").click();
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(router.getCurrentHash(), "#/a0c-quyen-camera");
@@ -174,6 +202,12 @@ test("Gói 1 · Luồng lần đầu mở app (A0 1/3→2/3→3/3 → An toàn �
   assert.equal(store.isOnboarded(), false);
   assert.equal(root.querySelector("h1").textContent, "Cho phép dùng camera");
   assert.equal(root.querySelector(".pictogram-box")?.getAttribute("data-kind"), "camera");
+  assert.equal(
+    root.querySelector(".pictogram-box")?.getAttribute("aria-label"),
+    "Camera nhìn tư thế, không quay phim"
+  );
+  assert.equal(root.querySelector("figcaption"), null);
+  assert.equal(root.textContent.includes("Camera nhìn tư thế, không quay phim"), false);
 
   // Giải thích trước: chưa bấm nút thì tuyệt đối chưa gọi getUserMedia
   assert.equal(getUserMediaCalls, 0);

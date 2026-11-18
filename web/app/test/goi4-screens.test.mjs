@@ -7,6 +7,8 @@ import { expandManifestStates } from "../js/screens/manifest.js";
 import b6CprScreen from "../js/screens/goi4/b6-cpr.js";
 import b6CamMauScreen from "../js/screens/goi4/b6-cam-mau.js";
 import b6xScreen from "../js/screens/goi4/b6x.js";
+import { createB6HudRenderer } from "../js/screens/goi4/session-view.js";
+import { getGoi4Fixture } from "../js/fixtures/goi4.js";
 
 const GOI4_MODULES = {
   "./js/screens/goi4/b6-cpr.js": b6CprScreen,
@@ -296,4 +298,43 @@ test("Màn B6 nhận đối tượng vision từ B5 qua store.getActiveVision(),
   assert.ok(stopCalled >= 1, "Rời màn B6 phải gọi stop() để dọn dẹp vision");
 
   router.stop();
+});
+
+test("createB6HudRenderer giữ 'đã sửa' liên tiếp sau lỗi nguy hiểm mà không mồi danger, và không cho 'đã sửa' sau cảnh báo", () => {
+  const doc = installDomShim();
+
+  const warnFixture = getGoi4Fixture("b6-cpr", "tay-roi-nguc");
+  const dangerFixture = getGoi4Fixture("b6-cpr", "loi-nguy-hiem");
+  const resolvedFixture = getGoi4Fixture("b6-cpr", "da-sua");
+  const okFixture = getGoi4Fixture("b6-cpr", "dung-nhip");
+
+  const renderer = createB6HudRenderer(warnFixture, { doc });
+  assert.equal(renderer.hud.getAttribute("data-status"), "warn");
+
+  // Sau cảnh báo chuyển sang resolved -> không mồi danger nên SessionHud chuẩn hoá về "ok"
+  renderer.applyState(resolvedFixture, false);
+  assert.equal(renderer.hud.getAttribute("data-status"), "ok");
+
+  // Sau lỗi nguy hiểm chuyển sang resolved nhiều nhịp liên tiếp (đổi đồng hồ / audioPlaying) -> giữ nguyên "resolved"
+  renderer.applyState(dangerFixture, true);
+  assert.equal(renderer.hud.getAttribute("data-status"), "danger");
+
+  renderer.applyState({ ...resolvedFixture, timerValue: "1:24" }, true);
+  assert.equal(renderer.hud.getAttribute("data-status"), "resolved");
+
+  renderer.applyState({ ...resolvedFixture, timerValue: "1:25" }, true);
+  assert.equal(renderer.hud.getAttribute("data-status"), "resolved");
+
+  renderer.applyState({ ...resolvedFixture, timerValue: "1:25" }, false);
+  assert.equal(renderer.hud.getAttribute("data-status"), "resolved");
+
+  // Về lại nhịp thường rồi gặp cảnh báo -> không còn nhớ danger cũ
+  renderer.applyState(okFixture, false);
+  assert.equal(renderer.hud.getAttribute("data-status"), "ok");
+
+  renderer.applyState(warnFixture, false);
+  assert.equal(renderer.hud.getAttribute("data-status"), "warn");
+
+  renderer.applyState({ ...resolvedFixture, timerValue: "1:26" }, false);
+  assert.equal(renderer.hud.getAttribute("data-status"), "ok");
 });

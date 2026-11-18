@@ -132,15 +132,64 @@ test("Luật cảnh báo & lỗi nguy hiểm trên B6: cảnh báo ẩn ngay kh�
   // Đang phát file thoại thu sẵn thì aria-live chuyển sang "off" để không đọc đè
   assert.equal(overlay.getAttribute("aria-live"), "off");
 
-  // Sau lỗi nguy hiểm mới được phép vào trạng thái "resolved" ("đã sửa")
+  // Sau lỗi nguy hiểm mới được phép vào trạng thái "resolved" ("đã sửa") và giữ đúng qua nhiều nhịp liên tiếp
   hud.update({
     status: "resolved",
+    timerValue: "1:24",
     bpm: 110,
     rateZone: "ok",
-    promptText: "Đã đặt nạn nhân nằm xuống",
+    promptText: "Tốt. Tiếp tục ép tim",
   });
   assert.equal(hud.getAttribute("data-status"), "resolved");
   assert.equal(hud.querySelector(".session-danger-overlay").hidden, true);
+
+  hud.update({
+    status: "resolved",
+    timerValue: "1:25",
+    audioPlaying: true,
+    bpm: 110,
+    rateZone: "ok",
+    promptText: "Tốt. Tiếp tục ép tim",
+  });
+  assert.equal(hud.getAttribute("data-status"), "resolved");
+
+  hud.update({
+    status: "resolved",
+    timerValue: "1:25",
+    audioPlaying: false,
+    bpm: 110,
+    rateZone: "ok",
+    promptText: "Tốt. Tiếp tục ép tim",
+  });
+  assert.equal(hud.getAttribute("data-status"), "resolved");
+
+  // Khi rời "resolved" sang trạng thái thường hoặc cảnh báo thì xoá quyền "resolved" cho đến khi có lỗi nguy hiểm mới
+  hud.update({
+    status: "ok",
+    bpm: 112,
+    rateZone: "ok",
+    promptText: "Tốt, giữ nhịp",
+  });
+  assert.equal(hud.getAttribute("data-status"), "ok");
+
+  hud.update({
+    status: "resolved",
+    bpm: 112,
+    rateZone: "ok",
+    promptText: "Tốt, giữ nhịp",
+  });
+  assert.equal(hud.getAttribute("data-status"), "ok");
+
+  // Khởi tạo trực tiếp với status="resolved" không qua lỗi nguy hiểm cũng bị chuẩn hoá về "ok"
+  const directResolvedHud = Components.createSessionHud({
+    mode: "step",
+    status: "resolved",
+    contextText: "CPR · Cấp 2 · Ép tim",
+    timerPrefix: "Đã tập",
+    timerValue: "1:24",
+    promptText: "Tốt. Tiếp tục ép tim",
+  });
+  assert.equal(directResolvedHud.getAttribute("data-status"), "ok");
 });
 
 test("Cầm máu nhấc tay (HoldTimer lifted) là LỖI NGUY HIỂM phủ đỏ toàn màn, không bao giờ render dải cảnh báo hổ phách", () => {

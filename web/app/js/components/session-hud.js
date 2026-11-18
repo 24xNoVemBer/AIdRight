@@ -70,7 +70,6 @@ export function createSessionHud(initialProps = {}) {
       if (!hadDangerBeforeResolve) {
         effectiveStatus = "ok";
       }
-      hadDangerBeforeResolve = false;
     } else {
       hadDangerBeforeResolve = false;
     }
