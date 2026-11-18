@@ -5,7 +5,30 @@
    ========================================================================== */
 
 const CACHE_NAME = "first-aide-app-v1";
+const VISION_CACHE_NAME = "first-aide-vision-v1";
 const PRECACHE_MANIFEST_URL = "./precache.json";
+
+function isVisionRuntimeUrl(url) {
+  if (
+    url.hostname === "cdn.jsdelivr.net" &&
+    url.pathname.includes("/@mediapipe/tasks-vision")
+  ) {
+    return true;
+  }
+  if (
+    url.hostname === "storage.googleapis.com" &&
+    url.pathname.includes("/mediapipe-models/pose_landmarker/")
+  ) {
+    return true;
+  }
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.endsWith(".task") || url.pathname.endsWith(".wasm"))
+  ) {
+    return true;
+  }
+  return false;
+}
 
 async function loadPrecacheAssets() {
   const res = await fetch(PRECACHE_MANIFEST_URL, { cache: "no-store" });
@@ -36,7 +59,7 @@ if (typeof self !== "undefined" && typeof self.addEventListener === "function") 
         .then((keys) =>
           Promise.all(
             keys
-              .filter((key) => key !== CACHE_NAME)
+              .filter((key) => key !== CACHE_NAME && key !== VISION_CACHE_NAME)
               .map((key) => caches.delete(key))
           )
         )
@@ -51,14 +74,13 @@ if (typeof self !== "undefined" && typeof self.addEventListener === "function") 
     }
 
     const url = new URL(request.url);
-    if (url.origin !== self.location.origin) {
+    const isVision = isVisionRuntimeUrl(url);
+
+    if (!isVision && url.origin !== self.location.origin) {
       return;
     }
 
-    // Chưa lưu đệm file model nhận diện (.task / .wasm) ở Gói 0 / 0b
-    if (url.pathname.endsWith(".task") || url.pathname.endsWith(".wasm")) {
-      return;
-    }
+    const targetCacheName = isVision ? VISION_CACHE_NAME : CACHE_NAME;
 
     event.respondWith(
       caches.match(request, { ignoreSearch: true }).then((cached) => {
@@ -68,7 +90,7 @@ if (typeof self !== "undefined" && typeof self.addEventListener === "function") 
         return fetch(request).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            caches.open(targetCacheName).then((cache) => cache.put(request, copy));
           }
           return networkResponse;
         });
