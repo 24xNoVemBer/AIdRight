@@ -5,7 +5,6 @@ import {
   el,
   createButton,
   createHistoryRow,
-  createPictogram,
 } from "../../components/index.js";
 import { createA2FixtureResults } from "../../fixtures/goi5.js";
 import {
@@ -42,8 +41,12 @@ function resolveA2Results(ctx) {
 function buildEmptyContent(ctx) {
   return el("div", { className: "goi5-empty-box", dataset: { state: "trong" } }, [
     el("div", { className: "goi5-hero-art" }, [
-      createPictogram({ kind: "trống", size: "lg" }),
-      el("p", { className: "goi5-hero-art__caption" }, "Chưa có gì ở đây"),
+      el("img", {
+        src: "./assets/illustrations/a2-trong.webp",
+        alt: "Chưa có gì ở đây",
+        width: 358,
+        height: 173,
+      }),
     ]),
     el("h2", { className: "goi5-empty-title" }, "Chưa có buổi tập nào"),
     el(

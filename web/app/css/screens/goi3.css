@@ -100,7 +100,7 @@
   gap: var(--space-12);
   width: 100%;
   min-height: 76px;
-  padding: var(--space-12) var(--space-14);
+  padding: var(--space-12);
   border-radius: var(--radius-16);
   border: 1px solid var(--color-border-default);
   background-color: var(--color-bg-card);
@@ -123,19 +123,9 @@
   box-shadow: none;
 }
 
-.goi3-prop-row .illustration-frame--prop {
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-8);
-  background-color: transparent;
-  flex-shrink: 0;
-}
-
-.goi3-prop-row .illustration-frame--prop img {
-  width: 48px;
-  height: 48px;
+.goi3-prop-row__image {
+  flex: none;
+  object-fit: contain;
 }
 
 .goi3-prop-row__text {
@@ -175,67 +165,39 @@
    3. B2 Đặt máy & B3 Xoay ngang / Tải bộ nhận diện / Lỗi mạng
    -------------------------------------------------------------------------- */
 
+.goi3-body:has(.goi3-prop-list, .goi3-figure-box) {
+  padding-inline: var(--space-16);
+}
+
+.goi3-body:has(.goi3-figure-box--hero) {
+  padding-top: calc(var(--space-40) + var(--space-16));
+}
+
 .goi3-figure-box {
-  width: 100%;
-  background-color: var(--color-brand-cobalt-subtle);
-  border: 1px solid var(--color-brand-cobalt-border);
+  flex-shrink: 0;
+  overflow: hidden;
   border-radius: var(--radius-16);
-  padding: var(--space-16);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-10);
-  text-align: center;
+  background-color: var(--color-brand-cobalt-subtle);
+}
+
+.goi3-figure-box--setup {
+  padding-bottom: 46px;
 }
 
 .goi3-figure-box--hero {
-  min-height: 268px;
+  padding-bottom: 27px;
   margin-bottom: var(--space-24);
 }
 
-.goi3-figure-box .illustration-frame {
-  border: 0;
-  background-color: transparent;
-  padding: 0;
-  border-radius: 0;
+.goi3-figure-box img {
+  display: block;
+  max-width: 100%;
+  margin-inline: auto;
+  object-fit: contain;
 }
 
-.goi3-figure-box .illustration-frame img {
-  max-height: 172px;
-}
-
-.goi3-figure-box__mirror img {
+.goi3-figure-box__mirror {
   transform: scaleX(-1);
-}
-
-.goi3-figure-box__picto-stage {
-  min-height: 136px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.goi3-figure-box__picto-stage--lg {
-  min-height: 184px;
-}
-
-.goi3-figure-box__picto-stage .pictogram-box {
-  width: 88px;
-  height: 88px;
-}
-
-.goi3-figure-box__picto-stage--lg .pictogram-box {
-  width: 104px;
-  height: 104px;
-}
-
-.goi3-figure-box__caption {
-  max-width: 34ch;
-  font-size: var(--font-size-app-caption);
-  font-weight: 500;
-  line-height: 1.45;
-  color: var(--color-brand-cobalt-ink);
 }
 
 .goi3-bullet-list {

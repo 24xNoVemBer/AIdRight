@@ -179,8 +179,6 @@ test("Gói 2 · Toàn bộ 15 trạng thái (id × state) của A1, A1.1, A1.2, 
     ],
     "a1-2-the-ky-nang:ep-dung-nhip": [
       "Ép đúng nhịp",
-      "Hai tay chồng lên nhau ở giữa ngực, tay thẳng",
-      "Nhịp mẫu: 110 lần/phút",
       "Nghe lời hướng dẫn",
       "3 điểm chính",
       "Lỗi hay gặp",
@@ -189,52 +187,44 @@ test("Gói 2 · Toàn bộ 15 trạng thái (id × state) của A1, A1.1, A1.2, 
     ],
     "a1-2-the-ky-nang:ngua-dau-nang-cam": [
       "Ngửa đầu nâng cằm",
-      "Một tay đặt lên trán, hai ngón tay nâng cằm",
       "Camera chưa chấm được kỹ năng này. Hãy xem mẫu, tự làm thử, rồi xác nhận.",
       "Tôi đã làm được",
       "Xem lại mẫu",
     ],
     "a1-2-the-ky-nang:dat-tay": [
       "Đặt tay đúng chỗ",
-      "Gót bàn tay đặt giữa ngực, tay kia chồng lên",
       "Giữa ngực, trên nửa dưới xương ức",
       "Một lần đạt: giữ đúng vị trí 10 giây. Cần 3 lần đạt liên tiếp.",
       "Tập kỹ năng này",
     ],
     "a1-2-the-ky-nang:dat-khan": [
       "Đặt khăn đúng lên vết thương",
-      "Khăn che kín dấu vết thương, lòng bàn tay ép thẳng xuống",
       "Một lần đạt: khăn che dấu vết thương, giữ 5 giây. Cần 3 lần đạt liên tiếp.",
       "Tập kỹ năng này",
     ],
     "a1-2-the-ky-nang:kiem-tra-phan-ung": [
       "Kiểm tra phản ứng và nhịp thở",
-      "Vỗ hai vai, nhìn ngực xem có thở không",
       "Không đáp, không thở bình thường: gọi 115",
       "Tôi đã làm được",
     ],
     "a1-2-the-ky-nang:goi-115": [
       "Gọi 115",
-      "Bật loa ngoài, đặt máy cạnh đầu nạn nhân",
       "Đặt máy cạnh đầu, bắt đầu ép tim ngay",
       "Tôi đã làm được",
     ],
     "a1-2-the-ky-nang:thoi-2-hoi": [
       "Thổi 2 hơi",
-      "Bịt mũi, ngậm kín miệng, thổi tới khi ngực phồng",
       "Thấy ngực phồng lên là đủ một hơi",
       "Tôi đã làm được",
     ],
     "a1-2-the-ky-nang:dat-them-khan": [
       "Cầm máu",
       "Khăn thấm thì đặt thêm khăn",
-      "Đặt khăn mới chồng lên khăn cũ rồi ép tiếp",
       "Không bỏ khăn cũ ra",
       "Tôi đã làm được",
     ],
     "a1-2-the-ky-nang:5-hoi-thoi-dau": [
       "5 hơi thổi đầu",
-      "Đuối nước: thổi 5 hơi trước rồi mới ép tim",
       "Thổi 5 hơi, mỗi hơi khoảng 1 giây",
       "Tôi đã làm được",
     ],
@@ -258,6 +248,18 @@ test("Gói 2 · Toàn bộ 15 trạng thái (id × state) của A1, A1.1, A1.2, 
     ],
   };
 
+  const expectedAlts = {
+    "ep-dung-nhip": "Hai tay chồng lên nhau ở giữa ngực, tay thẳng. Nhịp mẫu: 110 lần/phút",
+    "ngua-dau-nang-cam": "Một tay đặt lên trán, hai ngón tay nâng cằm",
+    "dat-tay": "Gót bàn tay đặt giữa ngực, tay kia chồng lên",
+    "dat-khan": "Khăn che kín dấu vết thương, lòng bàn tay ép thẳng xuống",
+    "kiem-tra-phan-ung": "Vỗ hai vai, nhìn ngực xem có thở không",
+    "goi-115": "Bật loa ngoài, đặt máy cạnh đầu nạn nhân",
+    "thoi-2-hoi": "Bịt mũi, ngậm kín miệng, thổi tới khi ngực phồng",
+    "dat-them-khan": "Đặt khăn mới chồng lên khăn cũ rồi ép tiếp",
+    "5-hoi-thoi-dau": "Đuối nước: thổi 5 hơi trước rồi mới ép tim",
+  };
+
   for (const row of goi2States) {
     const info = await router.go(row.id, { state: row.state });
     assert.equal(info.implemented, true, `Màn ${row.id}?state=${row.state} chưa được dựng`);
@@ -266,6 +268,14 @@ test("Gói 2 · Toàn bộ 15 trạng thái (id × state) của A1, A1.1, A1.2, 
     const text = root.textContent;
     const key = `${row.id}:${row.state}`;
     assertUniqueIds(root, key);
+
+    if (row.id === "a1-2-the-ky-nang") {
+      const image = root.querySelector(".goi2-figure-box img");
+      const file = ["thoi-2-hoi", "5-hoi-thoi-dau"].includes(row.state) ? "thoi-hoi" : row.state;
+      assert.equal(image?.getAttribute("src"), `./assets/illustrations/a1-2-${file}.webp`);
+      assert.equal(image?.getAttribute("alt"), expectedAlts[row.state]);
+      assert.equal(root.querySelector(".goi2-figure-box figcaption"), null);
+    }
 
     for (const snippet of expectedTexts[key] || []) {
       assert.equal(

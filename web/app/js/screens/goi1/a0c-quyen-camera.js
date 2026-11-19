@@ -163,12 +163,8 @@ export const a0cQuyenCameraScreen = {
       },
       [
         el("main", { className: "onboard-screen", id: "main-content" }, [
-          el("div", { className: "onboard-stage onboard-stage--compact" }, [
-            renderOnboardStageGraphic({
-              illustrationType: promptCopy.illustrationType,
-              pictogramKind: promptCopy.pictogramKind,
-              caption: promptCopy.caption,
-            }),
+          el("div", { className: "onboard-stage" }, [
+            renderOnboardStageGraphic("a0c-quyen-camera", promptCopy.caption, 193),
           ]),
           el("div", { className: "onboard-copy" }, [
             el("h1", { className: "onboard-title" }, promptCopy.title),

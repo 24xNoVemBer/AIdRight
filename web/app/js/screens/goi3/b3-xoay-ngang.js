@@ -5,7 +5,6 @@
 
 import { el, tnum } from "../../components/dom.js";
 import { createButton } from "../../components/button.js";
-import { createPictogram } from "../../components/pictogram.js";
 import { createProgressBar } from "../../components/progress-bar.js";
 import { createStatusChip } from "../../components/status-chip.js";
 import { B3_XOAY_NGANG_FIXTURES } from "../../fixtures/goi3.js";
@@ -213,10 +212,12 @@ export function render(ctx) {
     if (activeState === "xoay-ngang") {
       const spec = B3_XOAY_NGANG_FIXTURES["xoay-ngang"];
       const figureBox = el("div", { className: "goi3-figure-box goi3-figure-box--hero" }, [
-        el("div", { className: "goi3-figure-box__picto-stage goi3-figure-box__picto-stage--lg", "aria-hidden": "true" }, [
-          createPictogram({ kind: spec.pictogramKind, size: "lg" }),
-        ]),
-        el("p", { className: "goi3-figure-box__caption" }, spec.figureCaption),
+        el("img", {
+          src: "./assets/illustrations/b3-xoay-ngang.webp",
+          alt: spec.figureCaption,
+          width: 358,
+          height: 273,
+        }),
       ]);
 
       frame.replaceChildren(

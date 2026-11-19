@@ -1,15 +1,16 @@
 // A3.4 Mở chế độ trạm (390 × 844 · Figma 77:471)
 
-import { el, createButton, createQR } from "../../components/index.js";
+import { el, createButton } from "../../components/index.js";
 import { createBackNav } from "./helpers.js";
 
 export function render(ctx) {
   const heroArt = el("div", { className: "goi5-hero-art" }, [
-    createQR({
-      code: "FIRST-AIDE-TRAM",
-      label: "Mã QR mẫu trên web giảng viên",
+    el("img", {
+      src: "./assets/illustrations/a3-4-mo-tram.webp",
+      alt: "Quét mã QR trên web giảng viên",
+      width: 358,
+      height: 193,
     }),
-    el("p", { className: "goi5-hero-art__caption" }, "Quét mã QR trên web giảng viên"),
   ]);
 
   const scanBtn = createButton({

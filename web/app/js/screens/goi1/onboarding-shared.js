@@ -1,8 +1,6 @@
 import {
   el,
   createButton,
-  createPictogram,
-  createIllustration,
 } from "../../components/index.js";
 import { A0_WELCOME_SLIDES } from "../../fixtures/goi1.js";
 
@@ -72,35 +70,12 @@ function renderStepDots(activeStep, totalSteps) {
   return el("div", { className: "onboard-dots", "aria-hidden": "true" }, dots);
 }
 
-/**
- * Dựng hình minh hoạ cho khung mở đầu A0 / A0c:
- * - Nếu đã có hình tương ứng trong component Illustration (js/components/illustration.js) thì dùng Illustration.
- * - Nếu chưa có hình Illustration tương ứng thì giữ Pictogram của Gói 0 (không tự vẽ hình mới có người thật).
- * - Chữ mô tả chỗ đặt hình của bản low-fi luôn đưa vào aria-label, không hiện trên màn.
- */
-export function renderOnboardStageGraphic({
-  illustrationType = null,
-  pictogramKind = "đặt máy",
-  caption = "",
-} = {}) {
-  if (illustrationType) {
-    const illu = createIllustration({
-      type: illustrationType,
-      label: caption,
-    });
-    illu.classList.add("onboard-stage__illustration");
-    const img = illu.querySelector("img");
-    if (img && caption) {
-      img.setAttribute("aria-label", caption);
-    }
-    return illu;
-  }
-
-  return createPictogram({
-    kind: pictogramKind,
-    size: "lg",
-    label: caption,
-    className: "onboard-stage__pictogram",
+export function renderOnboardStageGraphic(name, alt, height) {
+  return el("img", {
+    src: `./assets/illustrations/${name}.webp`,
+    alt,
+    width: 358,
+    height,
   });
 }
 
@@ -133,11 +108,7 @@ export function renderWelcomeSlide(step, ctx = {}) {
     [
       el("main", { className: "onboard-screen", id: "main-content" }, [
         el("div", { className: "onboard-stage" }, [
-          renderOnboardStageGraphic({
-            illustrationType: slide.illustrationType,
-            pictogramKind: slide.pictogramKind,
-            caption: slide.caption,
-          }),
+          renderOnboardStageGraphic(slide.id, slide.caption, 233),
         ]),
         el("div", { className: "onboard-copy" }, [
           el("h1", { className: "onboard-title" }, slide.title),
