@@ -284,6 +284,9 @@ test("A2 Tiến độ: trống hiện A2 trống; có kết quả thì nhóm the
   await router.go("a2-tien-do");
   assert.equal(root.textContent.includes("Chưa có buổi tập nào"), true);
   assert.equal(root.textContent.includes("Bắt đầu với CPR cấp 1"), true);
+  assert.equal(root.querySelector(".goi5-hero-art img")?.getAttribute("src"), "./assets/illustrations/a2-trong.webp");
+  assert.equal(root.querySelector(".goi5-hero-art img")?.getAttribute("alt"), "Chưa có gì ở đây");
+  assert.equal(root.textContent.includes("Chưa có gì ở đây"), false);
 
   // 2. Thêm 2 buổi vào 2 ngày khác nhau và 2 module khác nhau
   const now = new Date();

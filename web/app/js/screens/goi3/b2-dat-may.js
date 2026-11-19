@@ -5,8 +5,6 @@
 
 import { el } from "../../components/dom.js";
 import { createButton } from "../../components/button.js";
-import { createIllustration } from "../../components/illustration.js";
-import { createPictogram } from "../../components/pictogram.js";
 import { createStatusChip } from "../../components/status-chip.js";
 import { B2_DAT_MAY_FIXTURES } from "../../fixtures/goi3.js";
 import {
@@ -166,28 +164,19 @@ export function render(ctx) {
     }
 
     // Chế độ hướng dẫn đặt máy (CPR 79:50 hoặc Cầm máu 79:67)
-    const isLeftHand = spec.module === "cpr" && dominantHand === "left";
-    const captionText =
+    const isCpr = spec.module === "cpr";
+    const isLeftHand = isCpr && dominantHand === "left";
+    const alt =
       isLeftHand && spec.figureCaptionLeft ? spec.figureCaptionLeft : spec.figureCaption;
 
-    let graphicNode;
-    if (spec.illustrationType) {
-      graphicNode = createIllustration({
-        type: spec.illustrationType,
-        label: "",
-      });
-      if (isLeftHand) {
-        graphicNode.classList.add("goi3-figure-box__mirror");
-      }
-    } else {
-      graphicNode = el("div", { className: "goi3-figure-box__picto-stage", "aria-hidden": "true" }, [
-        createPictogram({ kind: spec.pictogramKind || "đặt máy", size: "lg" }),
-      ]);
-    }
-
-    const figureBox = el("div", { className: "goi3-figure-box" }, [
-      graphicNode,
-      el("p", { className: "goi3-figure-box__caption" }, captionText),
+    const figureBox = el("div", { className: "goi3-figure-box goi3-figure-box--setup" }, [
+      el("img", {
+        className: isLeftHand ? "goi3-figure-box__mirror" : null,
+        src: `./assets/illustrations/b2-dat-may-${spec.module}.webp`,
+        width: isCpr ? 326 : 358,
+        height: isCpr ? 200 : 174,
+        alt,
+      }),
     ]);
 
     const bulletList = el(

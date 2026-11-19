@@ -385,6 +385,10 @@
   width: 100%;
 }
 
+.goi2-body:has(.goi2-figure-box--figma) {
+  padding-inline: var(--space-16);
+}
+
 .goi2-figure-box {
   margin: 0;
   width: 100%;
@@ -411,19 +415,17 @@
   max-height: 118px;
 }
 
-.goi2-figure-box__svg-wrap {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.goi2-figure-box.goi2-figure-box--figma {
+  justify-content: flex-start;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
 }
 
-.goi2-skill-svg {
-  width: 100%;
-  max-width: 310px;
-  height: auto;
-  max-height: 120px;
+.goi2-figure-box--figma img {
   display: block;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .goi2-figure-box__captions {

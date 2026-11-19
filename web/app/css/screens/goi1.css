@@ -14,39 +14,25 @@
   scrollbar-color: var(--color-border-strong) transparent;
 }
 
+.onboard-screen:has(.onboard-stage) {
+  padding-top: calc(var(--space-40) + var(--space-16));
+  padding-inline: var(--space-16);
+}
+
 .onboard-stage {
   margin: 0;
   width: 100%;
-  min-height: 248px;
-  padding: var(--space-20);
+  flex-shrink: 0;
+  padding-block-end: 27px;
   border-radius: var(--radius-16);
   background-color: var(--color-brand-cobalt-subtle);
-  border: 1px solid var(--color-brand-cobalt-border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+  overflow: hidden;
 }
 
-.onboard-stage--compact {
-  min-height: 212px;
-}
-
-.onboard-stage .illustration-frame {
-  border: 0;
-  background-color: transparent;
-  padding: 0;
-  border-radius: 0;
-}
-
-.onboard-stage .illustration-frame img {
-  max-height: 204px;
-}
-
-.onboard-stage__pictogram {
-  width: 96px;
-  height: 96px;
+.onboard-stage img {
+  display: block;
+  width: 100%;
+  object-fit: contain;
 }
 
 .onboard-copy {

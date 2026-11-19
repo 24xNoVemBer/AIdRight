@@ -160,7 +160,7 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
     "b2-dat-may:cam-mau": ["Đặt điện thoại", "Ngồi cạnh bàn, đặt cẳng tay lên bàn", "Đã đặt xong · thử loa"],
     "b2-dat-may:loa-dang-tat": ["Không nghe thấy tiếng bíp?", "Thử loa lại", "Tôi nghe rõ rồi"],
     "b2-dat-may:pin-yeu": ["Pin còn 24%", "Đã cắm sạc", "Vẫn tiếp tục"],
-    "b3-xoay-ngang:xoay-ngang": ["Xoay ngang điện thoại", "Xoay ngang điện thoại trên chân máy"],
+    "b3-xoay-ngang:xoay-ngang": ["Xoay ngang điện thoại"],
     "b3-xoay-ngang:tai-bo-nhan-dien": ["Đang chuẩn bị", "Đã tải", "4,5", "9", "MB"],
     "b3-xoay-ngang:loi-mang": ["Không tải được", "Mất kết nối mạng", "Thử lại"],
     "b4-can-chinh:chua-dat": ["CPR · Chuẩn bị", "Chưa thấy hai vai", "Gối nằm trong khung", "Đủ sáng", "Lùi máy ra một chút, tôi chưa thấy vai bạn"],
@@ -178,6 +178,25 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
 
     const text = root.textContent;
     const key = `${row.id}:${row.state}`;
+    if (row.id === "b1-dao-cu") {
+      const files = row.state === "cpr" ? ["bup-be", "goi", "thu-bong"] : ["khan", "ao"];
+      const images = root.querySelectorAll(".goi3-prop-row img");
+      assert.deepEqual(Array.from(images, (img) => img.getAttribute("src")),
+        files.map((file) => `./assets/illustrations/b1-${file}.webp`));
+      for (const img of images) assert.equal(img.getAttribute("alt"), "");
+    }
+    const figure = root.querySelector(".goi3-figure-box img");
+    const figureAlts = {
+      "b2-dat-may:cpr": "Máy đặt chéo 45° so với gối, bên phải bạn, cách khoảng 2 m",
+      "b2-dat-may:cam-mau": "Máy dựng trên bàn, cách khoảng 1 m, nhìn thấy hai tay",
+      "b3-xoay-ngang:xoay-ngang": "Xoay ngang điện thoại trên chân máy",
+    };
+    if (figureAlts[key]) {
+      const file = row.id === "b2-dat-may" ? `b2-dat-may-${row.state}` : row.id;
+      assert.equal(figure?.getAttribute("src"), `./assets/illustrations/${file}.webp`);
+      assert.equal(figure?.getAttribute("alt"), figureAlts[key]);
+      assert.equal(text.includes(figureAlts[key]), false);
+    }
     for (const snippet of expectedTexts[key] || []) {
       assert.equal(
         text.includes(snippet),

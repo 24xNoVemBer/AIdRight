@@ -5,7 +5,6 @@
 import { el } from "../../components/dom.js";
 import { createButton } from "../../components/button.js";
 import { createIcon } from "../../components/icons.js";
-import { createIllustration } from "../../components/illustration.js";
 import { B1_DAO_CU_FIXTURES } from "../../fixtures/goi3.js";
 import {
   createBackNavButton,
@@ -41,10 +40,12 @@ export function render(ctx) {
   });
 
   const rowRefs = spec.options.map((opt, idx) => {
-    const illu = createIllustration({
-      type: "đạo cụ",
-      propKind: opt.propKind,
-      label: "",
+    const illu = el("img", {
+      className: "goi3-prop-row__image",
+      src: `./assets/illustrations/b1-${opt.id}.webp`,
+      alt: "",
+      width: 48,
+      height: 48,
     });
     const badgeTextEl = el("span", {}, "");
     const badgeEl = el("span", { className: "goi3-prop-row__badge" }, [

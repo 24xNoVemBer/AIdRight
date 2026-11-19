@@ -43,27 +43,13 @@ export function render(ctx = {}) {
   );
 
   const settings = store?.getSettings?.() || { voiceVolume: 80 };
-  let destroyed = false;
-  let demoTimer = null;
-  let currentPhase = "lên";
-
-  const figureHost = el("div", { className: "goi2-figure-host" });
-
-  function renderFigureStage() {
-    const stageNode = createSkillIllustrationStage({
+  const figureHost = el("div", { className: "goi2-figure-host" }, [
+    createSkillIllustrationStage({
+      key: spec.key,
       illustrationKind: spec.illustrationKind,
-      phase: currentPhase,
       captions: spec.captions,
-    });
-    figureHost.replaceChildren(stageNode);
-  }
-
-  function stopDemoAnimation() {
-    if (demoTimer !== null) {
-      clearInterval(demoTimer);
-      demoTimer = null;
-    }
-  }
+    }),
+  ]);
 
   function playSampleDemo() {
     const spokenLines = [
@@ -72,29 +58,7 @@ export function render(ctx = {}) {
       spec.footerNote,
     ].join(". ");
     speakGuidanceText(spokenLines, { volumePct: settings.voiceVolume });
-
-    // Nếu là thẻ Ép đúng nhịp (H1 có 2 pha lên/xuống nhịp 110 lần/phút ~ 275ms mỗi nửa chu kỳ)
-    if (spec.illustrationKind === "ép tim") {
-      stopDemoAnimation();
-      let ticks = 0;
-      demoTimer = setInterval(() => {
-        if (destroyed) {
-          stopDemoAnimation();
-          return;
-        }
-        ticks += 1;
-        currentPhase = currentPhase === "lên" ? "xuống" : "lên";
-        renderFigureStage();
-        if (ticks >= 8) {
-          currentPhase = "lên";
-          renderFigureStage();
-          stopDemoAnimation();
-        }
-      }, 275);
-    }
   }
-
-  renderFigureStage();
 
   const backLabel = params.backLabel || spec.backLabel;
   const navRow = el("div", { className: "goi2-nav-row" }, [
@@ -243,11 +207,7 @@ export function render(ctx = {}) {
     ]
   );
 
-  frame.destroy = () => {
-    destroyed = true;
-    stopDemoAnimation();
-    stopGuidanceSpeech();
-  };
+  frame.destroy = stopGuidanceSpeech;
 
   return frame;
 }
