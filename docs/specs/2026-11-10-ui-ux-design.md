@@ -1,4 +1,4 @@
-# First AIde – Thiết kế UI/UX (Vòng 1 + khung MVP)
+# AIdRight – Thiết kế UI/UX (Vòng 1 + khung MVP)
 
 Ngày: 10/11/2026 · Cập nhật v2: 12/11/2026, sửa theo một review độc lập (22 vấn đề, 5 vấn đề chặn) và kết quả kill test 1.
 

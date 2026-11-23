@@ -1,8 +1,8 @@
-# First AIde
+# AIdRight
 
 > *Your AI aide for first aid.*
 
-**First AIde** là huấn luyện viên sơ cứu trong điện thoại. Camera **bắt lỗi ngay lúc người tập đang làm sai** và sửa bằng lời nhắc tiếng Việt. Sản phẩm dùng cho mọi nạn nhân, bắt đầu từ **hồi sinh tim phổi (CPR)**: module 1 là CPR (demo bằng tình huống trẻ đuối nước), module 2 là **cầm máu bằng ép trực tiếp**.
+**AIdRight** là huấn luyện viên sơ cứu trong điện thoại. Camera **bắt lỗi ngay lúc người tập đang làm sai** và sửa bằng lời nhắc tiếng Việt. Sản phẩm dùng cho mọi nạn nhân, bắt đầu từ **hồi sinh tim phổi (CPR)**: module 1 là CPR (demo bằng tình huống trẻ đuối nước), module 2 là **cầm máu bằng ép trực tiếp**.
 
 > ⚠️ **Đây là công cụ luyện tập.** Không dùng trong lúc cấp cứu thật và không cấp chứng chỉ sơ cứu. Gặp nạn nhân thật: gọi **115** ngay.
 
