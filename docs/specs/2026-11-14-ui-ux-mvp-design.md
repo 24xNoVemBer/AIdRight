@@ -1,4 +1,4 @@
-# First AIde: thiết kế UI/UX cho MVP
+# AIdRight: thiết kế UI/UX cho MVP
 
 Ngày: 14/11/2026. Thay cho `docs/specs/2026-11-10-ui-ux-design.md` (bản Vòng 1). Các **luật hành vi trong phiên tập** của bản đó vẫn giữ nguyên, xem mục 6.
 
