@@ -125,7 +125,7 @@ function startHeartbeatLoop(store) {
       }
       const pendingCount = await remote.getPendingCount({ classId: session.classKey });
       await remote.heartbeat({
-        currentStudentId: session.activeLearner?.id || null,
+        currentStudentId: session.turnInProgress ? session.activeLearner?.id || null : null,
         pendingCount,
       });
     } catch {
@@ -902,6 +902,7 @@ export async function selectStationLearner(store, learner, { classKey = null } =
       ...s,
       classKey: classKey || s.classKey,
       activeLearner: safeLearner,
+      turnInProgress: true,
       pinVerifiedForExit: false,
     }),
     classKey || "ctd-07-tap"
@@ -970,6 +971,7 @@ export async function registerTempStudent(store, rawInput, { classKey = null } =
         tempLearners: [...(s.tempLearners || []), safeLearner],
         cachedLearners: [...(s.cachedLearners || []), safeLearner],
         activeLearner: safeLearner,
+        turnInProgress: true,
         pinVerifiedForExit: false,
       }),
       classKey || "ctd-07-tap"
@@ -1163,6 +1165,7 @@ export async function recordStationTurnResult(store, turnPayload = {}, options =
         completed.add(learner.id);
         return {
           ...s,
+          turnInProgress: false,
           completedLearnerIds: [...completed],
           lastTurnRecord: record,
         };
@@ -1388,7 +1391,7 @@ export async function retrySyncPendingResults(store, options = {}) {
     const res = await remote.flushQueue({ classId: classKey });
     await remote
       .heartbeat({
-        currentStudentId: session.activeLearner?.id || null,
+        currentStudentId: session.turnInProgress ? session.activeLearner?.id || null : null,
         pendingCount: res.remainingCount,
       })
       .catch(() => {});
