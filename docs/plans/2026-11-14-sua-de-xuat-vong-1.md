@@ -2,7 +2,7 @@
 
 > **Cho người thực hiện:** làm lần lượt từng việc, đánh dấu `- [ ]` khi xong. Đây là việc sửa tài liệu, không phải viết mã. Bước "kiểm tra" là đọc lại phần vừa sửa và dò những từ bị cấm. Bước "lưu" là lưu phiên bản trên Claude Docs. **Không commit gì vào repo khi Han chưa bảo.**
 
-**Mục tiêu:** bản đề xuất First AIde trên Claude Docs kể đúng hướng C, sẵn sàng để Han duyệt trước ngày 22/11/2026. Còn lại 23–25/11 để điền form và nộp.
+**Mục tiêu:** bản đề xuất AIdRight trên Claude Docs kể đúng hướng C, sẵn sàng để Han duyệt trước ngày 22/11/2026. Còn lại 23–25/11 để điền form và nộp.
 
 **Cách làm:** sửa trực tiếp tài liệu https://claude.ai/artifact/MP78g6xCWAnNTHQzRx83Sr qua công cụ Claude Docs, mỗi việc sửa một phần. Ba việc tìm số liệu (việc 1) làm trước, vì nội dung các phần sau dựa vào kết quả của chúng.
 
@@ -13,8 +13,8 @@
 ## Ràng buộc chung
 
 - Hạn nộp: sáng 25/11/2026. Bản sửa xong để Han duyệt: 22/11/2026.
-- Viết tiếng Việt. Gọi tên sản phẩm là "First AIde", không dùng tên cũ "Kịp Thở".
-- Câu giới thiệu một dòng, dùng đúng nguyên văn: "First AIde là huấn luyện viên sơ cứu trong điện thoại, bắt lỗi ngay lúc tập, bắt đầu từ hồi sinh tim phổi."
+- Viết tiếng Việt. Gọi tên sản phẩm là "AIdRight", không dùng tên cũ "Kịp Thở".
+- Câu giới thiệu một dòng, dùng đúng nguyên văn: "AIdRight là huấn luyện viên sơ cứu trong điện thoại, bắt lỗi ngay lúc tập, bắt đầu từ hồi sinh tim phổi."
 - Không dùng "chứng nhận", "cấp chứng nhận" hay "chứng chỉ" cho thứ app tạo ra. Dùng "bản ghi luyện tập". Chỉ được nhắc chứng chỉ khi nói đơn vị đào tạo là bên cấp.
 - Co giật không được gọi là module. Nó là một tình huống trong module "Tư thế nằm nghiêng an toàn".
 - Không đưa con số nào chưa có nguồn. Con số nào chưa kiểm chứng thì ghi rõ "chưa kiểm chứng".
@@ -111,7 +111,7 @@
 
 **Phần cần sửa:** "## Đối thủ và khác biệt" và "## Lộ trình".
 
-- [ ] **6a. Đối thủ:** thêm vào bảng những đối thủ mới tìm được ở 1c. Ở dòng "Ứng dụng camera đo nhịp ép tim", ghi rõ First AIde khác ở chỗ bắt lỗi tư thế và lỗi trình tự (nhấc, dốc ngược, tay rời ngực), chứ không chỉ đo nhịp. Xóa câu "Danh sách trên chưa đầy đủ…" nếu 1c đã tìm xong.
+- [ ] **6a. Đối thủ:** thêm vào bảng những đối thủ mới tìm được ở 1c. Ở dòng "Ứng dụng camera đo nhịp ép tim", ghi rõ AIdRight khác ở chỗ bắt lỗi tư thế và lỗi trình tự (nhấc, dốc ngược, tay rời ngực), chứ không chỉ đo nhịp. Xóa câu "Danh sách trên chưa đầy đủ…" nếu 1c đã tìm xong.
 - [ ] **6b. Lộ trình Vòng 1:** thay bảng ngày 10–25/11 bằng hai phần:
   - **Đã làm:**
     - Kill test 1 đo nhịp ép: 7/8 clip đạt, MAE 3,28.

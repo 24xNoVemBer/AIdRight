@@ -1,4 +1,4 @@
-# First AIde: hình hướng dẫn cho prototype (Vòng 2)
+# AIdRight: hình hướng dẫn cho prototype (Vòng 2)
 
 2026-11-15 · Han · Thiết kế ngắn, bổ sung cho `2026-11-14-ui-ux-mvp-design.md`.
 

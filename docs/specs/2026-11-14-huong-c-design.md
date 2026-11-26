@@ -1,14 +1,14 @@
-# First AIde – Định hướng sản phẩm (hướng C)
+# AIdRight – Định hướng sản phẩm (hướng C)
 
 2026-11-14 · Han · Trạng thái: Han đã chọn hướng C ngày 14/11; **nội dung tài liệu này đang chờ Han duyệt**. Các chỗ ghi *(đề xuất của Claude)* là quyết định Claude tự điền, Han cần xem lại.
 
-Tài liệu này chốt định hướng mới của First AIde sau buổi rà soát ngày 14/11/2026. Nó là căn cứ để (1) sửa bản đề xuất nộp Vòng 1 P-Innovation 2027 (hạn sáng 25/11/2026) và (2) định hướng phần mềm từ MVP trở đi. Bản đề xuất gốc: https://claude.ai/artifact/MP78g6xCWAnNTHQzRx83Sr.
+Tài liệu này chốt định hướng mới của AIdRight sau buổi rà soát ngày 14/11/2026. Nó là căn cứ để (1) sửa bản đề xuất nộp Vòng 1 P-Innovation 2027 (hạn sáng 25/11/2026) và (2) định hướng phần mềm từ MVP trở đi. Bản đề xuất gốc: https://claude.ai/artifact/MP78g6xCWAnNTHQzRx83Sr.
 
 ## 1. Ý định và lý do
 
-- **First AIde là app tập sơ cứu cho mọi nạn nhân, không chỉ trẻ đuối nước.** Camera điện thoại theo dõi người tập, bắt lỗi ngay lúc làm sai và sửa bằng lời nhắc tiếng Việt.
+- **AIdRight là app tập sơ cứu cho mọi nạn nhân, không chỉ trẻ đuối nước.** Camera điện thoại theo dõi người tập, bắt lỗi ngay lúc làm sai và sửa bằng lời nhắc tiếng Việt.
 - **Câu chuyện giữ nguyên:** "Người Việt muốn cứu nhưng làm sai". Mở bằng ví dụ trẻ đuối nước bị dốc ngược, vì đây là ví dụ mạnh nhất, rồi mở rộng: ngừng tim, co giật, rắn cắn...
-- **Câu giới thiệu một dòng:** "First AIde là huấn luyện viên sơ cứu trong điện thoại, bắt lỗi ngay lúc tập, bắt đầu từ hồi sinh tim phổi."
+- **Câu giới thiệu một dòng:** "AIdRight là huấn luyện viên sơ cứu trong điện thoại, bắt lỗi ngay lúc tập, bắt đầu từ hồi sinh tim phổi."
 - **Vì sao đổi:** module đầu tiên trước đây là đuối nước trẻ em. Như vậy thị trường hẹp, bên trả tiền chính (trường học) lại ít tiền, và "nạn nhân chỉ là trẻ em" là giới hạn không cần thiết. CPR là kỹ năng chung của ngừng tim và đuối nước ở mọi lứa tuổi. CPR cũng có trong mọi khóa sơ cứu mà doanh nghiệp bắt buộc phải học.
 
 ### Vì sao chọn hướng C (so với các hướng khác)
@@ -160,7 +160,7 @@ Hồ sơ trình bày đây là *một tình huống của module CPR*. Ngừng t
 
    Bỏ các mốc chưa làm: thu 150–200 clip, demo co giật.
 
-**Giữ nguyên:** phần Vấn đề (câu chuyện và số liệu), Kiến trúc kỹ thuật, An toàn y khoa, Quyền riêng tư, Đối thủ (thêm một dòng giải thích vì sao First AIde không chỉ là app đếm nhịp: nó bắt lỗi tư thế và lỗi trình tự).
+**Giữ nguyên:** phần Vấn đề (câu chuyện và số liệu), Kiến trúc kỹ thuật, An toàn y khoa, Quyền riêng tư, Đối thủ (thêm một dòng giải thích vì sao AIdRight không chỉ là app đếm nhịp: nó bắt lỗi tư thế và lỗi trình tự).
 
 ## 6. Ảnh hưởng tới phần mềm
 

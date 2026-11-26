@@ -1,4 +1,4 @@
-# Prompt Codex cho hình hướng dẫn First AIde
+# Prompt Codex cho hình hướng dẫn AIdRight
 
 Mỗi hình: dán **khối phong cách chung** + prompt của hình. Đính kèm `h1-ep-tim-len.png` làm ảnh tham chiếu để giữ cùng nét và màu. Nội dung y khoa vẫn là bản nháp, chờ cố vấn y khoa duyệt.
 
