@@ -1,5 +1,5 @@
 {
-  "version": "c15861b55163",
+  "version": "195345201b09",
   "assets": [
     "./",
     "./assets/fonts/BeVietnamPro-400-latin-ext.woff2",
@@ -174,6 +174,7 @@
     "./js/screens/goi6/c6-thoat-tram.js",
     "./js/screens/goi6/shared.js",
     "./js/screens/goi6/station-api.js",
+    "./js/screens/goi6/station-remote.js",
     "./js/screens/manifest.js",
     "./js/session/audio.js",
     "./js/session/engine.js",

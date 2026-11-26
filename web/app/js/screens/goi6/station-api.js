@@ -1,7 +1,8 @@
 /**
- * Lớp giao tiếp dữ liệu Chế độ Trạm (Gói 6 — chưa có máy chủ, không gọi mạng).
- * Toàn bộ dữ liệu lớp, học viên, QR, tiếng bíp và PIN đọc từ `fixtures/goi6.js`
- * qua các hàm `async` để sau này thay trực tiếp bằng API máy chủ.
+ * Lớp giao tiếp dữ liệu Chế độ Trạm (Gói 6).
+ * - Chế độ mặc định (`fixtures`): toàn bộ dữ liệu đọc từ `fixtures/goi6.js`, không gọi mạng.
+ * - Chế độ máy chủ (`getApiMode() === "live"`): rẽ sang `station-remote.js` gọi Supabase Edge Function `station`,
+ *   lưu bền hàng đợi kết quả qua `web/app/js/core/storage.js`.
  *
  * Cờ cấu hình chờ cố vấn y tế quyết định (mục 7.1 Spec & Việc 12):
  * - `STATION_TEST_DANGER_MODE`: `"dung"` (dừng và sửa như khi tập, Figma 82:328)
@@ -16,6 +17,8 @@ import {
   STATION_CLASSES,
   STATION_QR_CODES,
 } from "../../fixtures/goi6.js";
+import { getApiMode } from "../../../../shared/api-config.js";
+import { createStationRemote, ensureResultUuid } from "./station-remote.js";
 
 /** @type {"dung" | "chi-ghi"} */
 export let STATION_TEST_DANGER_MODE = "dung";
@@ -60,15 +63,206 @@ const RUNTIME_PENDING_BY_CLASS = "stationPendingByClass";
 const RUNTIME_SYNCED_BY_CLASS = "stationSyncedByClass";
 const RUNTIME_NETWORK_OVERRIDE = "stationOnlineOverride";
 
+const PROBE_STATION_ORDER = [2, 1, 3, 4, 5, 6];
+const HEARTBEAT_INTERVAL_MS = 15_000;
+
 let turnSeq = 0;
 let tempSeq = 0;
+
+let customStationRemote = null;
+let defaultStationRemote = null;
+let pendingLiveQr = null;
+let heartbeatTimer = null;
+const liveClassInfoByKey = new Map();
+
+function isLiveApiMode() {
+  return getApiMode() === "live";
+}
+
+/**
+ * Tiêm client `station-remote` tuỳ chỉnh (dùng cho kiểm thử hoặc cấu hình runtime).
+ * Truyền `null` để khôi phục mặc định và xoá trạng thái thăm dò tạm.
+ */
+export function setStationRemote(remoteInstance) {
+  stopHeartbeatLoop();
+  pendingLiveQr = null;
+  liveClassInfoByKey.clear();
+  customStationRemote = remoteInstance || null;
+}
+
+export function getStationRemote() {
+  if (customStationRemote) {
+    return customStationRemote;
+  }
+  if (!defaultStationRemote) {
+    defaultStationRemote = createStationRemote();
+  }
+  return defaultStationRemote;
+}
+
+function stopHeartbeatLoop() {
+  if (heartbeatTimer !== null) {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+}
+
+function startHeartbeatLoop(store) {
+  stopHeartbeatLoop();
+  if (!isLiveApiMode()) {
+    return;
+  }
+  heartbeatTimer = setInterval(async () => {
+    try {
+      const session = store?.getRuntime?.(RUNTIME_STATION_SESSION, null);
+      if (!session || !session.active || !isLiveApiMode()) {
+        stopHeartbeatLoop();
+        return;
+      }
+      const remote = getStationRemote();
+      if (!remote.getToken?.()) {
+        return;
+      }
+      const pendingCount = await remote.getPendingCount({ classId: session.classKey });
+      await remote.heartbeat({
+        currentStudentId: session.activeLearner?.id || null,
+        pendingCount,
+      });
+    } catch {
+      // Bỏ qua lỗi mạng nền
+    }
+  }, HEARTBEAT_INTERVAL_MS);
+  if (heartbeatTimer && typeof heartbeatTimer.unref === "function") {
+    heartbeatTimer.unref();
+  }
+}
 
 function clone(val) {
   return JSON.parse(JSON.stringify(val));
 }
 
+function mapSessionKindTitle(kind) {
+  switch (kind) {
+    case "kiem-tra-truoc":
+      return "Kiểm tra trước";
+    case "kiem-tra-sau":
+      return "Kiểm tra sau";
+    case "kiem-tra-sau-2-tuan":
+      return "Kiểm tra sau 2 tuần";
+    case "tap":
+    default:
+      return "Buổi Tập";
+  }
+}
+
+function mapAssignedPropCode(propLabel) {
+  const raw = String(propLabel || "").trim().toLowerCase();
+  if (!raw || raw.includes("búp bê") || raw === "bup-be") {
+    return "bup-be";
+  }
+  if (raw.includes("gối") || raw === "goi") {
+    return "goi";
+  }
+  if (raw.includes("thú bông") || raw === "thu-bong") {
+    return "thu-bong";
+  }
+  if (raw.includes("khăn") || raw === "khan") {
+    return "khan";
+  }
+  if (raw.includes("áo") || raw === "ao") {
+    return "ao";
+  }
+  return String(propLabel).trim();
+}
+
+function buildLiveClassInfo(openData, defaultStationNumber = 2) {
+  const cls = openData?.class || {};
+  const ses = openData?.session || {};
+  const assign = openData?.assignment || {};
+
+  const classId = String(cls.id || "live-class");
+  const classCode = String(cls.name || "Lớp học");
+  const sessionKind = String(ses.kind || "tap");
+  const sessionTitle = mapSessionKindTitle(sessionKind);
+  const isAssessment = sessionKind !== "tap";
+  const pilot = cls.kind !== "thuong";
+  const under18 = Boolean(cls.under18);
+  const moduleId = assign.module === "cam-mau" ? "cam-mau" : "cpr";
+  const levelNum = Number(assign.level) === 3 ? 3 : Number(assign.level) === 1 ? 1 : 2;
+  const moduleShort = moduleId === "cam-mau" ? "Cầm máu" : "CPR";
+
+  const assignmentText =
+    isAssessment && pilot
+      ? `Bài: ${sessionTitle} (lớp thí điểm)`
+      : `Bài: ${moduleShort} cấp ${levelNum}`;
+
+  return {
+    classKey: classId,
+    classId,
+    sessionId: String(ses.id || ""),
+    classCode,
+    setupHeaderTitle: `Lớp ${classCode} · ${sessionTitle}`,
+    sessionKind,
+    sessionTitle,
+    isAssessment,
+    pilot,
+    under18,
+    stationCount: Number(cls.stationCount) >= 1 && Number(cls.stationCount) <= 6 ? Number(cls.stationCount) : 6,
+    defaultStationNumber,
+    assignmentText,
+    turnPromptTitle: isAssessment ? "Ai làm bài lượt này?" : "Ai tập lượt này?",
+    consentNotice: pilot
+      ? "Người chưa có phiếu đồng ý vẫn làm bài được, nhưng kết quả không được ghi vào dữ liệu nghiên cứu."
+      : "",
+    privacyNotice: under18 ? "Lớp này chỉ hiện mã số, không hiện tên." : "",
+    module: moduleId,
+    variant: moduleId === "cam-mau" ? "mac-dinh" : "duoi-nuoc",
+    level: levelNum,
+    skillId: null,
+    prop: mapAssignedPropCode(assign.prop),
+  };
+}
+
+function mapRemoteStudentToLearner(student, classInfo) {
+  const under18 = Boolean(classInfo?.under18);
+  const pilot = Boolean(classInfo?.pilot);
+  const consent = Boolean(student.consent);
+  const done = Boolean(student.done);
+  const busyAt = student.busyAtStation ?? null;
+
+  let tileState = "default";
+  let statusText = "Chưa tập";
+
+  if (busyAt !== null && busyAt !== undefined) {
+    tileState = "busy";
+    statusText = `Đang tập ở trạm ${busyAt}`;
+  } else if (done) {
+    tileState = "done";
+    statusText = "Đã xong";
+  } else if (pilot && !consent) {
+    tileState = "consent-missing";
+    statusText = "Chưa có phiếu đồng ý";
+  } else if (pilot && consent) {
+    tileState = "default";
+    statusText = "Đã có phiếu đồng ý";
+  }
+
+  return sanitizeLearnerForDisplay(
+    {
+      id: student.id,
+      code: student.code,
+      ...(under18 ? {} : { displayLabel: student.displayName || student.code }),
+      tileState,
+      statusText,
+      consent,
+      isTemp: Boolean(student.isTemp),
+    },
+    { under18 }
+  );
+}
+
 /**
- * Chuẩn hoá một bản ghi học viên từ fixture.
+ * Chuẩn hoá một bản ghi học viên từ fixture hoặc máy chủ.
  * Với lớp dưới 18 tuổi (`under18 === true`), xoá triệt để mọi trường tên nếu có,
  * chỉ giữ mã số học sinh (`HS-01`...).
  */
@@ -164,30 +358,37 @@ export function getStationBeepConfig(stationNumber = 2) {
   return STATION_BEEPS[num] || STATION_BEEPS[2];
 }
 
-function extractQrToken(rawInput) {
+function extractQrToken(rawInput, { preserveCase = false } = {}) {
   const trimmed = String(rawInput || "").trim();
   if (!trimmed) {
     return "";
   }
+  const normalize = (val) =>
+    preserveCase ? String(val || "").trim() : String(val || "").trim().toUpperCase();
   try {
     if (trimmed.startsWith("{")) {
       const parsed = JSON.parse(trimmed);
-      return String(parsed.code || parsed.qr || "").trim().toUpperCase();
+      return normalize(parsed.qrToken || parsed.code || parsed.qr || "");
     }
-    if (trimmed.includes("://") || trimmed.includes("?qr=") || trimmed.includes("?code=")) {
+    if (
+      trimmed.includes("://") ||
+      trimmed.includes("?qr=") ||
+      trimmed.includes("?code=") ||
+      trimmed.includes("?qrToken=")
+    ) {
       const qIdx = trimmed.indexOf("?");
       if (qIdx >= 0) {
         const usp = new URLSearchParams(trimmed.slice(qIdx + 1));
-        const fromParam = usp.get("qr") || usp.get("code");
+        const fromParam = usp.get("qrToken") || usp.get("qr") || usp.get("code");
         if (fromParam) {
-          return fromParam.trim().toUpperCase();
+          return normalize(fromParam);
         }
       }
     }
   } catch {
     // Coi là mã thuần
   }
-  return trimmed.toUpperCase();
+  return normalize(trimmed);
 }
 
 /**
@@ -195,7 +396,89 @@ function extractQrToken(rawInput) {
  * @param {string} rawInput
  */
 export async function verifyStationQr(rawInput) {
-  const token = extractQrToken(rawInput);
+  if (isLiveApiMode()) {
+    // Ở chế độ live, mã QR là base64url phân biệt hoa-thường — tuyệt đối không .toUpperCase()
+    const qrToken = extractQrToken(rawInput, { preserveCase: true });
+    if (!qrToken) {
+      return {
+        ok: false,
+        reason: "empty",
+        message: GOI6_COPY.c1.qrInvalidError,
+      };
+    }
+
+    const remote = getStationRemote();
+    if (pendingLiveQr && pendingLiveQr.probedStationNumber !== null) {
+      await remote.close().catch(() => {});
+      pendingLiveQr = null;
+    }
+
+    let lastConflict = false;
+    for (const candidateNumber of PROBE_STATION_ORDER) {
+      const res = await remote.open({ qrToken, stationNumber: candidateNumber });
+      if (res.ok) {
+        const classInfo = buildLiveClassInfo(res, candidateNumber);
+        liveClassInfoByKey.set(classInfo.classKey, classInfo);
+        pendingLiveQr = {
+          qrToken,
+          classKey: classInfo.classKey,
+          probedStationNumber: candidateNumber,
+          openedData: res,
+          classInfo,
+        };
+        return {
+          ok: true,
+          code: classInfo.classCode,
+          classKey: classInfo.classKey,
+          classInfo: clone(classInfo),
+        };
+      }
+
+      if (res.status === 410 || res.error === "qr_expired") {
+        return {
+          ok: false,
+          reason: "expired",
+          chipLabel: GOI6_COPY.c1.expiredChip,
+          message: GOI6_COPY.c1.expiredMessage,
+        };
+      }
+
+      if (res.status === 409 || res.error === "station_taken") {
+        lastConflict = true;
+        continue;
+      }
+
+      if (res.status === 404 || res.error === "qr_invalid") {
+        return {
+          ok: false,
+          reason: "invalid",
+          message: GOI6_COPY.c1.qrInvalidError,
+        };
+      }
+
+      return {
+        ok: false,
+        reason: res.isNetworkError ? "network" : "invalid",
+        message: GOI6_COPY.c1.qrInvalidError,
+      };
+    }
+
+    if (lastConflict) {
+      return {
+        ok: false,
+        reason: "station_taken",
+        message: GOI6_COPY.c1.qrInvalidError,
+      };
+    }
+
+    return {
+      ok: false,
+      reason: "invalid",
+      message: GOI6_COPY.c1.qrInvalidError,
+    };
+  }
+
+  const token = extractQrToken(rawInput, { preserveCase: false });
   if (!token) {
     return {
       ok: false,
@@ -267,7 +550,10 @@ function buildPublicClassInfo(classDef) {
 /**
  * Mở phiên trạm sau khi chọn số trạm và đặt mã PIN 4 chữ số ở C1.
  */
-export async function openStationSession(store, { classKey = "ctd-07-tap", stationNumber = 2, pin = "" } = {}) {
+export async function openStationSession(
+  store,
+  { classKey = "ctd-07-tap", stationNumber = 2, pin = "", qrToken = "" } = {}
+) {
   const cleanPin = String(pin || "").trim();
   if (!/^\d{4}$/.test(cleanPin)) {
     return {
@@ -276,8 +562,125 @@ export async function openStationSession(store, { classKey = "ctd-07-tap", stati
     };
   }
 
-  const classDef = STATION_CLASSES[classKey] || STATION_CLASSES["ctd-07-tap"];
   const beep = getStationBeepConfig(stationNumber);
+
+  if (isLiveApiMode()) {
+    const remote = getStationRemote();
+    const desiredStationNumber = beep.stationNumber;
+    let openedData = null;
+    let classInfo = null;
+
+    if (pendingLiveQr && (!classKey || pendingLiveQr.classKey === classKey)) {
+      if (pendingLiveQr.probedStationNumber === desiredStationNumber && pendingLiveQr.openedData) {
+        openedData = pendingLiveQr.openedData;
+        classInfo = pendingLiveQr.classInfo;
+      } else {
+        if (pendingLiveQr.probedStationNumber !== null) {
+          await remote.close().catch(() => {});
+          pendingLiveQr.probedStationNumber = null;
+        }
+        const reopenRes = await remote.open({
+          qrToken: pendingLiveQr.qrToken,
+          stationNumber: desiredStationNumber,
+        });
+        if (!reopenRes.ok) {
+          if (reopenRes.status === 410 || reopenRes.error === "qr_expired") {
+            pendingLiveQr = null;
+            return {
+              ok: false,
+              reason: "expired",
+              error: GOI6_COPY.c1.expiredMessage,
+            };
+          }
+          if (reopenRes.status === 409 || reopenRes.error === "station_taken") {
+            return {
+              ok: false,
+              reason: "station_taken",
+              error: GOI6_COPY.c1.qrInvalidError,
+            };
+          }
+          return {
+            ok: false,
+            reason: reopenRes.error || "open_failed",
+            error: GOI6_COPY.c1.qrInvalidError,
+          };
+        }
+        openedData = reopenRes;
+        classInfo = buildLiveClassInfo(reopenRes, desiredStationNumber);
+      }
+      pendingLiveQr = null;
+    } else if (qrToken) {
+      const cleanQr = extractQrToken(qrToken, { preserveCase: true });
+      const openRes = await remote.open({
+        qrToken: cleanQr,
+        stationNumber: desiredStationNumber,
+      });
+      if (!openRes.ok) {
+        return {
+          ok: false,
+          reason: openRes.status === 410 ? "expired" : openRes.error || "open_failed",
+          error:
+            openRes.status === 410 ? GOI6_COPY.c1.expiredMessage : GOI6_COPY.c1.qrInvalidError,
+        };
+      }
+      openedData = openRes;
+      classInfo = buildLiveClassInfo(openRes, desiredStationNumber);
+    } else {
+      const existingCtx = remote.getSessionContext?.();
+      if (existingCtx?.class) {
+        openedData = existingCtx;
+        classInfo = buildLiveClassInfo(existingCtx, desiredStationNumber);
+      } else {
+        return {
+          ok: false,
+          reason: "qr_required",
+          error: GOI6_COPY.c1.qrInvalidError,
+        };
+      }
+    }
+
+    liveClassInfoByKey.set(classInfo.classKey, classInfo);
+
+    const session = {
+      active: true,
+      live: true,
+      classKey: classInfo.classKey,
+      stationId: openedData?.stationId || null,
+      sessionId: classInfo.sessionId || null,
+      stationNumber: beep.stationNumber,
+      beep,
+      pin: cleanPin,
+      pinVerifiedForExit: false,
+      aligned: false,
+      activeLearner: null,
+      tempLearners: [],
+      completedLearnerIds: [],
+      lastTurnRecord: null,
+      cachedLearners: [],
+      classInfo: clone(classInfo),
+    };
+
+    if (store && typeof store.setRuntime === "function") {
+      store.setRuntime(RUNTIME_STATION_SESSION, clone(session));
+    }
+
+    // Nếu mở lại trạm của cùng lớp khi đang có mạng, tự đồng bộ các kết quả còn nằm chờ trên máy
+    if (isStationOnline(store)) {
+      await remote.flushQueue({ classId: classInfo.classKey }).catch(() => {});
+    }
+
+    const pendingCount = await remote.getPendingCount({ classId: classInfo.classKey });
+    await remote.heartbeat({ currentStudentId: null, pendingCount }).catch(() => {});
+    startHeartbeatLoop(store);
+
+    return {
+      ok: true,
+      session: clone(session),
+      classInfo: clone(classInfo),
+    };
+  }
+
+  const classDef = STATION_CLASSES[classKey] || STATION_CLASSES["ctd-07-tap"];
 
   // Nếu mở lại trạm của cùng lớp khi đang có mạng, tự đồng bộ các kết quả còn nằm chờ trên máy
   if (store && isStationOnline(store)) {
@@ -315,10 +718,48 @@ export async function openStationSession(store, { classKey = "ctd-07-tap", stati
 export async function getStationSession(store, { fallbackClassKey = "ctd-07-tap" } = {}) {
   const existing = store?.getRuntime?.(RUNTIME_STATION_SESSION, null);
   if (existing && existing.active) {
-    const classDef = STATION_CLASSES[existing.classKey] || STATION_CLASSES[fallbackClassKey] || STATION_CLASSES["ctd-07-tap"];
+    if (existing.classInfo) {
+      return {
+        session: clone(existing),
+        classInfo: clone(existing.classInfo),
+      };
+    }
+    if (liveClassInfoByKey.has(existing.classKey)) {
+      return {
+        session: clone(existing),
+        classInfo: clone(liveClassInfoByKey.get(existing.classKey)),
+      };
+    }
+    const classDef =
+      STATION_CLASSES[existing.classKey] ||
+      STATION_CLASSES[fallbackClassKey] ||
+      STATION_CLASSES["ctd-07-tap"];
     return {
       session: clone(existing),
       classInfo: buildPublicClassInfo(classDef),
+    };
+  }
+
+  if (isLiveApiMode() && liveClassInfoByKey.has(fallbackClassKey)) {
+    const liveInfo = liveClassInfoByKey.get(fallbackClassKey);
+    const beep = getStationBeepConfig(liveInfo.defaultStationNumber || 2);
+    return {
+      session: {
+        active: false,
+        live: true,
+        classKey: liveInfo.classKey,
+        stationNumber: beep.stationNumber,
+        beep,
+        pin: DEFAULT_INSTRUCTOR_PIN,
+        pinVerifiedForExit: false,
+        aligned: false,
+        activeLearner: null,
+        tempLearners: [],
+        completedLearnerIds: [],
+        lastTurnRecord: null,
+        classInfo: clone(liveInfo),
+      },
+      classInfo: clone(liveInfo),
     };
   }
 
@@ -369,6 +810,40 @@ export async function getClassRoster(store, { classKey = null } = {}) {
   const { session, classInfo } = await getStationSession(store, {
     fallbackClassKey: classKey || "ctd-07-tap",
   });
+
+  if (isLiveApiMode() && (session.live || getStationRemote().getToken?.())) {
+    const remote = getStationRemote();
+    const effectiveInfo = clone(session.classInfo || classInfo);
+    let online = isStationOnline(store);
+    let learners = Array.isArray(session.cachedLearners) ? clone(session.cachedLearners) : [];
+
+    if (online) {
+      const res = await remote.roster();
+      if (res.ok) {
+        learners = res.students.map((student) => mapRemoteStudentToLearner(student, effectiveInfo));
+        if (store) {
+          await updateStationSession(store, (s) => ({
+            ...s,
+            cachedLearners: clone(learners),
+          }));
+        }
+      } else if (res.isNetworkError) {
+        online = false;
+      }
+    }
+
+    const pendingCount = await remote.getPendingCount({ classId: effectiveInfo.classKey });
+
+    return {
+      classInfo: effectiveInfo,
+      stationNumber: session.stationNumber || 2,
+      beep: session.beep || getStationBeepConfig(2),
+      learners,
+      online,
+      pendingCount,
+    };
+  }
+
   const effectiveKey = classKey || session.classKey || "ctd-07-tap";
   const classDef = STATION_CLASSES[effectiveKey] || STATION_CLASSES["ctd-07-tap"];
   const effectiveInfo = buildPublicClassInfo(classDef);
@@ -417,7 +892,7 @@ export async function getClassRoster(store, { classKey = null } = {}) {
  * Chọn học viên cho lượt tập sắp bắt đầu ở C3.
  */
 export async function selectStationLearner(store, learner, { classKey = null } = {}) {
-  const { classInfo } = await getStationSession(store, {
+  const { session, classInfo } = await getStationSession(store, {
     fallbackClassKey: classKey || "ctd-07-tap",
   });
   const safeLearner = sanitizeLearnerForDisplay(learner, { under18: classInfo.under18 });
@@ -431,6 +906,18 @@ export async function selectStationLearner(store, learner, { classKey = null } =
     }),
     classKey || "ctd-07-tap"
   );
+
+  if (isLiveApiMode() && (session.live || getStationRemote().getToken?.())) {
+    const remote = getStationRemote();
+    const pendingCount = await remote.getPendingCount({ classId: next.classKey });
+    await remote
+      .heartbeat({
+        currentStudentId: safeLearner?.id || null,
+        pendingCount,
+      })
+      .catch(() => {});
+  }
+
   return next.activeLearner;
 }
 
@@ -446,10 +933,63 @@ export async function registerTempStudent(store, rawInput, { classKey = null } =
     };
   }
 
-  tempSeq += 1;
-  const { classInfo } = await getStationSession(store, {
+  const { session, classInfo } = await getStationSession(store, {
     fallbackClassKey: classKey || "ctd-07-tap",
   });
+
+  if (isLiveApiMode() && (session.live || getStationRemote().getToken?.())) {
+    const remote = getStationRemote();
+    const labelToSend = classInfo.under18 ? cleaned.toUpperCase() : cleaned;
+    const res = await remote.addTempStudent({ label: labelToSend });
+
+    if (!res.ok) {
+      if (res.status === 422 || res.error === "under18_code_only") {
+        return {
+          ok: false,
+          reason: "under18_code_only",
+          error: classInfo.privacyNotice || GOI6_COPY.c3.tempInputError,
+        };
+      }
+      return {
+        ok: false,
+        reason: res.error || "temp_student_failed",
+        error: GOI6_COPY.c3.tempInputError,
+      };
+    }
+
+    const safeLearner = mapRemoteStudentToLearner(
+      { ...(res.student || {}), isTemp: true },
+      classInfo
+    );
+
+    await updateStationSession(
+      store,
+      (s) => ({
+        ...s,
+        classKey: classKey || s.classKey,
+        tempLearners: [...(s.tempLearners || []), safeLearner],
+        cachedLearners: [...(s.cachedLearners || []), safeLearner],
+        activeLearner: safeLearner,
+        pinVerifiedForExit: false,
+      }),
+      classKey || "ctd-07-tap"
+    );
+
+    const pendingCount = await remote.getPendingCount({ classId: classInfo.classKey });
+    await remote
+      .heartbeat({
+        currentStudentId: safeLearner?.id || null,
+        pendingCount,
+      })
+      .catch(() => {});
+
+    return {
+      ok: true,
+      learner: safeLearner,
+    };
+  }
+
+  tempSeq += 1;
 
   const rawEntry = classInfo.under18
     ? {
@@ -491,8 +1031,8 @@ export async function registerTempStudent(store, rawInput, { classKey = null } =
 
 /**
  * Ghi nhận kết quả một lượt tập hoặc lượt kiểm tra tại trạm.
- * - Có mạng (`online === true`): đánh dấu đã gửi về lớp.
- * - Mất mạng (`online === false`): giữ trong hàng đợi `stationPendingByClass` của `store` để gửi sau.
+ * - Có mạng (`online === true`): gửi về lớp (live) hoặc đánh dấu đã gửi (fixtures).
+ * - Mất mạng (`online === false`): giữ trong hàng đợi bền vững (live) hoặc `store` (fixtures).
  * - Lớp thí điểm mà học viên chưa có phiếu đồng ý (`consent === false`): `includeInResearch = false`.
  */
 export async function recordStationTurnResult(store, turnPayload = {}, options = {}) {
@@ -517,6 +1057,125 @@ export async function recordStationTurnResult(store, turnPayload = {}, options =
       : classInfo.isAssessment;
 
   const includeInResearch = Boolean(classInfo.pilot && learner.consent !== false);
+  const timestamp = String(turnPayload.result?.timestamp || turnPayload.timestamp || new Date().toISOString());
+  const outcomeRaw = turnPayload.result?.outcome || turnPayload.outcome;
+  const outcome =
+    outcomeRaw === "pass" ? "pass" : outcomeRaw === "interrupted" ? "interrupted" : "fail";
+
+  if (isLiveApiMode() && (session.live || getStationRemote().getToken?.())) {
+    const remote = getStationRemote();
+    const resultId = ensureResultUuid(
+      turnPayload.result?.id || turnPayload.turnId || turnPayload.id
+    );
+
+    const sessionResultPayload = {
+      id: resultId,
+      module: turnPayload.result?.module || turnPayload.module || classInfo.module || "cpr",
+      variant: turnPayload.result?.variant ?? turnPayload.variant ?? classInfo.variant ?? "duoi-nuoc",
+      level: Number(
+        turnPayload.result?.level || turnPayload.level || (isAssessment ? 3 : classInfo.level || 2)
+      ),
+      skillId: turnPayload.result?.skillId ?? classInfo.skillId ?? null,
+      prop: turnPayload.result?.prop ?? classInfo.prop ?? null,
+      timestamp,
+      durationSec: Number(turnPayload.result?.durationSec ?? turnPayload.durationSec ?? 0),
+      outcome,
+      score: turnPayload.result?.score ?? turnPayload.score ?? null,
+      steps: Array.isArray(turnPayload.result?.steps) ? clone(turnPayload.result.steps) : [],
+      metrics: turnPayload.result?.metrics
+        ? clone(turnPayload.result.metrics)
+        : turnPayload.metrics
+          ? clone(turnPayload.metrics)
+          : {
+              meanRateBpm: null,
+              inTargetPct: null,
+              longestPauseSec: null,
+              handsOffCount: 0,
+              depth: "chưa đo",
+            },
+      dangerErrors: Array.isArray(turnPayload.result?.dangerErrors || turnPayload.dangerErrors)
+        ? clone(turnPayload.result?.dangerErrors || turnPayload.dangerErrors)
+        : [],
+      timeline: Array.isArray(turnPayload.result?.timeline) ? clone(turnPayload.result.timeline) : [],
+      fps: turnPayload.result?.fps ? clone(turnPayload.result.fps) : { avg: null, min: null, throttled: false },
+    };
+
+    const record = {
+      turnId: resultId,
+      classKey: classInfo.classKey,
+      classCode: classInfo.classCode,
+      stationNumber: session.stationNumber || 2,
+      sessionKind: classInfo.sessionKind,
+      sessionTitle: classInfo.sessionTitle,
+      isAssessment,
+      includeInResearch,
+      learnerId: learner.id,
+      learnerLabel: learner.label,
+      isTempLearner: Boolean(learner.isTemp),
+      timestamp,
+      outcome,
+      primaryIssue: String(turnPayload.primaryIssue || ""),
+      primaryCount:
+        turnPayload.primaryCount !== undefined && turnPayload.primaryCount !== null
+          ? String(turnPayload.primaryCount)
+          : "",
+      primaryUnit: String(turnPayload.primaryUnit || ""),
+      adviceText: String(turnPayload.adviceText || ""),
+      dangerErrors: clone(sessionResultPayload.dangerErrors),
+      metrics: clone(sessionResultPayload.metrics),
+      synced: false,
+    };
+
+    if (!online) {
+      await remote.enqueueResult({
+        classId: classInfo.classKey,
+        studentId: learner.id,
+        isTest: isAssessment,
+        result: sessionResultPayload,
+        meta: { learnerLabel: learner.label },
+      });
+      record.synced = false;
+    } else {
+      const sendRes = await remote.sendResult({
+        classId: classInfo.classKey,
+        studentId: learner.id,
+        isTest: isAssessment,
+        result: sessionResultPayload,
+        meta: { learnerLabel: learner.label },
+      });
+      if (sendRes.ok) {
+        record.synced = true;
+        if (sendRes.data && typeof sendRes.data.includeInResearch === "boolean") {
+          record.includeInResearch = sendRes.data.includeInResearch;
+        }
+        // Đồng bộ nốt hàng đợi cũ nếu trước đó bị mất mạng
+        if (sendRes.pendingCount > 0) {
+          await remote.flushQueue({ classId: classInfo.classKey }).catch(() => {});
+        }
+      } else {
+        record.synced = false;
+      }
+    }
+
+    if (store) {
+      await updateStationSession(store, (s) => {
+        const completed = new Set(s.completedLearnerIds || []);
+        completed.add(learner.id);
+        return {
+          ...s,
+          completedLearnerIds: [...completed],
+          lastTurnRecord: record,
+        };
+      });
+    }
+
+    const pendingCount = await remote.getPendingCount({ classId: classInfo.classKey });
+    if (online) {
+      await remote.heartbeat({ currentStudentId: null, pendingCount }).catch(() => {});
+    }
+
+    return clone(record);
+  }
 
   const record = {
     turnId: String(turnPayload.turnId || `station-turn-${Date.now()}-${turnSeq}`),
@@ -530,8 +1189,8 @@ export async function recordStationTurnResult(store, turnPayload = {}, options =
     learnerId: learner.id,
     learnerLabel: learner.label,
     isTempLearner: Boolean(learner.isTemp),
-    timestamp: String(turnPayload.timestamp || new Date().toISOString()),
-    outcome: turnPayload.outcome === "pass" ? "pass" : "fail",
+    timestamp,
+    outcome: outcome === "pass" ? "pass" : "fail",
     primaryIssue: String(turnPayload.primaryIssue || ""),
     primaryCount:
       turnPayload.primaryCount !== undefined && turnPayload.primaryCount !== null
@@ -594,6 +1253,30 @@ export async function reassignLastTurnLearner(store, newLearner) {
     includeInResearch: Boolean(classInfo.pilot && safeNew.consent !== false),
   };
 
+  if (isLiveApiMode() && (session.live || getStationRemote().getToken?.())) {
+    if (!prevRecord.synced) {
+      const remote = getStationRemote();
+      await remote.updateQueuedStudent(updatedRecord.turnId, safeNew.id, {
+        learnerLabel: safeNew.label,
+      });
+    }
+    if (store) {
+      await updateStationSession(store, (s) => {
+        const completed = new Set(
+          (s.completedLearnerIds || []).filter((id) => id !== prevRecord.learnerId)
+        );
+        completed.add(safeNew.id);
+        return {
+          ...s,
+          activeLearner: safeNew,
+          completedLearnerIds: [...completed],
+          lastTurnRecord: updatedRecord,
+        };
+      });
+    }
+    return clone(updatedRecord);
+  }
+
   if (store) {
     const pendingMap = getPendingMap(store);
     if (Array.isArray(pendingMap[classInfo.classKey])) {
@@ -629,9 +1312,25 @@ export async function reassignLastTurnLearner(store, newLearner) {
 }
 
 /**
- * Lấy danh sách các lượt tập đang chờ gửi về lớp trong `store`.
+ * Lấy danh sách các lượt tập đang chờ gửi về lớp (storage bền vững ở live, store ở fixtures).
  */
 export async function getPendingStationResults(store, classKey = null) {
+  if (isLiveApiMode()) {
+    const remote = getStationRemote();
+    const activeSession = store?.getRuntime?.(RUNTIME_STATION_SESSION, null);
+    const effectiveKey = classKey || activeSession?.classKey || null;
+    const queued = await remote.getQueue({ classId: effectiveKey });
+    return queued.map((item) => ({
+      turnId: item.result?.id || item.id,
+      classKey: item.classId || effectiveKey,
+      learnerId: item.studentId,
+      learnerLabel: item.meta?.learnerLabel || item.studentId,
+      outcome: item.result?.outcome || "fail",
+      synced: false,
+      result: item.result,
+    }));
+  }
+
   if (!store) {
     return [];
   }
@@ -664,9 +1363,43 @@ export async function seedPendingStationResults(store, count = 3, classKey = "ct
 }
 
 /**
- * Thử gửi lại các kết quả đang chờ trong `store` (nút `"Thử gửi lại"` trên C6).
+ * Thử gửi lại các kết quả đang chờ (nút `"Thử gửi lại"` trên C6).
  */
 export async function retrySyncPendingResults(store, options = {}) {
+  if (isLiveApiMode()) {
+    const { session } = await getStationSession(store);
+    const classKey = options.classKey || (session.live ? session.classKey : null);
+    const online =
+      typeof options.online === "boolean" ? options.online : isStationOnline(store);
+    const remote = getStationRemote();
+
+    const currentQueue = await remote.getQueue({ classId: classKey });
+    if (currentQueue.length === 0) {
+      return { ok: true, sentCount: 0, remainingCount: 0 };
+    }
+    if (!online) {
+      return {
+        ok: false,
+        sentCount: 0,
+        remainingCount: currentQueue.length,
+      };
+    }
+
+    const res = await remote.flushQueue({ classId: classKey });
+    await remote
+      .heartbeat({
+        currentStudentId: session.activeLearner?.id || null,
+        pendingCount: res.remainingCount,
+      })
+      .catch(() => {});
+
+    return {
+      ok: Boolean(res.ok),
+      sentCount: Number(res.sentCount || 0),
+      remainingCount: Number(res.remainingCount || 0),
+    };
+  }
+
   if (!store) {
     return { ok: true, sentCount: 0, remainingCount: 0 };
   }
@@ -735,7 +1468,7 @@ export async function verifyStationPin(store, inputPin) {
  * - Nếu còn kết quả chưa gửi và chưa chọn `forceWithPending: true`, trả về `reason: "pending_results"`
  *   để hiển thị cảnh báo `C6 · còn kết quả chưa gửi` (Figma 92:955).
  * - Nếu bấm `"Vẫn thoát"` (`forceWithPending: true`), đóng phiên trạm nhưng GIỮ NGUYÊN
- *   hàng đợi kết quả chưa gửi trong `store` để gửi khi mở lại trạm của lớp đó.
+ *   hàng đợi kết quả chưa gửi để gửi khi mở lại trạm của lớp đó.
  */
 export async function exitStationMode(store, { pin = null, forceWithPending = false } = {}) {
   const { session } = await getStationSession(store);
@@ -764,6 +1497,12 @@ export async function exitStationMode(store, { pin = null, forceWithPending = fa
       reason: "pending_results",
       pendingCount: pending.length,
     };
+  }
+
+  if (isLiveApiMode()) {
+    stopHeartbeatLoop();
+    pendingLiveQr = null;
+    await getStationRemote().close().catch(() => {});
   }
 
   if (store && typeof store.setRuntime === "function") {
