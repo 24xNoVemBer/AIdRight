@@ -30,6 +30,13 @@ const SESSION_KIND_TO_UI = {
   "kiem-tra-sau-2-tuan": "Kiểm tra sau 2 tuần",
 };
 
+const SESSION_KIND_ORDER = {
+  "kiem-tra-truoc": 1,
+  tap: 2,
+  "kiem-tra-sau": 3,
+  "kiem-tra-sau-2-tuan": 4,
+};
+
 const PROP_TO_DB = {
   "Búp bê tập CPR": "bup-be",
   "Gối": "goi",
@@ -584,9 +591,13 @@ export function createSupabaseInstructorApi(client) {
       turnsByStudentId.get(tr.student_id).push(tr);
     }
 
-    const sortedSessions = [...sessions].sort((a, b) =>
-      String(a.scheduled_on || "").localeCompare(String(b.scheduled_on || ""))
-    );
+    const sortedSessions = [...sessions].sort((a, b) => {
+      const dateCmp = String(a.scheduled_on || "").localeCompare(String(b.scheduled_on || ""));
+      if (dateCmp !== 0) {
+        return dateCmp;
+      }
+      return (SESSION_KIND_ORDER[a.kind] || 99) - (SESSION_KIND_ORDER[b.kind] || 99);
+    });
 
     const uiSessions = sortedSessions.map((s) => {
       const mapped = mapSessionStatus(s.status);
