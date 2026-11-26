@@ -564,5 +564,26 @@ export function createInstructorApi(initialFixtures = null) {
   };
 }
 
-export const instructorApi = createInstructorApi();
+import {
+  getApiMode,
+  getSupabaseUrl,
+  getSupabasePublishableKey,
+} from "../../shared/api-config.js";
+import { createClient } from "../vendor/supabase-js.mjs";
+import { createSupabaseInstructorApi } from "./api-supabase.js";
+
+export function createActiveInstructorApi({
+  mode = getApiMode(),
+  client = null,
+  url = getSupabaseUrl(),
+  publishableKey = getSupabasePublishableKey(),
+} = {}) {
+  if (mode === "live") {
+    const supabaseClient = client || createClient(url, publishableKey);
+    return createSupabaseInstructorApi(supabaseClient);
+  }
+  return createInstructorApi();
+}
+
+export const instructorApi = createActiveInstructorApi();
 export default instructorApi;
