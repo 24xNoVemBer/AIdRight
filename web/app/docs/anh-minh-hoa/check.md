@@ -2,7 +2,7 @@
 
 - Nguồn: bản xuất cục bộ `mvp-app.json`, `images-map.json` và `images/`. Không dùng ảnh nền camera B4/B6.
 - 22 tệp WebP, tổng 580.840 byte (567,2 KiB). FFmpeg giữ alpha, giới hạn kích thước theo khung ảnh ở 2×; chế độ FIT tương ứng `object-fit: contain`.
-- Ảnh trước/sau chụp bằng `shoot.mjs` ở 390×844, đối chiếu trực quan theo cặp; đối chiếu với Figma qua ảnh gốc và hình học nút trong JSON, không có ảnh chụp toàn màn Figma.
+- 20 cặp ảnh trước/sau ở 390×844. [Bảng đối chiếu khung minh hoạ](doi-chieu-figma.png) đặt khung dựng từ JSON và PNG nguồn cạnh ảnh chụp app. Bản xuất cục bộ chỉ có ảnh nguồn của phần minh hoạ.
 
 | Màn / trạng thái | Nút Figma | Tệp WebP | Khung (px) | Ảnh trước/sau |
 | --- | --- | --- | --- | --- |
@@ -30,12 +30,14 @@
 ## Đối chiếu
 
 - Khung minh hoạ có bo góc 16, dùng token nền cobalt nhạt hiện có. Màu token trong app (`#E7F0FE`) sáng hơn bản xuất (`#E3ECFB`); không thêm mã màu vào CSS.
-- Giữ kích thước và vị trí tương đối của ảnh trong khung; vị trí dọc toàn màn vẫn theo bố cục app (đặc biệt A1.2, A2, A3.4). Chú thích từ Figma chuyển vào `alt`, không vẽ chữ trong khung; B1 dùng `alt=""` vì tên đạo cụ đã hiện cạnh ảnh.
+- A0, A0c, B2 và B3 có cùng vị trí khung với Figma. So với Figma, khung A1.2 cao hơn 26 px ở sáu thẻ một dòng và 24 px ở thẻ Kiểm tra phản ứng. Hai thẻ Đặt khăn và Đặt thêm khăn thấp hơn 7 px. Khung A2 cao hơn 12 px, A3.4 cao hơn 16 px.
+- Đạo cụ B1 có cùng khung 48×48. Tâm ảnh chênh ngang tối đa khoảng 1 px và chênh dọc tối đa khoảng 10 px do bố cục hàng.
+- Chú thích từ Figma chuyển vào `alt`. B1 dùng `alt=""` vì tên đạo cụ đã hiện cạnh ảnh.
 - A1.2 ép đúng nhịp dùng ảnh tĩnh Figma thay SVG hai pha; nút nghe vẫn đọc hướng dẫn. Hai thẻ cầm máu mở động không có ảnh trong bảng ánh xạ nên giữ hình cũ. B2 CPR vẫn lật ảnh khi chọn tay trái.
 
 ## Kiểm tra
 
 - `node web/app/tools/precache.mjs`: 22 ảnh có trong bộ nhớ đệm ngoại tuyến.
-- `npm test`: 14/14; `npm run test:app`: 51/51; `npm run test:instructor`: 7/7.
+- Vision 14/14, app 51/51, giảng viên 7/7. Môi trường này chặn tiến trình con của Node qua pipe (`EPERM`). Chạy hai lệnh npm với `NODE_OPTIONS=--test-isolation=none` cho vision và giảng viên, và chạy từng tệp test app trong tiến trình Node riêng để cô lập DOM.
 - Chrome headless: 20 trạng thái chụp thành công, tất cả ảnh giải mã được, đúng kích thước và không lỗi console.
-- Chưa chạy `impeccable detect`: không có CLI trong môi trường.
+- `impeccable detect` trên các file màn đã đổi: 0 lỗi, 1 lưu ý về cỡ chữ 200 px có sẵn trong CSS Gói 3 ngoài phần B1–B3.

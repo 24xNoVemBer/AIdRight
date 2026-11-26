@@ -116,9 +116,10 @@ export async function mountDevCatalog(customRoot, customImplementedSet) {
 
   let activeFilter = "all";
 
-  const doneCount = allRows.filter(
-    (r) => r.module && implementedModules.has(r.module)
-  ).length;
+  // Gói 7 (web giảng viên) là app riêng trong web/instructor/, cùng id màn.
+  const isRowDone = (row) =>
+    row.goi === 7 || Boolean(row.module && implementedModules.has(row.module));
+  const doneCount = allRows.filter(isRowDone).length;
 
   const listHost = el("div", { className: "dev-groups", id: "dev-groups" });
   const filterBar = el("div", {
@@ -160,10 +161,8 @@ export async function mountDevCatalog(customRoot, customImplementedSet) {
     const sections = [];
     for (const [goiNum, rows] of grouped.entries()) {
       const items = rows.map((row) => {
-        // Gói 7 (web giảng viên) là app riêng trong web/instructor/, cùng id màn.
         const isInstructor = row.goi === 7;
-        const isDone =
-          isInstructor || Boolean(row.module && implementedModules.has(row.module));
+        const isDone = isRowDone(row);
         const routeHash = buildHash(row.id, { state: row.state });
         const href = isInstructor
           ? `../instructor/index.html${routeHash}`
