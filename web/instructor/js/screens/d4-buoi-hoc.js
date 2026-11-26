@@ -144,7 +144,7 @@ export const d4BuoiHocScreen = {
           live.lessonHeading
         ),
         el("div", { className: "ins-student-grid" }, cells),
-        tempBanner
+        ...(tempBanner ? [tempBanner] : [])
       );
     }
 

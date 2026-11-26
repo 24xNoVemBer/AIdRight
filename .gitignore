@@ -27,3 +27,7 @@ logs/
 
 # Bản phác và sổ làm việc của Claude (không commit)
 .superpowers/
+
+# Biến môi trường local (Supabase URL, khoá local...)
+.env*
+
