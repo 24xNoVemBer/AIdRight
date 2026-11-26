@@ -5,7 +5,7 @@
 -- ============================================================================
 -- 1. start_class_session(p_session_id uuid)
 --    Mở buổi học, kiểm tra lớp chưa có buổi khác đang diễn ra, sinh QR 24 byte
---    base64url (chỉ lưu SHA-256 hex) với hạn 60 phút.
+--    base64url (chỉ lưu SHA-256 hex) với hạn 10 phút (theo Figma D4 83:573).
 -- ============================================================================
 create or replace function public.start_class_session(p_session_id uuid)
 returns table (
@@ -58,7 +58,7 @@ begin
     '-_'
   );
   v_qr_token_hash := encode(pg_catalog.sha256(convert_to(v_qr_token, 'UTF8')), 'hex');
-  v_qr_expires_at := now() + interval '60 minutes';
+  v_qr_expires_at := now() + interval '10 minutes';
 
   begin
     update public.class_sessions cs
@@ -79,7 +79,7 @@ $$;
 
 -- ============================================================================
 -- 2. refresh_session_qr(p_session_id uuid)
---    Sinh mã QR mới 24 byte base64url, hạn 60 phút; mã cũ hết hiệu lực ngay.
+--    Sinh mã QR mới 24 byte base64url, hạn 10 phút; mã cũ hết hiệu lực ngay.
 -- ============================================================================
 create or replace function public.refresh_session_qr(p_session_id uuid)
 returns table (
@@ -120,7 +120,7 @@ begin
     '-_'
   );
   v_qr_token_hash := encode(pg_catalog.sha256(convert_to(v_qr_token, 'UTF8')), 'hex');
-  v_qr_expires_at := now() + interval '60 minutes';
+  v_qr_expires_at := now() + interval '10 minutes';
 
   update public.class_sessions cs
   set qr_token_hash = v_qr_token_hash,

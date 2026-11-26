@@ -210,7 +210,7 @@ select set_config(
 set local role authenticated;
 
 -- ============================================================================
--- 1. qr-60-phut: start_class_session sinh mã base64url, hạn 60p ± 5s, chỉ lưu hash
+-- 1. qr-10-phut: start_class_session sinh mã base64url, hạn 10p ± 5s, chỉ lưu hash
 -- ============================================================================
 do $$
 declare
@@ -225,39 +225,39 @@ end $$;
 
 select ok(
   (select v ~ '^[A-Za-z0-9_-]{32}$' from _rpc_test_state where k = 'qr_token_1'),
-  'qr-60-phut: qr_token là chuỗi base64url 32 ký tự từ 24 byte ngẫu nhiên (không dấu =)'
+  'qr-10-phut: qr_token là chuỗi base64url 32 ký tự từ 24 byte ngẫu nhiên (không dấu =)'
 );
 
 select ok(
   (
-    select abs(extract(epoch from (ts - (now() + interval '60 minutes')))) <= 5
+    select abs(extract(epoch from (ts - (now() + interval '10 minutes')))) <= 5
     from _rpc_test_state
     where k = 'qr_token_1'
   ),
-  'qr-60-phut: qr_expires_at cách now() đúng 60 phút (± 5 giây)'
+  'qr-10-phut: qr_expires_at cách now() đúng 10 phút (± 5 giây)'
 );
 
 select is(
   (select status from public.class_sessions where id = 'cccccccc-cccc-4ccc-8ccc-000000000302'),
   'dang-dien-ra',
-  'qr-60-phut: trạng thái buổi chuyển sang dang-dien-ra'
+  'qr-10-phut: trạng thái buổi chuyển sang dang-dien-ra'
 );
 
 select ok(
   (select started_at is not null and ended_at is null from public.class_sessions where id = 'cccccccc-cccc-4ccc-8ccc-000000000302'),
-  'qr-60-phut: đặt started_at và ended_at là null'
+  'qr-10-phut: đặt started_at và ended_at là null'
 );
 
 select isnt(
   (select qr_token_hash from public.class_sessions where id = 'cccccccc-cccc-4ccc-8ccc-000000000302'),
   (select v from _rpc_test_state where k = 'qr_token_1'),
-  'qr-60-phut: trong bảng không lưu plaintext qr_token'
+  'qr-10-phut: trong bảng không lưu plaintext qr_token'
 );
 
 select is(
   (select qr_token_hash from public.class_sessions where id = 'cccccccc-cccc-4ccc-8ccc-000000000302'),
   (select encode(pg_catalog.sha256(convert_to(v, 'UTF8')), 'hex') from _rpc_test_state where k = 'qr_token_1'),
-  'qr-60-phut: qr_token_hash khớp lowercase hex SHA-256 UTF-8 của qr_token'
+  'qr-10-phut: qr_token_hash khớp lowercase hex SHA-256 UTF-8 của qr_token'
 );
 
 -- Lưu hash cũ để kiểm tra ở mục 2
@@ -269,7 +269,7 @@ where id = 'cccccccc-cccc-4ccc-8ccc-000000000302';
 select throws_like(
   $$select * from public.start_class_session('cccccccc-cccc-4ccc-8ccc-000000000303'::uuid)$$,
   '%session_already_live%',
-  'qr-60-phut: mở buổi khác khi lớp đang có buổi live phải báo session_already_live'
+  'qr-10-phut: mở buổi khác khi lớp đang có buổi live phải báo session_already_live'
 );
 
 -- ============================================================================
@@ -299,11 +299,11 @@ select isnt(
 
 select ok(
   (
-    select abs(extract(epoch from (ts - (now() + interval '60 minutes')))) <= 5
+    select abs(extract(epoch from (ts - (now() + interval '10 minutes')))) <= 5
     from _rpc_test_state
     where k = 'qr_token_2'
   ),
-  'doi-qr-vo-hieu-ma-cu: hạn mã mới cách now() 60 phút (± 5 giây)'
+  'doi-qr-vo-hieu-ma-cu: hạn mã mới cách now() 10 phút (± 5 giây)'
 );
 
 select is(

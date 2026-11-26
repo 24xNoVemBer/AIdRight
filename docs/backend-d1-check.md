@@ -85,3 +85,10 @@ Chạy đồng thời 2 tab trình duyệt thật (Web Giảng viên `1440×900`
 2. **Thời hạn mã QR (10 phút trên chữ Figma D4 hay 60 phút trong hợp đồng RPC) và ngưỡng trực tuyến 30 giây:** hiện là giá trị tạm trên backend, cần chốt chính thức trong spec để đồng bộ câu chữ trên màn D4 nếu giữ 60 phút.
 3. **Quy tắc xoá dữ liệu nghiên cứu khi rút đồng ý (`withdraw_consent`):** hiện xoá vĩnh viễn mọi dòng `turn_results` có `include_in_research = true` và giữ lại danh sách/bản ghi luyện tập của lớp theo Thông tư 19; chờ nhóm nghiên cứu xác nhận lần cuối trước thí điểm tháng 3/2027.
 4. **Chính sách đọc bảng `orgs`:** hiện RLS giới hạn giảng viên chỉ đọc đơn vị của chính mình (`instructors.org_id = orgs.id`); nếu sau này một giảng viên dạy cho nhiều đơn vị thì cần mở rộng bảng liên kết hoặc policy `orgs`.
+
+---
+
+## 6. Cập nhật sau review (Claude)
+
+- Hạn mã QR đổi từ 60 phút về **10 phút** cho khớp chữ Figma D4 `83:573` ("Mã hết hạn sau 10 phút."). Sửa `start_class_session` và `refresh_session_qr` trong `20261126000200_rpc-giang-vien.sql`, test `qr-10-phut` và `doi-qr-vo-hieu-ma-cu`. Câu hỏi mở số 2 chỉ còn ngưỡng trực tuyến 30 giây.
+- Chạy lại pgTAP: 01 là 39/39, 02 là 70/70.
