@@ -1,0 +1,1076 @@
+/* ==========================================================================
+   FIRST AIDE — HI-FI FINAL COMPONENT SYSTEM (components.css)
+   100% token-driven from tokens.css (zero hardcoded color literals)
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-app-heading);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-app);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  caret-color: var(--color-brand-cobalt);
+}
+
+::selection {
+  background-color: var(--color-brand-cobalt-subtle);
+  color: var(--color-brand-cobalt-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-cobalt);
+  outline-offset: 2px;
+}
+
+/* Strictly scoped tabular numerals for dynamic telemetry & measurements only */
+.tnum {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+button,
+a {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:disabled,
+a[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+/* ==========================================================================
+   1. PORTRAIT APP SHELLS (390 × 844 & Scrollable Flow)
+   ========================================================================== */
+
+.app-frame {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  height: 844px;
+  margin: 0 auto;
+  background-color: var(--color-bg-app);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Scrollable portrait shell (e.g. B7 Kết quả — Spec 5.4: màn dọc dài thì cuộn tự nhiên) */
+.app-frame--scroll {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  min-height: 844px;
+  margin: 0 auto;
+  background-color: var(--color-bg-app);
+  display: flex;
+  flex-direction: column;
+}
+
+.app-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-40) var(--space-20) var(--space-24);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* AGENTS.md mandatory rule: >= 84px bottom clearance on Home so FAB 115 never covers items */
+.app-scroll--with-fab {
+  padding-bottom: var(--space-88);
+}
+
+/* ==========================================================================
+   2. HOME HEADER & COBALT READY PANEL ("Thẻ chính")
+   ========================================================================== */
+
+.home-header {
+  margin-bottom: var(--space-16);
+}
+
+.home-header__title {
+  font-size: var(--font-size-app-display);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.home-header__subtitle {
+  margin-top: var(--space-6);
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+/* Unified Ready Panel: Cobalt brand surface, zero eyebrow above title */
+.ready-panel {
+  background-color: var(--color-brand-cobalt);
+  color: var(--color-on-brand);
+  border-radius: var(--radius-16);
+  padding: var(--space-20);
+  box-shadow: var(--shadow-hero);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.ready-panel__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.ready-panel__title {
+  font-size: var(--font-size-app-title);
+  font-weight: 700;
+  line-height: 1.26;
+  letter-spacing: -0.015em;
+  color: var(--color-on-brand);
+}
+
+.ready-panel__meta {
+  font-size: var(--font-size-app-body);
+  font-weight: 500;
+  line-height: 1.42;
+  color: var(--color-brand-on-cobalt-subtle);
+}
+
+.ready-panel__progress-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.ready-panel__progress-label {
+  font-size: var(--font-size-app-body);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-brand-on-cobalt-subtle);
+}
+
+/* Progress Bar (WCAG 1.4.11 >= 3:1 non-text track boundary in both Cobalt & Card modes) */
+.progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-brand-cobalt-deep);
+  box-shadow: inset 0 0 0 1px var(--color-brand-on-cobalt-border);
+  overflow: hidden;
+}
+
+.progress-track__fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background-color: var(--color-on-brand);
+}
+
+.progress-track--card {
+  height: 7px;
+  background-color: var(--color-bg-subtle);
+  box-shadow: inset 0 0 0 1px var(--color-border-default);
+}
+
+.progress-track--card .progress-track__fill {
+  background-color: var(--color-brand-cobalt);
+}
+
+/* Previous-attempt note: plain inline history line, NO fake button border, NO warning yellow */
+.ready-panel__prev {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: var(--space-10);
+  border-top: 1px solid var(--color-brand-on-cobalt-divider);
+  color: var(--color-brand-on-cobalt-subtle);
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.ready-panel__prev-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--color-brand-on-cobalt-subtle);
+}
+
+/* ==========================================================================
+   3. BUTTONS (Touch target >= 48px; Primary, Inverse, Secondary, Danger)
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-20);
+  border-radius: var(--radius-12);
+  font-size: var(--font-size-app-label);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out),
+              transform 100ms var(--ease-out);
+}
+
+.btn:active {
+  transform: scale(0.99);
+}
+
+.btn--primary {
+  background-color: var(--color-brand-cobalt);
+  color: var(--color-on-brand);
+}
+
+.btn--primary:hover {
+  background-color: var(--color-brand-cobalt-hover);
+}
+
+.btn--inverse {
+  margin-top: var(--space-4);
+  background-color: var(--color-bg-card);
+  color: var(--color-brand-cobalt-ink);
+}
+
+.btn--inverse:hover {
+  background-color: var(--color-brand-cobalt-subtle);
+}
+
+.btn--inverse:focus-visible {
+  outline-color: var(--color-on-brand);
+}
+
+.btn--secondary {
+  background-color: var(--color-bg-card);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+}
+
+.btn--secondary:hover {
+  background-color: var(--color-bg-subtle);
+}
+
+/* Emergency 115 confirmation CTA (contrast >= 5.74:1 >= 4.5:1) */
+.btn--danger {
+  background-color: var(--color-status-danger-solid);
+  color: var(--color-on-brand);
+}
+
+.btn--danger:hover {
+  background-color: var(--color-status-danger-hover);
+}
+
+.btn--danger:focus-visible {
+  outline-color: var(--color-status-danger-solid);
+}
+
+/* ==========================================================================
+   4. MODULE CARDS & PICTOGRAMS (Border >= 3.44:1, 48×48 2px-stroke Pictograms)
+   ========================================================================== */
+
+.section-heading {
+  margin-top: var(--space-24);
+  margin-bottom: var(--space-10);
+  font-size: var(--font-size-app-heading);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.module-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.module-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 76px;
+  padding: var(--space-14) var(--space-16);
+  text-decoration: none;
+  color: inherit;
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-16);
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--duration-fast) var(--ease-out),
+              background-color var(--duration-fast) var(--ease-out);
+}
+
+.module-item:hover {
+  background-color: var(--color-bg-app);
+  border-color: var(--color-border-strong);
+}
+
+.module-item__pictogram {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+
+.module-item__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.module-item__title {
+  font-size: var(--font-size-app-label);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+}
+
+.module-item__meta {
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.module-item__chevron {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--color-text-secondary);
+}
+
+/* Upcoming ("Sắp có") Recessed Card */
+.module-upcoming {
+  padding: var(--space-14) var(--space-16);
+  border-radius: var(--radius-16);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-default);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.module-upcoming__title {
+  font-size: var(--font-size-app-body);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.module-upcoming__list {
+  font-size: var(--font-size-app-caption);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+/* ==========================================================================
+   5. BOTTOM 3-TAB NAVIGATION (Height 64px)
+   ========================================================================== */
+
+.tab-bar {
+  height: 64px;
+  flex-shrink: 0;
+  background-color: var(--color-bg-card);
+  border-top: 1px solid var(--color-border-default);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  z-index: 10;
+}
+
+.tab-bar__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.15;
+  position: relative;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.tab-bar__item:hover {
+  color: var(--color-text-primary);
+}
+
+.tab-bar__item--active {
+  color: var(--color-brand-cobalt);
+  font-weight: 600;
+}
+
+.tab-bar__item--active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 36px;
+  height: 2px;
+  border-radius: 0 0 var(--radius-2) var(--radius-2);
+  background-color: var(--color-brand-cobalt);
+}
+
+/* ==========================================================================
+   6. FLOATING 115 BUTTON & CONFIRMATION DIALOG (AGENTS.md Mandatory Spec)
+   ========================================================================== */
+
+.fab-115 {
+  position: absolute;
+  right: var(--space-16);
+  bottom: 80px; /* 64px tab bar + 16px clearance */
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  box-shadow: var(--shadow-fab);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  z-index: 20;
+  transition: transform var(--duration-fast) var(--ease-out),
+              box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.fab-115:hover {
+  transform: translateY(-1px);
+}
+
+.fab-115:active {
+  transform: scale(0.97);
+}
+
+/* Fixed <dialog> architecture: zero padding on <dialog>, inner .dialog-115__panel owns surface */
+.dialog-115 {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: calc(100% - var(--space-40));
+  max-width: 350px;
+  color: var(--color-text-primary);
+}
+
+.dialog-115::backdrop {
+  background-color: var(--color-bg-scrim);
+}
+
+.dialog-115__panel {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-16);
+  padding: var(--space-24);
+  box-shadow: var(--shadow-dialog);
+}
+
+.dialog-115__panel:focus {
+  outline: none;
+}
+
+.dialog-115__title {
+  font-size: var(--font-size-app-title);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+}
+
+.dialog-115__desc {
+  margin-top: var(--space-10);
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.dialog-115__actions {
+  margin-top: var(--space-20);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-10);
+}
+
+/* Fallback overlay layer when rendering hop-goi-115 standalone even if JS is disabled */
+.dialog-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background-color: var(--color-bg-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-20);
+}
+
+.dialog-backdrop-layer .dialog-115 {
+  position: static;
+  display: block;
+  width: 100%;
+  max-width: 350px;
+  margin: 0;
+}
+
+/* ==========================================================================
+   7. B6 LANDSCAPE SESSION HUD (844 × 390 — 1–2m Floor Distance)
+   ========================================================================== */
+
+.session-body {
+  background-color: var(--color-session-bg);
+  color: var(--color-session-text);
+}
+
+.session-body ::selection {
+  background-color: var(--color-session-selection);
+  color: var(--color-session-text);
+}
+
+.session-frame {
+  position: relative;
+  width: 100%;
+  max-width: 844px;
+  height: 390px;
+  margin: 0 auto;
+  background-color: var(--color-session-bg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Neutral sunlit camera stand-in + mandatory 74% dark overlay */
+.session-camera {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.session-camera__scene {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  filter: blur(5px);
+  transform: scale(1.04);
+}
+
+.session-camera__scrim {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-session-scrim);
+}
+
+/* Session Top Bar (56px, preserved across all B6 states) */
+.session-topbar {
+  position: relative;
+  z-index: 5;
+  height: 56px;
+  padding: 0 var(--space-24);
+  background-color: var(--color-session-topbar);
+  border-bottom: 1px solid var(--color-session-divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.session-topbar--danger {
+  background-color: var(--color-session-topbar-danger);
+}
+
+.session-topbar__context {
+  font-size: var(--font-size-session-bar);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-session-text);
+}
+
+.session-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.session-topbar__timer {
+  font-size: var(--font-size-session-bar);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--color-session-text-secondary);
+}
+
+.session-pause-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-8);
+  border: 1px solid var(--color-session-border);
+  background-color: var(--color-session-control-bg);
+  color: var(--color-session-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.session-pause-btn:hover {
+  background-color: var(--color-session-control-hover);
+}
+
+.session-pause-btn:focus-visible {
+  outline-color: var(--color-session-text);
+}
+
+/* Zero-CLS Center Stage (height 254px locked so warning band never shifts ring or prompt) */
+.session-stage {
+  position: relative;
+  z-index: 2;
+  height: 254px;
+  padding: var(--space-12) var(--space-40) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-40);
+}
+
+.rate-gauge {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.rate-gauge__dial {
+  position: relative;
+  width: 164px;
+  height: 164px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rate-gauge__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.rate-gauge__value {
+  position: relative;
+  font-size: var(--font-size-session-rate);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--color-session-text);
+}
+
+.rate-gauge__unit {
+  font-size: var(--font-size-session-bar);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-session-text-secondary);
+}
+
+/* Single Primary Prompt (ONE prompt only; optical dark disc backs ✓ for >= 6.87:1 on bright walls) */
+.session-prompt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  margin-bottom: var(--space-24);
+}
+
+.session-prompt__badge {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-session-surface);
+  border: 1.5px solid var(--color-status-correct-ring-border);
+  color: var(--color-status-correct);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.session-prompt__icon {
+  width: 32px;
+  height: 32px;
+}
+
+.session-prompt__text {
+  font-size: var(--font-size-session-prompt);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--color-session-text);
+}
+
+/* Amber Warning Band: 48px Bold, separated from 6px progress border by solid 2px dark channel */
+.session-warning-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--space-6);
+  height: 76px;
+  z-index: 3;
+  background-color: var(--color-status-warning);
+  border-bottom: 2px solid var(--color-session-bg);
+  color: var(--color-text-primary);
+  padding: 0 var(--space-40);
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.session-warning-band__icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+}
+
+.session-warning-band__label {
+  font-size: var(--font-size-session-band);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: var(--color-text-primary);
+}
+
+/* Full-screen Red Danger Overlay (b6-loi-nguy-hiem — >= 5.86:1 contrast across all lines) */
+.session-danger-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--space-6);
+  z-index: 4;
+  background-color: var(--color-session-danger-bg);
+  border-bottom: 2px solid var(--color-session-bg);
+  padding: 56px var(--space-40) var(--space-12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-12);
+}
+
+.session-danger-overlay__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 38px;
+  padding: var(--space-6) var(--space-14);
+  border-radius: var(--radius-full);
+  background-color: var(--color-session-danger-badge-bg);
+  border: 1px solid var(--color-session-danger-badge-border);
+  color: var(--color-session-text);
+  font-size: var(--font-size-session-bar);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+}
+
+.session-danger-overlay__command {
+  font-size: var(--font-size-session-prompt);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--color-session-text);
+}
+
+.session-danger-overlay__reason {
+  font-size: var(--font-size-session-subprompt);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-session-text);
+}
+
+.session-danger-overlay__note {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-session-bar);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-session-danger-subtle);
+}
+
+/* 6px Full-Width 5-Segment Progress Border (seg-todo = 3.31:1 >= 3:1, 5px segment gap) */
+.session-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  z-index: 6;
+  background-color: var(--color-session-bg);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.session-progress__seg {
+  height: 100%;
+  background-color: var(--color-session-seg-todo);
+}
+
+.session-progress__seg--done {
+  background-color: var(--color-session-seg-done);
+}
+
+.session-progress__seg--active {
+  background-color: var(--color-session-seg-active);
+}
+
+/* ==========================================================================
+   8. B7 PRACTICE RESULT SHEET (Scrollable, 16px Headings, Separate Compare Card)
+   ========================================================================== */
+
+.result-scroll {
+  flex: 1;
+  padding: var(--space-24) var(--space-20) var(--space-40);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.result-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.result-header__badge {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-12);
+  background-color: var(--color-status-correct-subtle);
+  border: 1px solid var(--color-status-correct-border);
+  color: var(--color-status-correct-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.result-header__title {
+  font-size: var(--font-size-app-display);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.result-header__meta {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.clinical-panel {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-16);
+  padding: var(--space-12) var(--space-16);
+  box-shadow: var(--shadow-card);
+}
+
+.clinical-panel__heading {
+  font-size: var(--font-size-app-heading);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-6);
+}
+
+.clinical-panel__body {
+  font-size: var(--font-size-app-body);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.step-list,
+.metric-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-height: 31px;
+  padding: 3px 0;
+}
+
+.metric-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-height: 29px;
+  padding: 3px 0;
+}
+
+.step-list__row + .step-list__row,
+.metric-list__row + .metric-list__row {
+  border-top: 1px solid var(--color-border-divider);
+}
+
+.step-list__name {
+  font-size: var(--font-size-app-body);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 26px;
+  padding: var(--space-4) var(--space-10);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-app-caption);
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.status-chip--unscored {
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-text-secondary);
+}
+
+.status-chip--correct {
+  background-color: var(--color-status-correct-subtle);
+  border: 1px solid var(--color-status-correct-border);
+  color: var(--color-status-correct-ink);
+}
+
+.metric-list__label {
+  font-size: var(--font-size-app-body);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.metric-list__value {
+  font-size: var(--font-size-app-body);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+}
+
+.metric-list__value--muted {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* Unlock Level 3 Callout with 48×48 Technical Pictogram */
+.unlock-callout {
+  background-color: var(--color-brand-cobalt-subtle);
+  border: 1px solid var(--color-brand-cobalt-border);
+  border-radius: var(--radius-16);
+  padding: var(--space-12) var(--space-16);
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.unlock-callout__pictogram {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+
+.unlock-callout__title {
+  font-size: var(--font-size-app-body);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-brand-cobalt-ink);
+}
+
+.unlock-callout__desc {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-app-caption);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.result-actions {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.result-disclaimer {
+  margin-top: var(--space-28);
+  font-size: var(--font-size-app-caption);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

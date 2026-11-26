@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <rect x="0.5" y="0.5" width="47" height="47" rx="11.5" fill="#E7F0FE" stroke="#5D82CE" stroke-width="1"/>
+  <!-- Loa phát lời nhắc -->
+  <path d="M11 20H16.5L24 13.5V34.5L16.5 28H11C9.9 28 9 27.1 9 26V22C9 20.9 9.9 20 11 20Z" fill="#FFFFFF" stroke="#0F1720" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Sóng âm thanh Cobalt -->
+  <path d="M29.5 18.5C31.7 20.7 31.7 27.3 29.5 29.5" stroke="#1751C5" stroke-width="2" stroke-linecap="round"/>
+  <path d="M34.5 14C38.5 18 38.5 30 34.5 34" stroke="#1751C5" stroke-width="2" stroke-linecap="round"/>
+</svg>

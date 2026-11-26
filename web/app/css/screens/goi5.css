@@ -1,0 +1,556 @@
+/* ==========================================================================
+   CSS riêng cho Gói 5 (Kết quả B7, Tiến độ A2, Cá nhân & Cài đặt A3)
+   100% sử dụng biến từ tokens.css — không có mã màu hex/rgb gán cứng.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. B7 TÓM TẮT NGANG (844 × 390 · Figma 92:992, 92:1012)
+   ========================================================================== */
+
+.b7-summary .session-warning-band {
+  bottom: 0;
+  height: 72px;
+  border-bottom: 0;
+  padding: 0 var(--space-24);
+}
+
+.b7-summary__stage {
+  position: relative;
+  z-index: 2;
+  height: 262px;
+  padding: var(--space-8) var(--space-24) var(--space-12);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-8);
+  cursor: pointer;
+}
+
+.b7-summary__label {
+  font-size: var(--font-size-session-bar);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-session-text-secondary);
+}
+
+.b7-summary__headline {
+  font-size: var(--font-size-session-band);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--color-session-text);
+  max-width: 780px;
+}
+
+.b7-summary__hint {
+  font-size: var(--font-size-session-bar);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--color-session-text-secondary);
+}
+
+.b7-summary__actions {
+  margin-top: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+/* ==========================================================================
+   2. B7 KẾT QUẢ CHI TIẾT DỌC (390 × 844+ · Figma 79:143, 79:199, 79:274, 79:311)
+   ========================================================================== */
+
+.result-header__badge--fail {
+  background-color: var(--color-status-warning);
+  border-color: var(--color-text-secondary);
+  color: var(--color-text-primary);
+}
+
+.result-header__badge--interrupted {
+  background-color: var(--color-bg-subtle);
+  border-color: var(--color-border-default);
+  color: var(--color-text-secondary);
+}
+
+.goi5-danger-panel {
+  border-color: var(--color-status-danger-solid);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.goi5-danger-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+}
+
+.goi5-danger-list__item {
+  font-size: var(--font-size-app-label);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+}
+
+.goi5-danger-panel__note {
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.goi5-timeline__time {
+  display: inline-block;
+  min-width: 36px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin-right: var(--space-4);
+}
+
+.goi5-practice-note {
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.goi5-interrupted-chip {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-4);
+}
+
+.goi5-interrupted-desc {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.result-actions--pushed {
+  margin-top: auto;
+  padding-top: var(--space-16);
+}
+
+.result-disclaimer--compact {
+  margin-top: var(--space-8);
+}
+
+/* ==========================================================================
+   3. KHUNG MÀN DỌC TAB (A2 TIẾN ĐỘ & A3 CÁ NHÂN) & MÀN CON (A3.1–A3.4)
+   ========================================================================== */
+
+.goi5-tab-scroll {
+  padding: var(--space-40) var(--space-20) var(--space-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+}
+
+.goi5-subscreen {
+  flex: 1;
+  padding: var(--space-24) var(--space-20) var(--space-34);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+}
+
+.goi5-back-nav {
+  display: flex;
+  align-items: center;
+  margin-left: calc(-1 * var(--space-6));
+  margin-bottom: calc(-1 * var(--space-6));
+}
+
+.goi5-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-10) 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--color-brand-cobalt);
+  font-size: var(--font-size-app-label);
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background-color var(--duration-fast) var(--ease-out),
+              color var(--duration-fast) var(--ease-out);
+}
+
+.goi5-back-btn:hover {
+  background-color: var(--color-brand-cobalt-subtle);
+  color: var(--color-brand-cobalt-ink);
+}
+
+.goi5-page-title {
+  font-size: var(--font-size-app-display);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+/* ==========================================================================
+   4. A2 TIẾN ĐỘ — BỘ LỌC MODULE, NHÓM NGÀY & TRẠNG THÁI TRỐNG (77:150, 77:207)
+   ========================================================================== */
+
+.goi5-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.goi5-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 56px;
+  padding: 0 var(--space-16);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-app-body);
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background-color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out),
+              color var(--duration-fast) var(--ease-out);
+}
+
+.goi5-filter-pill:hover {
+  background-color: var(--color-bg-subtle);
+}
+
+.goi5-filter-pill[aria-pressed="true"] {
+  background-color: var(--color-brand-cobalt);
+  border-color: var(--color-brand-cobalt);
+  color: var(--color-on-brand);
+}
+
+.goi5-local-note {
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  margin-top: calc(-1 * var(--space-4));
+}
+
+.goi5-date-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.goi5-date-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.goi5-date-group__heading {
+  font-size: var(--font-size-app-heading);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  margin-top: var(--space-4);
+}
+
+.goi5-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.goi5-empty-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+  margin-top: var(--space-4);
+}
+
+.goi5-tab-scroll:has(.goi5-hero-art),
+.goi5-subscreen:has(.goi5-hero-art) {
+  padding-inline: var(--space-16);
+}
+
+.goi5-hero-art {
+  flex-shrink: 0;
+  padding-bottom: 27px;
+  border-radius: var(--radius-16);
+  background-color: var(--color-brand-cobalt-subtle);
+  overflow: hidden;
+}
+
+.goi5-hero-art img {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+}
+
+.goi5-empty-title {
+  font-size: var(--font-size-app-title);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+}
+
+.goi5-empty-desc {
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+/* ==========================================================================
+   5. DANH SÁCH MENU & CÀI ĐẶT (A3, A3.1, A3.2, A3.3, A3.4)
+   ========================================================================== */
+
+.goi5-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.goi5-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-16);
+  border: 1px solid var(--color-border-default);
+  background-color: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out);
+}
+
+.goi5-row-btn--tall {
+  min-height: 68px;
+}
+
+.goi5-row-btn:hover {
+  background-color: var(--color-bg-app);
+  border-color: var(--color-border-strong);
+}
+
+.goi5-row-btn__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.goi5-row-btn__title {
+  font-size: var(--font-size-app-label);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+}
+
+.goi5-row-btn__subtitle {
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.goi5-row-btn__end {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--font-size-app-caption);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.goi5-row-btn__chevron {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--color-text-secondary);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.goi5-row-btn[aria-expanded="true"] .goi5-row-btn__chevron {
+  transform: rotate(90deg);
+}
+
+/* Công tắc bật/tắt chuẩn 44×24 bên trong dòng >= 68px (A3.1 · 77:343, 77:349) */
+.goi5-switch-pill {
+  flex-shrink: 0;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.goi5-row-btn[aria-checked="true"] .goi5-switch-pill {
+  background-color: var(--color-brand-cobalt);
+  justify-content: flex-end;
+}
+
+.goi5-switch-pill__thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-on-brand);
+}
+
+/* Thanh trượt âm lượng lời nhắc (A3.1 · 77:339) */
+.goi5-slider-card {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-16);
+  padding: var(--space-12) var(--space-16);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.goi5-slider-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.goi5-slider-card__label {
+  font-size: var(--font-size-app-label);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+}
+
+.goi5-slider-card__value {
+  font-size: var(--font-size-app-caption);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.goi5-range-input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  accent-color: var(--color-brand-cobalt);
+  cursor: pointer;
+}
+
+/* Thẻ thông tin tĩnh (A3.2 Quyền riêng tư · 77:382, 77:385, 77:388) */
+.goi5-info-card {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-16);
+  padding: var(--space-14) var(--space-16);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.goi5-info-card__title {
+  font-size: var(--font-size-app-heading);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.goi5-info-card__body {
+  font-size: var(--font-size-app-body);
+  font-weight: 400;
+  line-height: 1.48;
+  color: var(--color-text-primary);
+}
+
+.goi5-inline-panel {
+  margin-top: var(--space-6);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-12);
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.goi5-inline-panel__text {
+  font-size: var(--font-size-app-body);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.goi5-status-feedback {
+  padding: var(--space-10) var(--space-14);
+  border-radius: var(--radius-12);
+  background-color: var(--color-brand-cobalt-subtle);
+  border: 1px solid var(--color-brand-cobalt-border);
+  color: var(--color-brand-cobalt-ink);
+  font-size: var(--font-size-app-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.goi5-footer-action {
+  margin-top: auto;
+  padding-top: var(--space-16);
+}
+
+.goi5-version-note {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.goi5-body-copy {
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.goi5-muted-copy {
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}

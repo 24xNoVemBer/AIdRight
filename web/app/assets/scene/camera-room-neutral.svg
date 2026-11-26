@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 390" width="844" height="390" fill="none">
+  <!-- Cảnh phòng sáng trung tính nhìn từ góc máy đặt trên sàn cách 2 m (không có mặt người thật) -->
+  <!-- Tường sáng chính -->
+  <rect width="844" height="246" fill="#EAE6DE"/>
+  <!-- Mảng tường hứng sáng cửa sổ ngay sau vùng biểu tượng ✓ và lời nhắc trung tâm -->
+  <rect x="200" y="0" width="440" height="242" fill="#F8F7F4"/>
+  <!-- Tủ kệ trung tính bên trái -->
+  <rect x="28" y="18" width="156" height="228" rx="3" fill="#CFC8BC"/>
+  <rect x="40" y="32" width="132" height="58" rx="2" fill="#BEB6A8"/>
+  <rect x="40" y="102" width="132" height="58" rx="2" fill="#BEB6A8"/>
+  <rect x="40" y="172" width="132" height="60" rx="2" fill="#BEB6A8"/>
+  <!-- Khung cửa sáng bên phải -->
+  <rect x="652" y="0" width="192" height="246" fill="#E0DBD1"/>
+  <rect x="688" y="34" width="132" height="212" rx="3" fill="#D5CFC4"/>
+  <!-- Len chân tường -->
+  <rect x="0" y="238" width="844" height="10" fill="#CFC9BD"/>
+  <!-- Sàn phòng sáng trung tính -->
+  <rect x="0" y="248" width="844" height="142" fill="#C2BBB0"/>
+  <!-- Thảm tập sơ cứu trải dưới sàn -->
+  <polygon points="144,274 708,274 788,390 64,390" fill="#7D8691"/>
+  <polygon points="164,282 688,282 758,384 94,384" fill="#8B949F"/>
+  <!-- Khối thân búp bê tập CPR trung tính (không vẽ mặt người thật) -->
+  <path d="M320 336C326 318 360 312 426 312C492 312 526 318 534 336C538 346 506 354 426 354C346 354 316 346 320 336Z" fill="#C8D0D8" opacity="0.72"/>
+</svg>

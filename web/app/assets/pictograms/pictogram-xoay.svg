@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <rect x="0.5" y="0.5" width="47" height="47" rx="11.5" fill="#E7F0FE" stroke="#5D82CE" stroke-width="1"/>
+  <!-- Điện thoại dọc (nét đứt mờ) xoay sang điện thoại ngang -->
+  <rect x="11" y="10" width="13" height="22" rx="2.5" stroke="#0F1720" stroke-width="2" stroke-dasharray="3 3"/>
+  <rect x="15" y="23" width="24" height="14" rx="2.5" fill="#FFFFFF" stroke="#0F1720" stroke-width="2"/>
+  <!-- Mũi tên xoay ngang Cobalt -->
+  <path d="M28 11.5C33 11.5 36.5 15 36.5 19.5M33.5 17L36.5 20L39.5 17" stroke="#1751C5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

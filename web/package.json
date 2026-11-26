@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test vision/test/*.test.mjs"
+    "test": "node --test vision/test/*.test.mjs",
+    "test:app": "node --test app/test/*.test.mjs",
+    "test:instructor": "node --test instructor/test/*.test.mjs"
   }
 }

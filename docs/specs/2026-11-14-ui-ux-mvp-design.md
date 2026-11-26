@@ -231,7 +231,7 @@ Nhãn: **Đ1** là đợt 1, **Đ2** là đợt 2. Một gạch đầu dòng có
 3. **Module:** CPR, Cầm máu, và mục "Sắp có" (Tư thế nằm nghiêng an toàn, Hóc dị vật).
    - Mỗi module hiện % tiến độ và trạng thái bằng chữ.
    - Cầm máu không bị khoá sau CPR.
-4. **Lần tập gần nhất:** kết quả và lỗi chính, bấm vào để xem lại. Ẩn khi chưa tập lần nào.
+4. ~~Lần tập gần nhất~~ *(bỏ ngày 17/11)*. Kết quả và lỗi chính của lần tập trước nằm thành một dòng trong thẻ chính khi thẻ là bài đang học dở, ví dụ "Lần trước chưa đạt: tay rời ngực 4 lần". Lần trước đạt, hoặc thẻ là bài khác, thì không hiện dòng này. Xem lại đầy đủ ở tab Tiến độ.
 
 **A1 Chi tiết module (Đ1)**
 - Khi nào dùng (một câu).
@@ -283,10 +283,19 @@ Nhãn: **Đ1** là đợt 1, **Đ2** là đợt 2. Một gạch đầu dòng có
 - Không có ô đồng ý nghiên cứu ở đây. Việc đó quản lý ở D8.
 
 **A3.3 Trợ giúp & an toàn (Đ1)**
-- "Gặp cấp cứu thật? Gọi 115": màu trung tính, bấm xong phải xác nhận rồi mới gọi.
+- Không còn thẻ "Gặp cấp cứu thật? Gọi 115" trong màn. Gọi 115 chỉ nằm ở nút nổi trên Trang chủ (xem "Nút nổi gọi 115" bên dưới).
 - Xem lại thông báo an toàn, hướng dẫn đặt máy, câu hỏi thường gặp.
 - Báo lỗi qua email, không gửi video.
 - Nguồn quy trình, cố vấn y tế, phiên bản app.
+
+**Nút nổi gọi 115 (Đ1)** *(đổi ngày 17/11, thay thẻ 115 trong A3.3)*
+- Nút tròn 64 ở góc dưới bên phải, nền trắng có bóng nhẹ, bên trong là logo gọi cấp cứu: ống nghe đỏ (`status/danger`) cạnh bong bóng xám có chữ thập đỏ. Không có chữ trên nút; tên cho trình đọc màn hình là "Gọi 115".
+- Cách mép phải 16, cách thanh tab 16.
+- Chỉ có ở Trang chủ (cả 3 trạng thái).
+- Không có ở mọi màn khác: Tiến độ, Cá nhân, Trợ giúp & an toàn, phiên tập, căn chỉnh, đặt máy, kết quả, chế độ trạm. Trong phiên đã có bước luyện "Gọi 115", lại đang ép tim nên dễ chạm nhầm.
+- Bấm vào thì mở hộp xác nhận "Gọi 115 ngay bây giờ?" (Huỷ / Gọi 115). Chỉ nút trong hộp mới gọi.
+- Danh sách cuộn phải chừa khoảng trống dưới cùng (khoảng 84) để nút không che dòng cuối.
+- Figma: component `FAB/Gọi 115`, overlay `A3.3 · hộp gọi 115 (overlay)`.
 
 **A3.4 Mở chế độ trạm (Đ1)**
 - Quét QR trên web giảng viên, xem C1.
@@ -330,9 +339,13 @@ Mỗi module có một bộ cấu hình chuẩn bị riêng: đạo cụ, cách 
 - Đếm ngược 3-2-1.
 
 **B6 Phiên tập (Đ1)**, màn ngang, nền tối.
-- **Bố cục:**
+- **Bố cục** *(sửa ngày 17/11)*:
   - Thanh trên: module · cấp · bước, thời gian đã tập.
-  - Giữa màn: lời nhắc chữ to; vòng nhịp, đếm lần ép, đếm hơi thổi, chu kỳ.
+  - Giữa màn: vòng nhịp bên trái (số nhịp, màu theo trạng thái nhịp) và **một** lời nhắc chữ to bên phải. Khi đúng hoặc tạm dừng, lời nhắc có biểu tượng đứng trước (✓ đúng, ‖ tạm dừng).
+  - Cảnh báo (nhịp chậm/nhanh, tay rời ngực, máy nóng): dải màu hổ phách ở đáy màn, ngay trên viền tiến độ, ghi **tên lỗi** ("TAY RỜI NGỰC"). Lời nhắc to phía trên ghi **cách sửa** ("Giữ tay trên ngực"), chữ trắng, không lặp tên lỗi. Người tập sửa xong là dải ẩn ngay, không giữ lại, không có bước "đã sửa" cho cảnh báo; màn trở về trạng thái đúng nhịp. (Màn "đã sửa" chỉ dùng sau lỗi nguy hiểm.)
+  - Mép dưới màn: viền tiến độ cao 6, chạy hết chiều ngang, chia 5 đoạn (xong: trắng · đang làm: xám · chưa: xám mờ). Bước 1–4 chia theo bước; bước ép tim chia theo chu kỳ, chỉ cập nhật khi xong một chu kỳ. Không có chữ.
+  - Không hiện số lần ép, không đếm hơi thổi. Dải ở đáy chỉ có khi cảnh báo, không dùng cho trạng thái đúng hay đang đo.
+  - Lỗi nguy hiểm vẫn dùng lớp phủ đỏ toàn màn (dừng phiên).
 - **Theo cấp:**
   - Cấp 1: "đạt liên tiếp 2/3".
   - Cấp 2: danh sách bước.
@@ -469,7 +482,7 @@ Mỗi module có một bộ cấu hình chuẩn bị riêng: đạo cụ, cách 
 - Thẻ chia sẻ kết quả và PDF tự xuất cho người tự tập: đọc lên giống chứng chỉ.
 - Chọn giọng nam/nữ và tốc độ đọc: gấp đôi số file âm thanh phải ghi.
 - 🔥 chuỗi tập.
-- Thẻ đỏ "Gọi 115" trên Trang chủ.
+- Thẻ đỏ "Gọi 115" chiếm chỗ trong nội dung Trang chủ. (Chỉ có nút nổi nhỏ, xem "Nút nổi gọi 115".)
 - Nút "nhắc cả lớp" trên web.
 
 ### 5.4 Cách tổ chức file Figma

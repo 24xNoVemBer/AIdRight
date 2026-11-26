@@ -1,0 +1,133 @@
+@import url("../assets/fonts/fonts.css");
+
+:root {
+  /* ========================================================================
+     1. MÀU NỀN & BỀ MẶT (Figma: color/bg/*)
+     ======================================================================== */
+  --color-bg-app: #F8F7F4;
+  --color-bg-card: #FFFFFF;
+  --color-bg-subtle: #ECEAE4;
+  --color-bg-scrim: rgba(15, 23, 32, 0.60);
+
+  /* ========================================================================
+     2. MÀU CHỮ (Figma: color/text/* & color/on-brand)
+     ======================================================================== */
+  --color-text-primary: #0F1720;
+  --color-text-secondary: #3E4C59;
+  --color-text-muted: #4A5562;
+  --color-on-brand: #FFFFFF;
+
+  /* ========================================================================
+     3. MÀU THƯƠNG HIỆU COBALT — KHÔNG TÍM (Figma: color/brand/*)
+     ======================================================================== */
+  --color-brand-cobalt: #1751C5;
+  --color-brand-cobalt-hover: #12409E;
+  --color-brand-cobalt-deep: #0E3582;
+  --color-brand-on-cobalt-subtle: #EBF2FF;
+  --color-brand-on-cobalt-border: rgba(255, 255, 255, 0.36);
+  --color-brand-on-cobalt-divider: rgba(255, 255, 255, 0.22);
+  --color-brand-cobalt-subtle: #E7F0FE;
+  --color-brand-cobalt-border: #5D82CE;
+  --color-brand-cobalt-ink: #0F3A8D;
+
+  /* ========================================================================
+     4. VIỀN & ĐƯỜNG CHIA (Figma: color/border/* — Phi văn bản >= 3.0:1)
+     ======================================================================== */
+  --color-border-default: #7E868F;
+  --color-border-strong: #64748B;
+  --color-border-divider: #E2DFD7;
+
+  /* ========================================================================
+     5. MÀN PHIÊN TẬP B6 NỀN TỐI 1–2 M (Figma: color/session/*)
+     ======================================================================== */
+  --color-session-bg: #0B1015;
+  --color-session-scrim: rgba(11, 16, 21, 0.74);
+  --color-session-topbar: rgba(11, 16, 21, 0.82);
+  --color-session-topbar-danger: rgba(11, 16, 21, 0.44);
+  --color-session-surface: rgba(11, 16, 21, 0.68);
+  --color-session-control-bg: rgba(255, 255, 255, 0.08);
+  --color-session-control-hover: rgba(255, 255, 255, 0.16);
+  --color-session-border: rgba(255, 255, 255, 0.48);
+  --color-session-divider: rgba(255, 255, 255, 0.16);
+  --color-session-text: #FFFFFF;
+  --color-session-text-secondary: #E2E8F0;
+  --color-session-seg-done: #FFFFFF;
+  --color-session-seg-active: #A3B1C2;
+  --color-session-seg-todo: rgba(255, 255, 255, 0.36);
+  --color-session-danger-bg: rgba(185, 28, 28, 0.94);
+  --color-session-danger-subtle: #FFF1F2;
+  --color-session-danger-badge-bg: rgba(11, 16, 21, 0.36);
+  --color-session-danger-badge-border: rgba(255, 255, 255, 0.42);
+  --color-session-selection: rgba(34, 197, 94, 0.30);
+
+  /* ========================================================================
+     6. MÀU TRẠNG THÁI CHẤM ĐIỂM & CẤP CỨU (Figma: color/status/*)
+     ======================================================================== */
+  --color-status-correct: #22C55E;
+  --color-status-correct-ring-border: rgba(34, 197, 94, 0.44);
+  --color-status-correct-subtle: #DCFCE7;
+  --color-status-correct-border: #228B4E;
+  --color-status-correct-ink: #14532D;
+  --color-status-warning: #F59E0B;
+  --color-status-danger: #EF4444;
+  --color-status-danger-solid: #C81E1E;
+  --color-status-danger-hover: #A61919;
+
+  /* ========================================================================
+     7. KIỂU CHỮ (Figma: App/* & Session/* — Duy nhất Be Vietnam Pro)
+     ======================================================================== */
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --font-size-session-rate: 62px;
+  --font-size-session-prompt: 54px;
+  --font-size-session-band: 48px;
+  --font-size-session-subprompt: 24px;
+  --font-size-session-bar: 20px;
+
+  --font-size-app-display: 28px;
+  --font-size-app-title: 20px;
+  --font-size-app-heading: 16px;
+  --font-size-app-label: 15px;
+  --font-size-app-body: 14px;
+  --font-size-app-caption: 13px;
+
+  /* ========================================================================
+     8. KHOẢNG CÁCH (Figma: space/* — Hệ lưới 4px)
+     ======================================================================== */
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-34: 34px;
+  --space-40: 40px;
+  --space-88: 88px;
+
+  /* ========================================================================
+     9. BO GÓC (Figma: radius/*)
+     ======================================================================== */
+  --radius-2: 2px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-full: 9999px;
+
+  /* ========================================================================
+     10. ĐỘ NỔI & CHUYỂN ĐỘNG (Elevation & Motion)
+     ======================================================================== */
+  --shadow-card: 0 1px 2px rgba(15, 23, 32, 0.06);
+  --shadow-hero: 0 10px 24px -8px rgba(23, 81, 197, 0.28), 0 2px 6px -1px rgba(15, 23, 32, 0.10);
+  --shadow-fab: 0 8px 22px -4px rgba(15, 23, 32, 0.18), 0 2px 6px rgba(15, 23, 32, 0.09);
+  --shadow-dialog: 0 20px 44px -8px rgba(15, 23, 32, 0.32);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+}

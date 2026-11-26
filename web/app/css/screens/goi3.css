@@ -1,0 +1,432 @@
+/* ==========================================================================
+   FIRST AIDE — GÓI 3: CHUẨN BỊ PHIÊN TẬP & CĂN CHỈNH B1–B5 (goi3.css)
+   100% sử dụng biến từ tokens.css, tuyệt đối không gán mã màu cứng.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Bố cục màn dọc chuẩn bị B1, B2, B3 (390 × 844)
+   -------------------------------------------------------------------------- */
+
+.goi3-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-32) var(--space-20) var(--space-34);
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.goi3-nav-row {
+  margin-bottom: var(--space-16);
+  display: flex;
+  align-items: center;
+}
+
+.goi3-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 44px;
+  min-width: 44px;
+  padding: var(--space-8) var(--space-10) var(--space-8) var(--space-4);
+  margin-left: calc(-1 * var(--space-4));
+  border: 0;
+  border-radius: var(--radius-8);
+  background-color: transparent;
+  color: var(--color-brand-cobalt);
+  font-size: var(--font-size-app-label);
+  font-weight: 600;
+  line-height: 1.35;
+  transition: background-color var(--duration-fast) var(--ease-out),
+              color var(--duration-fast) var(--ease-out);
+}
+
+.goi3-back-btn:hover {
+  background-color: var(--color-brand-cobalt-subtle);
+  color: var(--color-brand-cobalt-ink);
+}
+
+.goi3-back-btn__icon {
+  flex-shrink: 0;
+}
+
+.goi3-title {
+  margin-bottom: var(--space-14);
+  font-size: var(--font-size-app-display);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.goi3-lead {
+  font-size: var(--font-size-app-heading);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.goi3-note {
+  margin-top: var(--space-14);
+  font-size: var(--font-size-app-caption);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.goi3-actions {
+  margin-top: auto;
+  padding-top: var(--space-20);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   2. B1 Chọn đạo cụ (79:6, 79:29)
+   -------------------------------------------------------------------------- */
+
+.goi3-prop-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.goi3-prop-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 76px;
+  padding: var(--space-12);
+  border-radius: var(--radius-16);
+  border: 1px solid var(--color-border-default);
+  background-color: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out);
+}
+
+.goi3-prop-row:hover {
+  background-color: var(--color-bg-app);
+  border-color: var(--color-border-strong);
+}
+
+.goi3-prop-row--selected,
+.goi3-prop-row--selected:hover {
+  background-color: var(--color-brand-cobalt-subtle);
+  border-color: var(--color-brand-cobalt);
+  box-shadow: none;
+}
+
+.goi3-prop-row__image {
+  flex: none;
+  object-fit: contain;
+}
+
+.goi3-prop-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.goi3-prop-row__title {
+  font-size: var(--font-size-app-label);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+}
+
+.goi3-prop-row__desc {
+  font-size: var(--font-size-app-caption);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.goi3-prop-row__badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--font-size-app-caption);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-brand-cobalt-ink);
+}
+
+/* --------------------------------------------------------------------------
+   3. B2 Đặt máy & B3 Xoay ngang / Tải bộ nhận diện / Lỗi mạng
+   -------------------------------------------------------------------------- */
+
+.goi3-body:has(.goi3-prop-list, .goi3-figure-box) {
+  padding-inline: var(--space-16);
+}
+
+.goi3-body:has(.goi3-figure-box--hero) {
+  padding-top: calc(var(--space-40) + var(--space-16));
+}
+
+.goi3-figure-box {
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-16);
+  background-color: var(--color-brand-cobalt-subtle);
+}
+
+.goi3-figure-box--setup {
+  padding-bottom: 46px;
+}
+
+.goi3-figure-box--hero {
+  padding-bottom: 27px;
+  margin-bottom: var(--space-24);
+}
+
+.goi3-figure-box img {
+  display: block;
+  max-width: 100%;
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+.goi3-figure-box__mirror {
+  transform: scaleX(-1);
+}
+
+.goi3-bullet-list {
+  list-style: none;
+  margin: var(--space-16) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.goi3-bullet-list__item {
+  position: relative;
+  padding-left: var(--space-16);
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.goi3-bullet-list__item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--space-8);
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-brand-cobalt);
+}
+
+.goi3-card {
+  margin-top: var(--space-16);
+  padding: var(--space-16);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-10);
+}
+
+.goi3-card .clinical-panel__heading {
+  margin-bottom: 0;
+}
+
+.goi3-card__body {
+  font-size: var(--font-size-app-label);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.goi3-progress-wrap {
+  margin-top: var(--space-20);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.goi3-byte-status {
+  margin-top: 0;
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   4. B4 Căn chỉnh camera ngang (844 × 390, nhìn từ 1–2 m)
+   -------------------------------------------------------------------------- */
+
+.goi3-camera-video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.goi3-b4-main {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  padding: var(--space-16) var(--space-32);
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  align-items: center;
+  gap: var(--space-24);
+}
+
+.goi3-align-box {
+  width: 400px;
+  height: 280px;
+  padding: var(--space-16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+}
+
+.goi3-align-target {
+  width: 260px;
+  height: 164px;
+  border-radius: var(--radius-8);
+  background-color: var(--color-session-surface);
+  border: 2px dashed var(--color-session-border);
+  padding: var(--space-12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.goi3-align-target--locked {
+  border: 1.5px solid var(--color-status-correct);
+}
+
+.goi3-align-target__label {
+  font-size: var(--font-size-app-body);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-session-text-secondary);
+}
+
+.goi3-align-box__caption {
+  font-size: var(--font-size-app-body);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-session-text-secondary);
+}
+
+.goi3-align-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-12);
+}
+
+.goi3-condition-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-10);
+}
+
+.goi3-condition-btn {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background-color: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.goi3-condition-btn:focus-visible {
+  outline: 2px solid var(--color-session-text);
+  outline-offset: 2px;
+}
+
+.goi3-align-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--font-size-session-bar);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-session-text);
+}
+
+.goi3-align-prompt__check {
+  flex-shrink: 0;
+  color: var(--color-status-correct);
+}
+
+.goi3-bleed-actions:empty {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   5. B5 Mục tiêu, tình huống & đếm ngược ngang (844 × 390)
+   -------------------------------------------------------------------------- */
+
+.goi3-b5-main {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  padding: var(--space-16) var(--space-40);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.goi3-b5-main--center {
+  align-items: center;
+  text-align: center;
+}
+
+.goi3-b5-content {
+  max-width: 764px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.goi3-b5-label {
+  font-size: var(--font-size-session-bar);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-session-text-secondary);
+}
+
+.goi3-b5-prompt {
+  font-size: var(--font-size-session-prompt);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--color-session-text);
+}
+
+.goi3-b5-sub {
+  font-size: var(--font-size-session-bar);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-session-text-secondary);
+}
+
+.goi3-b5-countdown {
+  font-size: 200px; /* Figma 80:172 Session/Countdown 200px cho cự ly 2 m */
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--color-session-text);
+}

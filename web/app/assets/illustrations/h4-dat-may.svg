@@ -1,0 +1,28 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 380" width="620" height="380">
+  
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    
+    <path d="M 440 330 L 60 226 A 390 390 0 0 1 286 -28 Z" fill="#1751C5" fill-opacity="0.12" stroke="none"/>
+    
+    <path d="M 440 330 L 262 152" stroke="#1751C5" stroke-width="3" stroke-dasharray="9 8"/>
+    
+    <rect x="222" y="104" width="96" height="96" rx="22" fill="#ECEAE4" stroke="#0F1720" stroke-width="3"/>
+    <path d="M 236 118 L 246 128 M 304 118 L 294 128 M 236 186 L 246 176 M 304 186 L 294 176" stroke="#0F1720" stroke-width="2.5"/>
+    
+    <path d="M 160 126 L 112 126 M 160 178 L 112 178" stroke="#0F1720" stroke-width="34"/>
+    <path d="M 160 126 L 112 126 M 160 178 L 112 178" stroke="#3E4C59" stroke-width="28"/>
+    <path d="M 170 130 L 230 146 M 170 174 L 230 158" stroke="#0F1720" stroke-width="22"/>
+    <path d="M 170 130 L 230 146 M 170 174 L 230 158" stroke="#FFFFFF" stroke-width="16"/>
+    <rect x="224" y="138" width="30" height="28" rx="10" fill="#FFFFFF" stroke="#0F1720" stroke-width="3"/>
+    <path d="M 168 118 L 168 186" stroke="#0F1720" stroke-width="48"/>
+    <circle cx="178" cy="152" r="21" fill="#0F1720"/>
+    
+    <path d="M 440 330 L 476 352 M 440 330 L 448 372 M 440 330 L 412 360" stroke="#0F1720" stroke-width="10"/>
+    <path d="M 440 330 L 476 352 M 440 330 L 448 372 M 440 330 L 412 360" stroke="#ECEAE4" stroke-width="5"/>
+    
+    <g transform="rotate(-45 440 330)">
+      <rect x="404" y="314" width="72" height="34" rx="7" fill="#0F1720" stroke="#0F1720" stroke-width="3"/>
+      <rect x="412" y="320" width="56" height="22" rx="3" fill="#1751C5"/>
+    </g>
+  </g>
+</svg>
