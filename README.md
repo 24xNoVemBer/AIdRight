@@ -36,6 +36,7 @@ Bên trả tiền đầu tiên là **đơn vị đào tạo sơ cứu và Chữ 
 
 | File | Nội dung |
 |---|---|
+| [docs/BAN-GIAO.md](docs/BAN-GIAO.md) | **Bắt đầu từ đây:** đã làm gì, chạy thử app/web/backend thế nào, việc tiếp theo |
 | [docs/specs/2026-11-14-huong-c-design.md](docs/specs/2026-11-14-huong-c-design.md) | Định hướng sản phẩm (hướng C): module, đạo cụ, 3 cấp học, người trả tiền, chức năng chính |
 | [docs/specs/2026-11-14-ui-ux-mvp-design.md](docs/specs/2026-11-14-ui-ux-mvp-design.md) | Thiết kế UI/UX cho MVP: bộ chuẩn thiết kế, sơ đồ, từng màn (nhãn Đ1/Đ2), link prototype. Phụ lục nội dung chuyên môn là bản nháp chờ cố vấn y tế |
 | [docs/plans/2026-11-15-figma-ui-mvp.md](docs/plans/2026-11-15-figma-ui-mvp.md) | Kế hoạch dựng bộ màn MVP trên Figma |
