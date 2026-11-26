@@ -146,7 +146,7 @@ export function createInstructorRouter(options = {}) {
 
     if (doc && entry) {
       const label = entry.stateLabels?.[resolvedState] || entry.title;
-      doc.title = `First AIde · Giảng viên — ${label}`;
+      doc.title = `AIdRight · Giảng viên — ${label}`;
     }
 
     const routeInfo = {

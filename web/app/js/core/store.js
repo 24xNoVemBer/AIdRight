@@ -1,5 +1,5 @@
 /**
- * Kho dữ liệu trung tâm của First AIde (Gói 0b).
+ * Kho dữ liệu trung tâm của AIdRight (Gói 0b).
  * Quản lý hồ sơ người học, tiến độ theo module · biến thể · cấp, cài đặt phiên tập,
  * danh sách SessionResult (hợp đồng giữa Gói 4 ghi và Gói 5 đọc) và bộ nhớ tạm runtime.
  */

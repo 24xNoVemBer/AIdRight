@@ -1,5 +1,5 @@
 ---
-name: "First AIde — Hệ Thiết Kế Hi-Fi Chốt (MVP Đ1)"
+name: "AIdRight — Hệ Thiết Kế Hi-Fi Chốt (MVP Đ1)"
 description: "Hệ thiết kế huấn luyện sơ cứu chuẩn lâm sàng: nền ấm gần gũi khi cầm tay, HUD quang học 2 m chuẩn thiết bị đo khi quỳ tập dưới sàn, tự chủ ngoại tuyến 100%."
 colors:
   bg-app: "#F8F7F4"
@@ -185,9 +185,9 @@ components:
     size: "64px"
 ---
 
-# Design System: First AIde — Hệ Thiết Kế Hi-Fi Chốt (MVP Đ1)
+# Design System: AIdRight — Hệ Thiết Kế Hi-Fi Chốt (MVP Đ1)
 
-> Tài liệu chuẩn duy nhất (Single Source of Truth) cho toàn bộ màn hình Đợt 1 của ứng dụng huấn luyện sơ cứu First AIde (duyệt chốt ngày 18/11).
+> Tài liệu chuẩn duy nhất (Single Source of Truth) cho toàn bộ màn hình Đợt 1 của ứng dụng huấn luyện sơ cứu AIdRight (duyệt chốt ngày 18/11).
 
 ## Overview
 

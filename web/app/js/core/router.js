@@ -1,5 +1,5 @@
 /**
- * Bộ định tuyến hash (#/<id>?state=<trạng thái>) cho vỏ ứng dụng First AIde (Gói 0b).
+ * Bộ định tuyến hash (#/<id>?state=<trạng thái>) cho vỏ ứng dụng AIdRight (Gói 0b).
  * Tự nạp CSS theo gói (css/screens/goi1..5.css), quản lý vòng đời render/destroy,
  * và hiển thị màn chờ "Chưa làm: <id>" an toàn khi tệp màn hình chưa được dựng.
  */

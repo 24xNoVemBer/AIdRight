@@ -541,14 +541,14 @@ export function createInstructorApi(initialFixtures = null) {
       const lines = under18
         ? [
             "MẪU PHIẾU ĐỒNG Ý THAM GIA NGHIÊN CỨU — LỚP HỌC VIÊN DƯỚI 18 TUỔI",
-            "Đơn vị: First AIde",
+            "Đơn vị: AIdRight",
             "1. Xác nhận đồng ý của Nhà trường (ký tên, đóng dấu).",
             "2. Xác nhận đồng ý của Phụ huynh / Người giám hộ hợp pháp.",
-            "Lưu ý: Máy chủ First AIde chỉ lưu mã số học sinh (ví dụ HS-01), không lưu họ tên và không lưu video.",
+            "Lưu ý: Máy chủ AIdRight chỉ lưu mã số học sinh (ví dụ HS-01), không lưu họ tên và không lưu video.",
           ]
         : [
             "MẪU PHIẾU ĐỒNG Ý THAM GIA NGHIÊN CỨU — HỌC VIÊN TRƯỞNG THÀNH",
-            "Đơn vị: First AIde",
+            "Đơn vị: AIdRight",
             "1. Học viên tự nguyện cho phép ghi nhận chỉ số kiểm tra trước, sau và sau 2 tuần phục vụ nghiên cứu ẩn danh.",
             "2. Video xử lý ngay trên thiết bị, không gửi lên máy chủ.",
             "3. Học viên có quyền rút đồng ý và yêu cầu xoá dữ liệu nghiên cứu bất kỳ lúc nào.",

@@ -1,5 +1,5 @@
 /**
- * Lớp lưu trữ bền vững trên thiết bị cho First AIde.
+ * Lớp lưu trữ bền vững trên thiết bị cho AIdRight.
  * Ưu tiên IndexedDB, dự phòng localStorage, cuối cùng là bộ nhớ tạm trong phiên.
  * Mọi thao tác đều bọc try/catch để không bao giờ làm vỡ luồng ứng dụng.
  */

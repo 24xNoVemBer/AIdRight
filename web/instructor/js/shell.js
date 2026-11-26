@@ -1,6 +1,6 @@
 /**
  * Thành phần khung desktop Web Giảng viên (Gói 7):
- * - Thanh bên 240px (Logo First AIde, mục "Lớp" Đ1, 3 mục Đ2 mờ không bấm được).
+ * - Thanh bên 240px (Logo AIdRight, mục "Lớp" Đ1, 3 mục Đ2 mờ không bấm được).
  * - Đầu trang chuẩn, thanh tab viên nang, bảng ngữ nghĩa <table>, chip quản trị phi lâm sàng.
  */
 

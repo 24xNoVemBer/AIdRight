@@ -1,7 +1,7 @@
 import { el, svgEl } from "./dom.js";
 
 /**
- * Logo (Figma: 90:238 — chữ "First AIde" với "AI" màu Cobalt thương hiệu)
+ * Logo (Figma: 90:238 — chữ "AIdRight" với "AI" màu Cobalt thương hiệu)
  */
 export function createLogo(props = {}) {
   const {
@@ -9,7 +9,7 @@ export function createLogo(props = {}) {
     inverse = false,
     showMark = false,
     href = null,
-    ariaLabel = "First AIde",
+    ariaLabel = "AIdRight",
   } = props;
 
   const classes = ["brand-logo"];
@@ -49,9 +49,8 @@ export function createLogo(props = {}) {
     : null;
 
   const wordmark = el("span", { "aria-hidden": "true" }, [
-    "First ",
     el("span", { className: "brand-logo__accent" }, "AI"),
-    "de",
+    "dRight",
   ]);
 
   if (href) {

@@ -10,7 +10,7 @@ export function createEmergency115Dialog(props = {}) {
   const {
     id = null,
     title = "Gọi 115 ngay bây giờ?",
-    description = "Chỉ gọi khi có cấp cứu thật. First AIde là công cụ luyện tập.",
+    description = "Chỉ gọi khi có cấp cứu thật. AIdRight là công cụ luyện tập.",
     cancelLabel = "Huỷ",
     confirmLabel = "Gọi 115",
     headingTag = "h2",

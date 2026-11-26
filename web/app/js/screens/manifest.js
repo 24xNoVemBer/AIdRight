@@ -1,5 +1,5 @@
 /**
- * Danh mục toàn bộ màn hình Đợt 1 (Đ1) của First AIde.
+ * Danh mục toàn bộ màn hình Đợt 1 (Đ1) của AIdRight.
  * Nguồn đối chiếu: docs/plans/ui-d1-plan.md (mục 5.1–5.4) và Figma xuất sẵn.
  * Tuyệt đối không đưa các màn Đợt 2 (Đ2) vào danh mục này.
  *

@@ -282,7 +282,7 @@ test("Gói 1 · A0c Quyền camera: chọn đúng hướng dẫn iOS / Android k
   findButtonByText(root, "Cho phép camera").click();
   await new Promise((r) => setTimeout(r, 15));
   assert.equal(router.getCurrentHash(), "#/a0c-quyen-camera?state=tu-choi-android");
-  assert.equal(root.textContent.includes("Chọn Ứng dụng › First AIde › Quyền"), true);
+  assert.equal(root.textContent.includes("Chọn Ứng dụng › AIdRight › Quyền"), true);
 
   // Bấm "Thử lại" sau khi người dùng đã cấp quyền trong Cài đặt -> vào Trang chủ
   allowCamera = true;

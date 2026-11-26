@@ -202,7 +202,7 @@ export const d0DangNhapScreen = {
           el(
             "p",
             { className: "ins-auth-card__desc" },
-            "Tài khoản do First AIde cấp cho đơn vị đào tạo."
+            "Tài khoản do AIdRight cấp cho đơn vị đào tạo."
           ),
         ]),
         form,

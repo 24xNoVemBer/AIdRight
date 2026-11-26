@@ -1,5 +1,5 @@
 /**
- * Dữ liệu mẫu dùng chung cho First AIde (Gói 0b).
+ * Dữ liệu mẫu dùng chung cho AIdRight (Gói 0b).
  * Toàn bộ con số, nhãn bước và dòng thời gian lấy nguyên văn từ Figma:
  * - Trang chủ · đang học (76:146) & A1 CPR (76:233)
  * - B7 Kết quả · đạt (79:143) & B7 Tóm tắt · đạt (92:992)

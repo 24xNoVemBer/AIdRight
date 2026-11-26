@@ -19,7 +19,7 @@ export const A0_WELCOME_SLIDES = Object.freeze({
     pictogramKind: "đặt máy",
     caption: "Điện thoại trên chân máy, nhìn người đang tập",
     title: "Camera xem bạn tập",
-    body: "Đặt điện thoại cách bạn khoảng 2 m. First AIde nhìn tư thế của bạn khi bạn tập trên búp bê tập CPR, gối hoặc thú bông.",
+    body: "Đặt điện thoại cách bạn khoảng 2 m. AIdRight nhìn tư thế của bạn khi bạn tập trên búp bê tập CPR, gối hoặc thú bông.",
     ctaLabel: "Tiếp",
   }),
   2: Object.freeze({
@@ -70,7 +70,7 @@ export const A0C_CAMERA_CONTENT = Object.freeze({
     pictogramKind: "camera",
     caption: "Camera nhìn tư thế, không quay phim",
     title: "Cho phép dùng camera",
-    body: "First AIde cần camera để nhìn tư thế của bạn. Video được xử lý trên máy, không lưu và không gửi đi.",
+    body: "AIdRight cần camera để nhìn tư thế của bạn. Video được xử lý trên máy, không lưu và không gửi đi.",
     allowLabel: "Cho phép camera",
     skipLabel: "Để sau",
   }),
@@ -80,7 +80,7 @@ export const A0C_CAMERA_CONTENT = Object.freeze({
     body: "Không có camera thì app không nhìn được tư thế của bạn. Bật lại theo các bước sau:",
     steps: Object.freeze([
       "Mở Cài đặt của iPhone",
-      "Chọn First AIde",
+      "Chọn AIdRight",
       "Bật Camera",
     ]),
     settingsLabel: "Mở Cài đặt",
@@ -92,7 +92,7 @@ export const A0C_CAMERA_CONTENT = Object.freeze({
     body: "Không có camera thì app không nhìn được tư thế của bạn. Bật lại theo các bước sau:",
     steps: Object.freeze([
       "Mở Cài đặt của máy",
-      "Chọn Ứng dụng › First AIde › Quyền",
+      "Chọn Ứng dụng › AIdRight › Quyền",
       "Chọn Máy ảnh › Cho phép khi dùng ứng dụng",
     ]),
     settingsLabel: "Mở Cài đặt",

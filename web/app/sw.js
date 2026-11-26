@@ -1,5 +1,5 @@
 /* ==========================================================================
-   First AIde — Service Worker ngoại tuyến (Cache theo version precache.json)
+   AIdRight — Service Worker ngoại tuyến (Cache theo version precache.json)
    Đọc { version, assets } từ ./precache.json (do tools/precache.mjs sinh tự động).
    Xoá cache cũ khi activate nhưng luôn giữ nguyên cache vision first-aide-vision-v1.
    ========================================================================== */
