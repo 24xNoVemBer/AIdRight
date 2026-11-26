@@ -5,7 +5,7 @@
 
 ## Làm
 
-1. Việc 0 trong kế hoạch: nhánh `be/tich-hop` từ `main`, 4 worktree `be-csdl`, `be-rpc`, `be-tram`, `be-web`, `supabase init`, `supabase start` (dùng chung), `.env.local` (không commit).
+1. Việc 0 trong kế hoạch: nhánh `be/tich-hop` từ `plan/backend-d1`, 4 worktree `be-csdl`, `be-rpc`, `be-tram`, `be-web`, `supabase init`, `supabase start` (dùng chung), `.env.local` (không commit).
 2. Đợt 1: giao đề 17 cho N1 và đề 20 phần việc 2 cho N4, chạy song song.
 3. Khi N1 xong, review theo mục "Trọng tâm khi review" rồi gộp `be/csdl` vào `be/tich-hop` và `db reset`. Sau đó giao đợt 2: đề 18 (N2), đề 19 (N3), đề 20 phần việc 5 (N4), chạy song song.
 4. Việc 6: gộp lần lượt, chạy đủ test sau mỗi lần gộp, đi tay luồng 5, 6, 7, viết `docs/backend-d1-check.md`.
