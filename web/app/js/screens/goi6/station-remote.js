@@ -11,7 +11,29 @@ import { createStorage } from "../../core/storage.js";
 import { getSupabasePublishableKey, getSupabaseUrl } from "../../../../shared/api-config.js";
 
 const DEFAULT_QUEUE_KEY = "station_pending_queue_v1";
+const QUEUE_LOCK_NAME = "aidright:station-queue";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+let inProcessQueueLockChain = Promise.resolve();
+
+function runWithQueueLock(taskFn) {
+  const execute = async () => {
+    const locks = globalThis.navigator?.locks;
+    if (locks && typeof locks.request === "function") {
+      try {
+        return await locks.request(QUEUE_LOCK_NAME, () => taskFn());
+      } catch {
+        // Fallback nếu môi trường trình duyệt từ chối Web Locks (ví dụ opaque origin)
+        return taskFn();
+      }
+    }
+    return taskFn();
+  };
+
+  const next = inProcessQueueLockChain.then(execute, execute);
+  inProcessQueueLockChain = next.catch(() => {});
+  return next;
+}
 
 function cloneSafe(value) {
   return JSON.parse(JSON.stringify(value));
@@ -202,64 +224,86 @@ export function createStationRemote(options = {}) {
     }
   }
 
-  function matchClassFilter(item, classId) {
-    if (!classId) {
-      return true;
+  function matchQueueFilter(item, { sessionId = null, classId = null } = {}) {
+    if (sessionId) {
+      return Boolean(item?.sessionId) && item.sessionId === sessionId;
     }
-    if (!item.classId) {
-      return true;
+    if (classId) {
+      return Boolean(item?.classId) && item.classId === classId;
     }
-    return item.classId === classId;
+    return true;
   }
 
-  async function getQueue({ classId = null } = {}) {
+  async function getQueue({ sessionId = null, classId = null } = {}) {
     const all = await readQueueFromStorage(storage, queueKey);
-    if (!classId) {
+    if (!sessionId && !classId) {
       return all;
     }
-    return all.filter((item) => matchClassFilter(item, classId));
+    return all.filter((item) => matchQueueFilter(item, { sessionId, classId }));
   }
 
-  async function getPendingCount({ classId = null } = {}) {
-    const list = await getQueue({ classId });
+  async function getPendingCount({ sessionId = null, classId = null } = {}) {
+    const list = await getQueue({ sessionId, classId });
     return list.length;
   }
 
-  async function enqueueResult({ studentId, isTest = false, result = {}, classId = null, meta = null } = {}) {
+  async function enqueueResult({
+    sessionId = null,
+    studentId,
+    isTest = false,
+    result = {},
+    classId = null,
+    meta = null,
+  } = {}) {
     const id = ensureResultUuid(result?.id);
     const cleanResult = cloneSafe({ ...result, id });
-    const queue = await readQueueFromStorage(storage, queueKey);
-
+    const effectiveSessionId = sessionId || sessionContext?.session?.id || null;
     const effectiveClassId = classId || sessionContext?.class?.id || null;
-    const existingIdx = queue.findIndex((item) => item?.result?.id === id);
-    const entry = {
-      id,
-      classId: effectiveClassId,
-      studentId: String(studentId || ""),
-      isTest: Boolean(isTest),
-      result: cleanResult,
-      ...(meta ? { meta: cloneSafe(meta) } : {}),
-      queuedAt: new Date().toISOString(),
-    };
 
-    if (existingIdx >= 0) {
-      queue[existingIdx] = entry;
-    } else {
-      queue.push(entry);
-    }
+    return runWithQueueLock(async () => {
+      const prevQueue = await readQueueFromStorage(storage, queueKey);
+      const queue = cloneSafe(prevQueue);
+      const existingIdx = queue.findIndex((item) => item?.result?.id === id);
+      const entry = {
+        id,
+        sessionId: effectiveSessionId,
+        classId: effectiveClassId,
+        studentId: String(studentId || ""),
+        isTest: Boolean(isTest),
+        result: cleanResult,
+        ...(meta ? { meta: cloneSafe(meta) } : {}),
+        queuedAt: new Date().toISOString(),
+      };
 
-    await writeQueueToStorage(storage, queueKey, queue);
-    const pendingCount = effectiveClassId
-      ? queue.filter((item) => matchClassFilter(item, effectiveClassId)).length
-      : queue.length;
+      if (existingIdx >= 0) {
+        queue[existingIdx] = entry;
+      } else {
+        queue.push(entry);
+      }
 
-    return {
-      ok: false,
-      queued: true,
-      id,
-      entry,
-      pendingCount,
-    };
+      const persisted = await writeQueueToStorage(storage, queueKey, queue);
+      if (!persisted) {
+        // Không giữ mục chưa lưu bền trong memoryFallback để tránh báo pending giả
+        await writeQueueToStorage(storage, queueKey, prevQueue);
+      }
+      const activeQueue = persisted ? queue : prevQueue;
+      const pendingCount = activeQueue.filter((item) =>
+        matchQueueFilter(item, {
+          sessionId: effectiveSessionId,
+          classId: effectiveSessionId ? null : effectiveClassId,
+        })
+      ).length;
+
+      return {
+        ok: false,
+        queued: persisted,
+        persisted,
+        ...(persisted ? {} : { error: "storage_write_failed" }),
+        id,
+        entry,
+        pendingCount,
+      };
+    });
   }
 
   async function open({ qrToken, stationNumber } = {}) {
@@ -357,13 +401,22 @@ export function createStationRemote(options = {}) {
     };
   }
 
-  async function sendResult({ studentId, isTest = false, result = {}, classId = null, meta = null } = {}) {
+  async function sendResult({
+    sessionId = null,
+    studentId,
+    isTest = false,
+    result = {},
+    classId = null,
+    meta = null,
+  } = {}) {
     const id = ensureResultUuid(result?.id);
     const cleanResult = cloneSafe({ ...result, id });
+    const effectiveSessionId = sessionId || sessionContext?.session?.id || null;
     const effectiveClassId = classId || sessionContext?.class?.id || null;
 
     if (!stationToken) {
       const queuedRes = await enqueueResult({
+        sessionId: effectiveSessionId,
         studentId,
         isTest,
         result: cleanResult,
@@ -372,9 +425,10 @@ export function createStationRemote(options = {}) {
       });
       return {
         ok: false,
-        queued: true,
+        queued: queuedRes.queued,
+        persisted: queuedRes.persisted,
         status: 401,
-        error: "station_closed",
+        error: queuedRes.persisted ? "station_closed" : "storage_write_failed",
         isNetworkError: false,
         id,
         pendingCount: queuedRes.pendingCount,
@@ -383,18 +437,31 @@ export function createStationRemote(options = {}) {
 
     const res = await requestEndpoint("POST", "/results", {
       body: {
+        ...(effectiveSessionId ? { sessionId: effectiveSessionId } : {}),
         studentId: String(studentId || ""),
-        isTest: Boolean(isTest),
         result: cleanResult,
       },
       requireAuth: true,
     });
 
     if (res.status === 200 || res.status === 201) {
-      const pendingCount = await getPendingCount({ classId: effectiveClassId });
+      const pendingCount = await runWithQueueLock(async () => {
+        const all = await readQueueFromStorage(storage, queueKey);
+        const filtered = all.filter((item) => item?.result?.id !== id && item?.id !== id);
+        if (filtered.length !== all.length) {
+          await writeQueueToStorage(storage, queueKey, filtered);
+        }
+        return filtered.filter((item) =>
+          matchQueueFilter(item, {
+            sessionId: effectiveSessionId,
+            classId: effectiveSessionId ? null : effectiveClassId,
+          })
+        ).length;
+      });
       return {
         ok: true,
         queued: false,
+        persisted: true,
         duplicate: res.status === 200,
         status: res.status,
         id,
@@ -412,6 +479,7 @@ export function createStationRemote(options = {}) {
 
     if (shouldQueue) {
       const queuedRes = await enqueueResult({
+        sessionId: effectiveSessionId,
         studentId,
         isTest,
         result: cleanResult,
@@ -420,19 +488,24 @@ export function createStationRemote(options = {}) {
       });
       return {
         ok: false,
-        queued: true,
+        queued: queuedRes.queued,
+        persisted: queuedRes.persisted,
         status: res.status,
-        error: res.error,
+        error: queuedRes.persisted ? res.error : "storage_write_failed",
         isNetworkError: res.isNetworkError,
         id,
         pendingCount: queuedRes.pendingCount,
       };
     }
 
-    const pendingCount = await getPendingCount({ classId: effectiveClassId });
+    const pendingCount = await getPendingCount({
+      sessionId: effectiveSessionId,
+      classId: effectiveSessionId ? null : effectiveClassId,
+    });
     return {
       ok: false,
       queued: false,
+      persisted: false,
       status: res.status,
       error: res.error,
       isNetworkError: false,
@@ -441,95 +514,102 @@ export function createStationRemote(options = {}) {
     };
   }
 
-  async function flushQueue({ classId = null } = {}) {
-    const all = await readQueueFromStorage(storage, queueKey);
-    if (all.length === 0) {
-      return { ok: true, sentCount: 0, remainingCount: 0, pendingCount: 0 };
-    }
-
-    if (!stationToken) {
-      const remainingForClass = classId
-        ? all.filter((item) => matchClassFilter(item, classId)).length
-        : all.length;
-      return {
-        ok: false,
-        error: "station_closed",
-        sentCount: 0,
-        remainingCount: remainingForClass,
-        pendingCount: remainingForClass,
-      };
-    }
-
-    let sentCount = 0;
-    const remainingAll = [];
-    let aborted = false;
-    let lastError = null;
-
-    for (let i = 0; i < all.length; i += 1) {
-      const item = all[i];
-      if (!matchClassFilter(item, classId)) {
-        remainingAll.push(item);
-        continue;
-      }
-
-      if (aborted) {
-        remainingAll.push(item);
-        continue;
-      }
-
-      const res = await requestEndpoint("POST", "/results", {
-        body: {
-          studentId: item.studentId,
-          isTest: Boolean(item.isTest),
-          result: item.result,
-        },
-        requireAuth: true,
-      });
-
-      if (res.status === 200 || res.status === 201) {
-        sentCount += 1;
-        continue;
-      }
-
-      // Giữ nguyên thứ tự FIFO khi gặp lỗi mạng / lỗi máy chủ / phiên đóng
-      aborted = true;
-      lastError = res.error;
-      remainingAll.push(item);
-    }
-
-    await writeQueueToStorage(storage, queueKey, remainingAll);
-
-    const remainingForClass = classId
-      ? remainingAll.filter((item) => matchClassFilter(item, classId)).length
-      : remainingAll.length;
-
-    return {
-      ok: !aborted,
-      ...(lastError ? { error: lastError } : {}),
-      sentCount,
-      remainingCount: remainingForClass,
-      pendingCount: remainingForClass,
+  async function flushQueue({ sessionId = null, classId = null } = {}) {
+    const effectiveSessionId = sessionId ?? sessionContext?.session?.id ?? null;
+    const filter = {
+      sessionId: effectiveSessionId,
+      classId: effectiveSessionId ? null : classId,
     };
+
+    return runWithQueueLock(async () => {
+      const all = await readQueueFromStorage(storage, queueKey);
+      if (all.length === 0) {
+        return { ok: true, sentCount: 0, remainingCount: 0, pendingCount: 0 };
+      }
+
+      if (!stationToken) {
+        const remainingForFilter = all.filter((item) => matchQueueFilter(item, filter)).length;
+        return {
+          ok: false,
+          error: "station_closed",
+          sentCount: 0,
+          remainingCount: remainingForFilter,
+          pendingCount: remainingForFilter,
+        };
+      }
+
+      let sentCount = 0;
+      const remainingAll = [];
+      let aborted = false;
+      let lastError = null;
+
+      for (let i = 0; i < all.length; i += 1) {
+        const item = all[i];
+        if (!matchQueueFilter(item, filter)) {
+          remainingAll.push(item);
+          continue;
+        }
+
+        if (aborted) {
+          remainingAll.push(item);
+          continue;
+        }
+
+        const itemSessionId = item.sessionId || effectiveSessionId;
+        const res = await requestEndpoint("POST", "/results", {
+          body: {
+            ...(itemSessionId ? { sessionId: itemSessionId } : {}),
+            studentId: item.studentId,
+            result: item.result,
+          },
+          requireAuth: true,
+        });
+
+        if (res.status === 200 || res.status === 201) {
+          sentCount += 1;
+          continue;
+        }
+
+        // Giữ nguyên thứ tự FIFO khi gặp lỗi mạng / lỗi máy chủ / phiên đóng
+        aborted = true;
+        lastError = res.error;
+        remainingAll.push(item);
+      }
+
+      await writeQueueToStorage(storage, queueKey, remainingAll);
+
+      const remainingForFilter = remainingAll.filter((item) => matchQueueFilter(item, filter)).length;
+
+      return {
+        ok: !aborted,
+        ...(lastError ? { error: lastError } : {}),
+        sentCount,
+        remainingCount: remainingForFilter,
+        pendingCount: remainingForFilter,
+      };
+    });
   }
 
   async function updateQueuedStudent(resultId, newStudentId, metaPatch = null) {
-    const all = await readQueueFromStorage(storage, queueKey);
-    let updated = false;
-    const next = all.map((item) => {
-      if (item?.result?.id === resultId || item?.id === resultId) {
-        updated = true;
-        return {
-          ...item,
-          studentId: String(newStudentId || item.studentId),
-          ...(metaPatch ? { meta: { ...(item.meta || {}), ...cloneSafe(metaPatch) } } : {}),
-        };
+    return runWithQueueLock(async () => {
+      const all = await readQueueFromStorage(storage, queueKey);
+      let updated = false;
+      const next = all.map((item) => {
+        if (item?.result?.id === resultId || item?.id === resultId) {
+          updated = true;
+          return {
+            ...item,
+            studentId: String(newStudentId || item.studentId),
+            ...(metaPatch ? { meta: { ...(item.meta || {}), ...cloneSafe(metaPatch) } } : {}),
+          };
+        }
+        return item;
+      });
+      if (updated) {
+        await writeQueueToStorage(storage, queueKey, next);
       }
-      return item;
+      return updated;
     });
-    if (updated) {
-      await writeQueueToStorage(storage, queueKey, next);
-    }
-    return updated;
   }
 
   async function close() {

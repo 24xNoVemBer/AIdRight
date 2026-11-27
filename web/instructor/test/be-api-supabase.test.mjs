@@ -479,7 +479,11 @@ test("duoi-18-khong-gui-ten", async () => {
       },
       class_sessions: {
         insert: ({ payload }) => ({
-          data: payload.map((row, i) => ({ id: `sess-u18-${i + 1}`, ...row })),
+          data: payload.map((row, i) => ({
+            id: `sess-u18-${i + 1}`,
+            status: "chua-bat-dau",
+            ...row,
+          })),
           error: null,
         }),
       },
@@ -509,6 +513,20 @@ test("duoi-18-khong-gui-ten", async () => {
   assert.equal(res.ok, true);
   assert.equal(res.classItem.under18, true);
   assert.equal(res.classItem.studentCount, 2);
+
+  const sessionInsert = client.calls.find(
+    (c) => c.kind === "from" && c.table === "class_sessions" && c.action === "insert"
+  );
+  assert.ok(sessionInsert, "Phải chèn lịch buổi học vào bảng class_sessions");
+  assert.equal(sessionInsert.payload.length, 1);
+  for (const row of sessionInsert.payload) {
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(row, "status"),
+      false,
+      "createClass không được gửi cột status khi chèn class_sessions (để DB tự đặt default)"
+    );
+    assert.deepEqual(Object.keys(row).sort(), ["class_id", "kind", "scheduled_on"]);
+  }
 
   const studentInsert = client.calls.find(
     (c) => c.kind === "from" && c.table === "students" && c.action === "insert"
@@ -810,6 +828,7 @@ test("ghep-ten-tam-va-dong-y-va-vendor-esm", async () => {
     },
     rpc: {
       resolve_temp_student: () => ({ data: null, error: null }),
+      submit_consent: () => ({ data: { student_id: "stu-1" }, error: null }),
       withdraw_consent: () => ({ data: null, error: null }),
       live_session_view: () => ({
         data: {
@@ -859,16 +878,27 @@ test("ghep-ten-tam-va-dong-y-va-vendor-esm", async () => {
   );
   assert.deepEqual(tempUpdate.payload, { is_temp: false });
 
-  // Đánh dấu đã nộp phiếu đồng ý upsert bảng consents
+  // Đánh dấu đã nộp phiếu đồng ý gọi RPC submit_consent (không upsert trực tiếp bảng consents)
   const consentAfterMark = await api.markConsentSubmitted("cls-1", "stu-1", "10/3/2027");
   assert.equal(consentAfterMark.classId, "cls-1");
   assert.equal(consentAfterMark.submittedCount, 1);
-  const consentUpsert = client.calls.find(
+  const directConsentUpsert = client.calls.find(
     (c) => c.kind === "from" && c.table === "consents" && c.action === "upsert"
   );
-  assert.equal(consentUpsert.payload.student_id, "stu-1");
-  assert.equal(consentUpsert.payload.adult_on, "2027-03-10");
-  assert.equal(consentUpsert.payload.withdrawn_at, null);
+  assert.equal(
+    directConsentUpsert,
+    undefined,
+    "D8 không được gọi trực tiếp client.from('consents').upsert(...)"
+  );
+  const submitConsentRpc = client.calls.find(
+    (c) => c.kind === "rpc" && c.fnName === "submit_consent"
+  );
+  assert.ok(submitConsentRpc, "markConsentSubmitted phải gọi RPC submit_consent");
+  assert.deepEqual(submitConsentRpc.params, {
+    p_class_id: "cls-1",
+    p_student_id: "stu-1",
+    p_submitted_on: "2027-03-10",
+  });
 
   // Rút đồng ý gọi RPC withdraw_consent
   await api.withdrawConsent("cls-1", "stu-1");
@@ -996,8 +1026,10 @@ test("danh-sach-lop-chi-tiet-hoc-vien-va-phieu-duoi-18", async () => {
           ],
           error: null,
         }),
-        upsert: () => ({ data: null, error: null }),
       },
+    },
+    rpc: {
+      submit_consent: () => ({ data: { student_id: "stu-hs01", under18: true }, error: null }),
     },
   });
 
@@ -1022,16 +1054,24 @@ test("danh-sach-lop-chi-tiet-hoc-vien-va-phieu-duoi-18", async () => {
   assert.equal(defaults.org, "Trường THPT Nguyễn Trãi");
   assert.equal(defaults.under18Codes.length, 4);
 
-  // Lớp dưới 18 đánh dấu đã nộp phải ghi cả school_on lẫn parent_on
+  // Lớp dưới 18 đánh dấu đã nộp phải đi qua RPC submit_consent (không upsert trực tiếp)
   const u18Consent = await api.markConsentSubmitted("cls-u18", "stu-hs01", "12/3/2027");
   assert.equal(u18Consent.under18, true);
   assert.equal(u18Consent.submittedCount, 1);
   assert.equal("displayName" in u18Consent.rows[0], false);
-  const upsertCall = client.calls.find(
+  const u18UpsertCall = client.calls.find(
     (c) => c.kind === "from" && c.table === "consents" && c.action === "upsert"
   );
-  assert.equal(upsertCall.payload.school_on, "2027-03-12");
-  assert.equal(upsertCall.payload.parent_on, "2027-03-12");
+  assert.equal(u18UpsertCall, undefined);
+  const u18SubmitRpc = client.calls.find(
+    (c) => c.kind === "rpc" && c.fnName === "submit_consent"
+  );
+  assert.ok(u18SubmitRpc);
+  assert.deepEqual(u18SubmitRpc.params, {
+    p_class_id: "cls-u18",
+    p_student_id: "stu-hs01",
+    p_submitted_on: "2027-03-12",
+  });
 
   const tpl = await api.exportConsentTemplate(true);
   assert.equal(tpl.filename, "mau-phieu-dong-y-duoi-18.txt");

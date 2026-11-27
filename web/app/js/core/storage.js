@@ -220,7 +220,7 @@ export function createStorage(options = {}) {
             return true;
           }
         }
-        return savedLocal || true;
+        return savedLocal;
       } catch {
         return false;
       }

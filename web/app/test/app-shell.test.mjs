@@ -415,8 +415,21 @@ test("Store & Storage: lưu/đọc qua IndexedDB và localStorage, chịu lỗi 
     },
   };
 
+  const brokenStorage = createStorage({ indexedDB: brokenIdb, localStorage: brokenLocal });
+  const persistedResult = await brokenStorage.set("probe_key", { ok: true });
+  assert.equal(
+    persistedResult,
+    false,
+    "storage.set() phải trả false khi cả IndexedDB lẫn localStorage đều ghi thất bại"
+  );
+  assert.deepEqual(
+    await brokenStorage.get("probe_key"),
+    { ok: true },
+    "Dữ liệu vẫn đọc tạm được từ memoryFallback trong phiên hiện tại"
+  );
+
   const resilientStore = createStore({
-    storage: createStorage({ indexedDB: brokenIdb, localStorage: brokenLocal }),
+    storage: brokenStorage,
   });
   await resilientStore.init();
   await resilientStore.updateProfile({ displayName: "Minh", onboarded: true });

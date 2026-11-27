@@ -23,6 +23,7 @@ import {
   getStationTestDangerMode,
   recordStationTurnResult,
 } from "./station-api.js";
+import { ensureResultUuid } from "./station-remote.js";
 import { ensureGoi6Stylesheet, isStaticStatePreview } from "./shared.js";
 
 const VALID_STATES = [
@@ -64,6 +65,44 @@ function buildCancelledTurnDom({ remainingSec = 5, onBackToRoster }) {
             size: "lg",
             fullWidth: false,
             onClick: onBackToRoster,
+          }),
+        ]),
+      ]),
+    ]
+  );
+}
+
+function buildSaveFailedDom({ onRetry, retrying = false }) {
+  return el(
+    "section",
+    {
+      className: "goi6-station-frame",
+      dataset: {
+        screen: "c4-luot-tap",
+        state: "luu-that-bai",
+      },
+    },
+    [
+      el("aside", { className: "goi6-station-aside" }, [
+        el(
+          "h1",
+          {
+            className: "goi6-station-heading goi6-station-heading--top",
+            role: "alert",
+          },
+          "Chưa lưu được kết quả."
+        ),
+      ]),
+      el("main", { className: "goi6-station-main" }, [
+        el("div", { className: "goi6-temp-form" }, [
+          createButton({
+            label: "Thử lại",
+            kind: "primary",
+            size: "lg",
+            fullWidth: false,
+            disabled: retrying,
+            attrs: { "aria-label": "Thử lưu lại kết quả lượt này" },
+            onClick: onRetry,
           }),
         ]),
       ]),
@@ -175,6 +214,14 @@ export async function render(ctx) {
     fallbackClassKey: params.classKey || "ctd-07-tap",
   });
 
+  // Chụp cố định ngữ cảnh lượt ngay khi bắt đầu để dùng nhất quán cho lần gửi đầu và mọi lần "Thử lại"
+  const turnSnapshot = {
+    sessionId: session.sessionId || classInfo.sessionId || null,
+    classKey: classInfo.classKey,
+    learner: session.activeLearner ? JSON.parse(JSON.stringify(session.activeLearner)) : null,
+    resultId: ensureResultUuid(),
+  };
+
   const isAssessmentTurn =
     params.mode === "kiem-tra" ||
     params.test === "1" ||
@@ -267,8 +314,11 @@ export async function render(ctx) {
       dangerErrors: mergedDangerErrors,
     });
 
-    await recordStationTurnResult(store, {
-      classKey: classInfo.classKey,
+    const turnPayload = {
+      turnId: turnSnapshot.resultId,
+      sessionId: turnSnapshot.sessionId,
+      classKey: turnSnapshot.classKey,
+      ...(turnSnapshot.learner ? { learner: turnSnapshot.learner } : {}),
       isAssessment: isAssessmentTurn,
       outcome: effectiveOutcome,
       primaryIssue: c5Summary.primaryIssue,
@@ -277,17 +327,47 @@ export async function render(ctx) {
       adviceText: c5Summary.adviceText,
       dangerErrors: mergedDangerErrors,
       metrics: rawEngineResult.metrics,
-    });
+    };
 
-    if (destroyed) {
-      return;
-    }
+    let retryingSave = false;
 
-    if (isAssessmentTurn) {
-      await go?.("c5t-da-ghi-lai");
-    } else {
-      await go?.("c5-ket-qua-ngan");
-    }
+    const persistAndNavigate = async () => {
+      if (destroyed || retryingSave) {
+        return;
+      }
+      retryingSave = true;
+      let saved = null;
+      try {
+        saved = await recordStationTurnResult(store, turnPayload);
+      } finally {
+        retryingSave = false;
+      }
+
+      if (destroyed) {
+        return;
+      }
+
+      if (saved && !saved.synced && saved.persisted === false) {
+        hostNode.setAttribute("data-state", "luu-that-bai");
+        hostNode.replaceChildren(
+          buildSaveFailedDom({
+            retrying: false,
+            onRetry: () => {
+              persistAndNavigate();
+            },
+          })
+        );
+        return;
+      }
+
+      if (isAssessmentTurn) {
+        await go?.("c5t-da-ghi-lai");
+      } else {
+        await go?.("c5-ket-qua-ngan");
+      }
+    };
+
+    await persistAndNavigate();
   }
 
   function switchToCancelledTurn() {

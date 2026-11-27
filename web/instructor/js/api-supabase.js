@@ -972,7 +972,6 @@ export function createSupabaseInstructorApi(client) {
         class_id: createdClass.id,
         kind: s.kind,
         scheduled_on: s.scheduled_on,
-        status: "chua-bat-dau",
       }));
 
       const { data: sessData, error: sessErr } = await client
@@ -980,7 +979,9 @@ export function createSupabaseInstructorApi(client) {
         .insert(sessionRowsToInsert)
         .select();
       assertNoError(sessErr, "Không thể tạo lịch buổi học.");
-      const insertedSessions = Array.isArray(sessData) ? sessData : sessionRowsToInsert;
+      const insertedSessions = Array.isArray(sessData)
+        ? sessData
+        : sessionRowsToInsert.map((s) => ({ ...s, status: "chua-bat-dau" }));
 
       const classItem = buildClassObject(createdClass, {
         orgName: org,
@@ -1360,31 +1361,23 @@ export function createSupabaseInstructorApi(client) {
     },
 
     async markConsentSubmitted(classId, studentId, dateStr = null) {
-      const clsRow = await loadClassRow(classId);
-      if (!clsRow || !studentId) {
+      if (!studentId) {
+        return null;
+      }
+      const targetClassId = classId || (await loadClassRow(null))?.id || null;
+      if (!targetClassId) {
         return null;
       }
 
-      const isoDate = parseUiDateToIso(dateStr || formatDateObjToUi(new Date()));
-      const consentPayload = clsRow.under18
-        ? {
-            student_id: studentId,
-            school_on: isoDate,
-            parent_on: isoDate,
-            withdrawn_at: null,
-          }
-        : {
-            student_id: studentId,
-            adult_on: isoDate,
-            withdrawn_at: null,
-          };
-
-      const { error } = await client
-        .from("consents")
-        .upsert(consentPayload, { onConflict: "student_id" });
+      const submittedOn = parseUiDateToIso(dateStr || formatDateObjToUi(new Date()));
+      const { error } = await client.rpc("submit_consent", {
+        p_class_id: targetClassId,
+        p_student_id: studentId,
+        p_submitted_on: submittedOn,
+      });
       assertNoError(error, "Không thể ghi nhận phiếu đồng ý.");
 
-      return this.getConsentList(clsRow.id);
+      return this.getConsentList(targetClassId);
     },
 
     async withdrawConsent(classId, studentId) {

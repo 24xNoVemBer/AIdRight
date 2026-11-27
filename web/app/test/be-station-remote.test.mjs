@@ -456,3 +456,187 @@ test("station-api chế độ live: thăm dò mở trạm khi 409, đóng trạm
     );
   });
 });
+
+test("hang-doi-theo-sessionId: flushQueue chỉ gửi đúng buổi đang mở, giữ nguyên mục buổi khác và mục cũ thiếu sessionId", async () => {
+  const backingLocal = createFakeLocalStorage();
+  const storage = createStorage({ indexedDB: null, localStorage: backingLocal });
+  let activeSessionId = "50000000-0000-4000-8000-0000000000a1";
+  let offline = true;
+  const postedBodies = [];
+
+  // Bơm trước 1 mục legacy thiếu sessionId trong storage
+  await storage.set("station_pending_queue_v1", [
+    {
+      id: "99999999-9999-4999-8999-999999999999",
+      classId: "cls-same",
+      studentId: "stu-legacy",
+      isTest: false,
+      result: sampleSessionResult({ id: "99999999-9999-4999-8999-999999999999" }),
+      queuedAt: "2026-11-26T01:00:00.000Z",
+    },
+  ]);
+
+  const fetchImpl = async (url, init) => {
+    const pathname = new URL(url).pathname;
+    if (pathname.endsWith("/open")) {
+      return makeJsonResponse(200, {
+        stationToken: `tok_${activeSessionId}`,
+        stationId: `st_${activeSessionId}`,
+        class: { id: "cls-same", name: "CTĐ-07", kind: "thuong", under18: false },
+        session: { id: activeSessionId, kind: activeSessionId.endsWith("a1") ? "tap" : "kiem-tra-sau" },
+        assignment: { module: "cpr", level: 2, prop: "bup-be" },
+      });
+    }
+    if (pathname.endsWith("/results")) {
+      if (offline) {
+        throw new TypeError("Offline");
+      }
+      const parsed = JSON.parse(init.body);
+      postedBodies.push(parsed);
+      return makeJsonResponse(201, { id: parsed.result.id, includeInResearch: false });
+    }
+    return makeJsonResponse(404, { error: "not_found" });
+  };
+
+  const remote = createStationRemote({
+    baseUrl: "http://127.0.0.1:54321",
+    fetchImpl,
+    storage,
+  });
+
+  // Mở buổi A (tập), mất mạng -> lưu kết quả gắn đúng sessionId A
+  await remote.open({ qrToken: "qr_session_A", stationNumber: 2 });
+  const idA = "aaaa0001-0000-4000-8000-000000000001";
+  const resA = await remote.sendResult({
+    studentId: "stu-01",
+    isTest: false,
+    result: sampleSessionResult({ id: idA }),
+  });
+  assert.equal(resA.queued, true);
+  assert.equal(resA.persisted, true);
+  assert.equal(await remote.getPendingCount({ sessionId: activeSessionId }), 1);
+
+  // Mở buổi B (kiểm tra sau) của CÙNG LỚP khi đã có mạng -> không được gửi mục buổi A hay mục legacy
+  activeSessionId = "50000000-0000-4000-8000-0000000000b2";
+  offline = false;
+  await remote.open({ qrToken: "qr_session_B", stationNumber: 2 });
+  const flushB = await remote.flushQueue({ sessionId: activeSessionId, classId: "cls-same" });
+  assert.equal(flushB.ok, true);
+  assert.equal(flushB.sentCount, 0);
+  assert.equal(flushB.remainingCount, 0);
+  assert.equal(postedBodies.length, 0, "Tuyệt đối không gửi lượt buổi A hoặc mục legacy sang buổi B");
+  assert.equal((await remote.getQueue()).length, 2, "Mục buổi A và mục legacy phải còn nguyên trên máy");
+
+  // Mở lại buổi A -> gửi đúng mục buổi A kèm sessionId (không gửi isTest), giữ lại mục legacy
+  activeSessionId = "50000000-0000-4000-8000-0000000000a1";
+  await remote.open({ qrToken: "qr_session_A", stationNumber: 2 });
+  const flushA = await remote.flushQueue({ sessionId: activeSessionId, classId: "cls-same" });
+  assert.equal(flushA.ok, true);
+  assert.equal(flushA.sentCount, 1);
+  assert.equal(flushA.remainingCount, 0);
+  assert.equal(postedBodies.length, 1);
+  assert.equal(postedBodies[0].sessionId, activeSessionId);
+  assert.equal("isTest" in postedBodies[0], false, "Client mới không gửi isTest");
+  assert.equal(postedBodies[0].result.id, idA);
+
+  const leftover = await remote.getQueue();
+  assert.equal(leftover.length, 1);
+  assert.equal(leftover[0].id, "99999999-9999-4999-8999-999999999999");
+});
+
+test("hang-doi-web-locks-va-luu-ben-that-bai: tuần tự hoá ghi song song bằng Web Locks/fallback và báo persisted=false khi storage hỏng", async () => {
+  const backingLocal = createFakeLocalStorage();
+  const slowStorage = {
+    async get(k, fallback = []) {
+      await new Promise((r) => setTimeout(r, 15));
+      const raw = backingLocal.getItem(k);
+      return raw ? JSON.parse(raw) : fallback;
+    },
+    async set(k, v) {
+      await new Promise((r) => setTimeout(r, 15));
+      backingLocal.setItem(k, JSON.stringify(v));
+      return true;
+    },
+  };
+
+  const lockNames = [];
+  const prevNavDesc = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  let lockChain = Promise.resolve();
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: {
+      onLine: true,
+      locks: {
+        async request(name, cb) {
+          lockNames.push(name);
+          const next = lockChain.then(() => cb());
+          lockChain = next.catch(() => {});
+          return next;
+        },
+      },
+    },
+  });
+
+  try {
+    const remote = createStationRemote({
+      baseUrl: "http://127.0.0.1:54321",
+      storage: slowStorage,
+      fetchImpl: async () => {
+        throw new TypeError("Offline");
+      },
+    });
+
+    await Promise.all([
+      remote.enqueueResult({
+        sessionId: "50000000-0000-4000-8000-0000000000a1",
+        classId: "cls-1",
+        studentId: "stu-1",
+        result: sampleSessionResult({ id: "11111111-1111-4111-8111-111111111111" }),
+      }),
+      remote.enqueueResult({
+        sessionId: "50000000-0000-4000-8000-0000000000a1",
+        classId: "cls-1",
+        studentId: "stu-2",
+        result: sampleSessionResult({ id: "22222222-2222-4222-8222-222222222222" }),
+      }),
+    ]);
+
+    const q = await remote.getQueue();
+    assert.equal(q.length, 2, "Hai thao tác enqueue song song không được ghi đè mất mục của nhau");
+    assert.ok(lockNames.includes("aidright:station-queue"), "Phải dùng Web Locks khi trình duyệt hỗ trợ");
+  } finally {
+    if (prevNavDesc) {
+      Object.defineProperty(globalThis, "navigator", prevNavDesc);
+    } else {
+      delete globalThis.navigator;
+    }
+  }
+
+  // Trường hợp cả IDB và localStorage hỏng -> storage.set() trả false
+  const failingStorage = createStorage({
+    indexedDB: null,
+    localStorage: {
+      getItem() {
+        throw new Error("Quota");
+      },
+      setItem() {
+        throw new Error("Quota");
+      },
+    },
+  });
+  const failingRemote = createStationRemote({
+    baseUrl: "http://127.0.0.1:54321",
+    storage: failingStorage,
+    fetchImpl: async () => {
+      throw new TypeError("Offline");
+    },
+  });
+  const res = await failingRemote.enqueueResult({
+    sessionId: "50000000-0000-4000-8000-0000000000a1",
+    classId: "cls-1",
+    studentId: "stu-1",
+    result: sampleSessionResult({ id: "33333333-3333-4333-8333-333333333333" }),
+  });
+  assert.equal(res.persisted, false);
+  assert.equal(res.queued, false);
+});

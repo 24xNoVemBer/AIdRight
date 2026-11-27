@@ -4,6 +4,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createStorage } from "../js/core/storage.js";
+import { createStationRemote } from "../js/screens/goi6/station-remote.js";
+import { createSupabaseRestClient, handleResults } from "../../../supabase/functions/station/handlers.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
@@ -260,7 +263,7 @@ test(
 
     // Buổi học lớp thường và lớp dưới 18
     const liveQrRegular = `Reg_${randomBase64Url(20)}`;
-    await db.post("class_sessions", {
+    const [regularSession] = await db.post("class_sessions", {
       class_id: regularClass.id,
       kind: "tap",
       status: "dang-dien-ra",
@@ -338,12 +341,12 @@ test(
       pilotStation2Token = openSt3.json.stationToken;
     });
 
-    // Kịch bản 2: ket-qua-gui-trung-khong-nhan-doi
-    await t.test("ket-qua-gui-trung-khong-nhan-doi: gửi cùng result.id hai lần -> 201 rồi 200, bảng có 1 dòng", async () => {
+    // Kịch bản 2: ket-qua-gui-trung-khong-nhan-doi + đối chiếu sessionId & studentId
+    await t.test("ket-qua-gui-trung-khong-nhan-doi: gửi cùng result.id hai lần -> 201 rồi 200, khác buổi/học viên -> 409", async () => {
       const dupId = crypto.randomUUID();
       const body = {
+        sessionId: pilotSession.id,
         studentId: adultWithConsent.id,
-        isTest: true,
         result: buildValidResult(dupId),
       };
 
@@ -359,9 +362,34 @@ test(
       });
       assert.equal(second.status, 200);
 
+      // Cùng result.id và cùng buổi nhưng đổi sang học viên khác -> 409 result_id_conflict
+      const diffStudent = await callStation(LOCAL_URL, "POST", "/results", {
+        token: pilotStationToken,
+        body: {
+          sessionId: pilotSession.id,
+          studentId: adultNoConsent.id,
+          result: buildValidResult(dupId),
+        },
+      });
+      assert.equal(diffStudent.status, 409);
+      assert.equal(diffStudent.json?.error, "result_id_conflict");
+
+      // Gửi sai sessionId -> 409 session_mismatch
+      const wrongSession = await callStation(LOCAL_URL, "POST", "/results", {
+        token: pilotStationToken,
+        body: {
+          sessionId: regularSession.id,
+          studentId: adultWithConsent.id,
+          result: buildValidResult(crypto.randomUUID()),
+        },
+      });
+      assert.equal(wrongSession.status, 409);
+      assert.equal(wrongSession.json?.error, "session_mismatch");
+
       const rows = await db.get(`turn_results?id=eq.${dupId}`);
       assert.equal(rows.length, 1);
       assert.equal(rows[0].include_in_research, true);
+      assert.equal(rows[0].is_test, true);
     });
 
     // Kịch bản 3: nghien-cuu-can-dong-y
@@ -370,8 +398,8 @@ test(
       const r1 = await callStation(LOCAL_URL, "POST", "/results", {
         token: pilotStationToken,
         body: {
+          sessionId: pilotSession.id,
           studentId: adultNoConsent.id,
-          isTest: true,
           result: buildValidResult(resNoConsentId),
         },
       });
@@ -380,7 +408,7 @@ test(
       const [rowNoConsent] = await db.get(`turn_results?id=eq.${resNoConsentId}`);
       assert.equal(rowNoConsent.include_in_research, false);
 
-      // Lớp thường kể cả có phiếu đồng ý cũng phải include_in_research = false
+      // Lớp thường kể cả có phiếu đồng ý cũng phải include_in_research = false; is_test lấy từ buổi tap (false) dù client gửi isTest: true
       const openReg = await callStation(LOCAL_URL, "POST", "/open", {
         body: { qrToken: liveQrRegular, stationNumber: 1 },
       });
@@ -389,14 +417,16 @@ test(
       const rReg = await callStation(LOCAL_URL, "POST", "/results", {
         token: openReg.json.stationToken,
         body: {
+          sessionId: regularSession.id,
           studentId: regularStudent.id,
-          isTest: false,
+          isTest: true,
           result: buildValidResult(regResId),
         },
       });
       assert.equal(rReg.status, 201);
       const [rowReg] = await db.get(`turn_results?id=eq.${regResId}`);
       assert.equal(rowReg.include_in_research, false);
+      assert.equal(rowReg.is_test, false);
     });
 
     // Kịch bản 4: tram-ten-tam-duoi-18-chi-ma + roster + heartbeat
@@ -427,11 +457,11 @@ test(
       const idFull = crypto.randomUUID();
       const rPartial = await callStation(LOCAL_URL, "POST", "/results", {
         token: u18Token,
-        body: { studentId: u18PartialConsent.id, isTest: false, result: buildValidResult(idPartial) },
+        body: { sessionId: u18Session.id, studentId: u18PartialConsent.id, result: buildValidResult(idPartial) },
       });
       const rFull = await callStation(LOCAL_URL, "POST", "/results", {
         token: u18Token,
-        body: { studentId: u18FullConsent.id, isTest: false, result: buildValidResult(idFull) },
+        body: { sessionId: u18Session.id, studentId: u18FullConsent.id, result: buildValidResult(idFull) },
       });
       assert.equal(rPartial.status, 201);
       assert.equal(rFull.status, 201);
@@ -471,15 +501,15 @@ test(
       assert.ok(u18Session.id);
     });
 
-    // Kịch bản 6: khong-luu-anh
-    await t.test("khong-luu-anh: result có trường lạ chứa chuỗi base64 > 64 KB -> 413 payload_too_large", async () => {
+    // Kịch bản 6: khong-luu-anh & schema-validation
+    await t.test("khong-luu-anh: > 64 KB -> 413 payload_too_large; trường lạ hoặc nhãn > 256 ký tự -> 400 invalid_result", async () => {
       const oversizedId = crypto.randomUUID();
       const bigBase64 = `data:image/jpeg;base64,${"A".repeat(70000)}`;
       const res = await callStation(LOCAL_URL, "POST", "/results", {
         token: pilotStationToken,
         body: {
+          sessionId: pilotSession.id,
           studentId: adultWithConsent.id,
-          isTest: false,
           result: buildValidResult(oversizedId, { snapshotImage: bigBase64 }),
         },
       });
@@ -488,6 +518,138 @@ test(
 
       const rows = await db.get(`turn_results?id=eq.${oversizedId}`);
       assert.equal(rows.length, 0);
+
+      // Trường lạ kích thước nhỏ (< 64 KB) bị từ chối bởi schema validation (400)
+      const extraFieldId = crypto.randomUUID();
+      const extraFieldRes = await callStation(LOCAL_URL, "POST", "/results", {
+        token: pilotStationToken,
+        body: {
+          sessionId: pilotSession.id,
+          studentId: adultWithConsent.id,
+          result: buildValidResult(extraFieldId, { tinyThumb: "data:image/gif;base64,R0lGODlhAQABAIAAAP///" }),
+        },
+      });
+      assert.equal(extraFieldRes.status, 400);
+      assert.equal(extraFieldRes.json?.error, "invalid_result");
+    });
+
+    // Kịch bản 7 (Đ2A): gửi đồng thời cùng UUID (1x 201 + 1x 200) và đóng buổi xen giữa xác thực & ghi
+    await t.test("d2a-dong-buoi-xen-giua-va-gui-dong-thoi: 2 request song song -> 1x 201 + 1x 200; đóng buổi xen giữa xác thực và RPC -> 401 station_closed, 0 dòng mới, giữ hàng đợi", async () => {
+      // 1. Hai request đồng thời cùng UUID trên Edge Function thật
+      const concId = crypto.randomUUID();
+      const concBody = {
+        sessionId: pilotSession.id,
+        studentId: adultWithConsent.id,
+        result: buildValidResult(concId),
+      };
+      const [concA, concB] = await Promise.all([
+        callStation(LOCAL_URL, "POST", "/results", { token: pilotStationToken, body: concBody }),
+        callStation(LOCAL_URL, "POST", "/results", { token: pilotStationToken, body: concBody }),
+      ]);
+      const statuses = [concA.status, concB.status].sort((a, b) => a - b);
+      assert.deepEqual(statuses, [200, 201], "Hai yêu cầu đồng thời cùng UUID phải nhận đúng một 201 và một 200");
+
+      const retryAfterConc = await callStation(LOCAL_URL, "POST", "/results", {
+        token: pilotStationToken,
+        body: concBody,
+      });
+      assert.equal(retryAfterConc.status, 200);
+      const concRows = await db.get(`turn_results?id=eq.${concId}`);
+      assert.equal(concRows.length, 1);
+
+      // 2. Đóng buổi xen giữa ngay sau bước xác thực trạm và trước lệnh ghi RPC trên PostgreSQL local thật
+      const raceQr = `Race_${randomBase64Url(20)}`;
+      const [raceCls] = await db.post("classes", {
+        instructor_id: instructorId,
+        name: "TEST-D2A-INTERLEAVE",
+        kind: "thi-diem-can-thiep",
+        under18: false,
+        assigned_module: "cpr",
+        assigned_level: 2,
+        station_count: 2,
+      });
+      createdClassIds.push(raceCls.id);
+      const [raceStu] = await db.post("students", {
+        class_id: raceCls.id,
+        code: "HV-01",
+        display_name: "Đỗ Khánh",
+        is_temp: false,
+      });
+      const [raceSes] = await db.post("class_sessions", {
+        class_id: raceCls.id,
+        kind: "tap",
+        status: "dang-dien-ra",
+        started_at: new Date().toISOString(),
+        qr_token_hash: sha256Hex(raceQr),
+        qr_expires_at: expiresFuture,
+      });
+
+      const realRest = createSupabaseRestClient(LOCAL_URL, serviceRoleKey);
+      const interleavingDb = {
+        request: (...args) => realRest.request(...args),
+        async rpc(fnName, args) {
+          if (fnName === "record_station_result") {
+            // Đóng buổi và trạm ngay trước khi RPC ghi thực thi
+            await db.patch(`class_sessions?id=eq.${raceSes.id}`, {
+              status: "da-xong",
+              qr_token_hash: null,
+              qr_expires_at: null,
+              ended_at: new Date().toISOString(),
+            });
+            await db.patch(`stations?class_session_id=eq.${raceSes.id}&closed_at=is.null`, {
+              closed_at: new Date().toISOString(),
+              current_student_id: null,
+            });
+          }
+          return realRest.rpc(fnName, args);
+        },
+      };
+
+      const memMap = new Map();
+      const localStore = {
+        get length() {
+          return memMap.size;
+        },
+        key: (i) => [...memMap.keys()][i] ?? null,
+        getItem: (k) => (memMap.has(k) ? memMap.get(k) : null),
+        setItem: (k, v) => memMap.set(k, String(v)),
+        removeItem: (k) => memMap.delete(k),
+        clear: () => memMap.clear(),
+      };
+      const stationClient = createStationRemote({
+        baseUrl: LOCAL_URL,
+        storage: createStorage({ indexedDB: null, localStorage: localStore }),
+        fetchImpl: async (url, init) => {
+          const u = new URL(url);
+          if (u.pathname.endsWith("/results")) {
+            return handleResults(new Request(url, init), interleavingDb);
+          }
+          return fetch(url, init);
+        },
+      });
+
+      const openedRace = await stationClient.open({ qrToken: raceQr, stationNumber: 1 });
+      assert.equal(openedRace.ok, true);
+
+      const interleavedTurnId = crypto.randomUUID();
+      const sendRaceRes = await stationClient.sendResult({
+        sessionId: raceSes.id,
+        studentId: raceStu.id,
+        result: buildValidResult(interleavedTurnId),
+      });
+
+      assert.equal(sendRaceRes.ok, false);
+      assert.equal(sendRaceRes.status, 401);
+      assert.equal(sendRaceRes.error, "station_closed");
+      assert.equal(sendRaceRes.queued, true);
+
+      const raceRows = await db.get(`turn_results?id=eq.${interleavedTurnId}`);
+      assert.equal(raceRows.length, 0, "Đóng buổi xen giữa không được tạo dòng mới trong turn_results");
+
+      const queuedItems = await stationClient.getQueue({ sessionId: raceSes.id });
+      assert.equal(queuedItems.length, 1);
+      assert.equal(queuedItems[0].id, interleavedTurnId);
+      assert.equal(queuedItems[0].sessionId, raceSes.id);
     });
 
     // Kịch bản 5: ma-tram-sau-ket-thuc
