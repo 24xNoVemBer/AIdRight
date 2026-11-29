@@ -110,3 +110,8 @@ Migration `00550` thu hồi quyền thực thi `has_research_consent(uuid)` củ
 
 1. **Owner:** Duyệt ưu tiên P0 khôi phục migration thu hồi quyền bảng (`TRUNCATE`/`REFERENCES`/`TRIGGER`), giới hạn cột `class_sessions` và chuyển D8 `consents` sang RPC vào workspace `main` trước mọi đợt deploy?
 2. **PO / Owner:** Khi mở rộng Đ2 (màn Tổ chức), có phát sinh vai trò quản trị viên đơn vị (`org_admin`) hay chỉ giữ mô hình 1 giảng viên sở hữu lớp (`instructor_id = auth.uid()`)?
+
+
+## Bổ sung Final Acceptance Audit
+
+Heartbeat và ghi kết quả vẫn chỉ cấp cho service role. Heartbeat giữ thứ tự khóa buổi, học viên, trạm. FK hoạt động và trigger provenance bảo vệ thêm DML trực tiếp. Cờ nghiên cứu cho lượt mới qua trạm mặc định false dù client báo live. Policy nghiên cứu và gate mặc định tắt được giữ. RPC snapshot luyện tập chỉ cấp cho chủ lớp đã xác thực.

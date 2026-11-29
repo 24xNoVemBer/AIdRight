@@ -194,3 +194,8 @@ Cả 8 bảng đều bật `ENABLE ROW LEVEL SECURITY` (**chưa bật `FORCE ROW
 ### Final Backend Polish
 
 `01100` bổ sung `class_id` trên trạm/kết quả và FK ghép học viên/lớp/buổi/trạm sau preflight. `01150` thêm audit và truy vết kết quả ghép trong schema `private`. `01250` thêm `classes.archived_at` và FK `RESTRICT` bảo toàn kết quả, phiếu và truy vết. `01300` ghi audit đối soát với fingerprint, không lưu lại payload. `01400` thêm `private.research_export_settings`, mặc định tắt. Các bảng private không cấp quyền đọc trực tiếp cho client.
+
+
+### Final Acceptance Audit
+
+`01550` dùng khóa ghép với `students.active_student_id` cho tham chiếu trạm và kết quả. Provenance vẫn dùng ID gốc. `01700` bảo vệ học viên và buổi của lượt đã ghi provenance. Hai migration dừng khi dữ liệu cũ không khớp để xử lý riêng. `01600` giữ `received_at` của DB và `recorded_at` từ thiết bị, với cờ nghiên cứu false cho lượt mới qua RPC trạm. `01650` dùng một statement để xuất metadata lớp và toàn bộ dòng luyện tập.

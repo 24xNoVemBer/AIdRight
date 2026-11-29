@@ -420,7 +420,7 @@ test(
 
       const rows = await db.get(`turn_results?id=eq.${dupId}`);
       assert.equal(rows.length, 1);
-      assert.equal(rows[0].include_in_research, true);
+      assert.equal(rows[0].include_in_research, false, "Marker live không chứng minh thời điểm tập");
       assert.equal(rows[0].is_test, true);
     });
 
@@ -495,7 +495,7 @@ test(
       assert.equal(acceptCode.json?.student?.code, "HS-99");
       assert.equal(acceptCode.json?.student?.displayName, null);
 
-      // Kiểm tra lớp dưới 18: học viên mới có phiếu trường (HS-02) -> include_in_research false; đủ 2 phiếu (HS-01) -> true
+      // Phiếu đủ hay thiếu đều chưa đủ bằng chứng cho lượt gắn marker từ thiết bị.
       const idPartial = crypto.randomUUID();
       const idFull = crypto.randomUUID();
       const rPartial = await callStation(LOCAL_URL, "POST", "/results", {
@@ -511,7 +511,7 @@ test(
       const [rowPartial] = await db.get(`turn_results?id=eq.${idPartial}`);
       const [rowFull] = await db.get(`turn_results?id=eq.${idFull}`);
       assert.equal(rowPartial.include_in_research, false);
-      assert.equal(rowFull.include_in_research, true);
+      assert.equal(rowFull.include_in_research, false);
 
       // Mở thêm trạm 2 của lớp dưới 18, gửi heartbeat giữ HS-01 -> trạm 1 thấy busyAtStation = 2
       const openU18St2 = await callStation(LOCAL_URL, "POST", "/open", {

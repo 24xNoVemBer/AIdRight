@@ -927,9 +927,9 @@ select is(
   jsonb_build_object(
     'id', 'cccccccc-cccc-4ccc-8ccc-000000000591'::uuid,
     'duplicate', false,
-    'include_in_research', true
+    'include_in_research', false
   ),
-  'record-station-result: tự tính include_in_research = true từ consents trong giao dịch và trả duplicate = false'
+  'record-station-result: marker live và phiếu đủ vẫn chưa chứng minh thời điểm tập'
 );
 
 select is(
@@ -947,6 +947,9 @@ select is(
 );
 
 reset role;
+-- Dữ liệu tổng hợp để kiểm tương thích ACK của lượt đã mang cờ trước F06.
+update public.turn_results set include_in_research = true
+where id = 'cccccccc-cccc-4ccc-8ccc-000000000591';
 update public.consents
 set adult_on = null
 where student_id = 'cccccccc-cccc-4ccc-8ccc-000000000291'::uuid;
@@ -1195,8 +1198,8 @@ select is(
       '{}'::jsonb, true
     )->>'include_in_research'
   )::boolean,
-  true,
-  'submit-consent: lượt mới ghi sau khi nộp phiếu có include_in_research = true'
+  false,
+  'submit-consent: nộp phiếu không biến marker thiết bị thành bằng chứng nghiên cứu'
 );
 
 reset role;

@@ -23,8 +23,6 @@ test('export fails closed on unreadable, oversized or unsafe copies', async () =
   for (const read of [
     {ok:false},
     {ok:true,copies:[{source:'indexeddb',value:Array(101).fill(row)}]},
-    {ok:true,copies:[{source:'localStorage',value:[{...row,result:{...result,token:'secret'}}]}]},
-    {ok:true,copies:[{source:'localStorage',value:[{...row,classId:{token:'secret'}}]}]},
     {ok:true,copies:[{source:'indexeddb',value:[row]},{source:'localStorage',value:'bad'}]},
   ]) {
     const remote=createStationRemote({storage:{getDurableCopiesForExport:async()=>read}});
@@ -36,7 +34,8 @@ test('export fails closed on unreadable, oversized or unsafe copies', async () =
 
 test('read-only export reads separate divergent IndexedDB and localStorage copies', async () => {
   const {createStorage} = await import('../js/core/storage.js');
-  const original=[row], second=[{...row,result:{...result,durationSec:31}}];
+  const original=[row,{...row,result:{...result,metrics:{meanRateBpm:1n}}}];
+  const second=[{...row,result:{...result,durationSec:31}}];
   const raw=JSON.stringify(second); let writes=0;
   const localStorage={getItem:()=>raw, setItem:()=>writes++, removeItem:()=>writes++};
   const indexedDB={open() { const req={result:{transaction(){return {objectStore(){return {get(){const op={result:original};queueMicrotask(()=>op.onsuccess());return op;},put(){writes++;}};}};}}}; queueMicrotask(()=>req.onsuccess()); return req;}};
@@ -45,6 +44,8 @@ test('read-only export reads separate divergent IndexedDB and localStorage copie
   assert.equal(out.ok,true);
   assert.equal(out.copies.length,2);
   assert.equal(out.copies[0].items[0].result.durationSec,30);
+  assert.equal(out.copies[0].excludedCount,1);
+  assert.equal(original[1].result.metrics.meanRateBpm,1n);
   assert.equal(out.copies[1].items[0].result.durationSec,31);
   assert.equal(writes,0);
 });
@@ -61,7 +62,7 @@ test('C6 cannot offer export when navigated directly to pending state', async ()
 });
 
 
-test('scoped export never includes another class and fails closed for orphan rows', async () => {
+test('scoped export excludes other classes and preserves unscoped legacy rows', async () => {
   const other={...row,classId:'e0500000-0000-4000-8000-000000000022'};
   const storage={getDurableCopiesForExport:async()=>({ok:true,copies:[{source:'indexeddb',value:[row,other]}]})};
   const remote=createStationRemote({storage});
@@ -69,7 +70,61 @@ test('scoped export never includes another class and fails closed for orphan row
   assert.equal(out.ok,true); assert.equal(out.copies[0].items.length,1);
   const orphan=createStationRemote({storage:{getDurableCopiesForExport:async()=>({ok:true,copies:[{source:'indexeddb',value:[row,{...row,classId:null}]}]})}});
   const blocked=await orphan.exportReconciliation({classId:row.classId});
-  assert.equal(blocked.ok,false); assert.equal(blocked.copies,undefined);
+  assert.equal(blocked.ok,true); assert.deepEqual(blocked.copies[0].items,[{classId:row.classId,sessionId:row.sessionId,studentId:row.studentId,result}]); assert.equal(blocked.copies[0].excludedCount,1);
+});
+
+test('limits apply to each scoped mirror and invalid items are excluded without writes', async () => {
+  const other={...row,classId:'e0500000-0000-4000-8000-000000000022'};
+  const invalid={...row,result:{...result,token:'secret'}};
+  const a=[...Array(150).fill(other),row,invalid,{...row,classId:null}];
+  const b=[row,{...row,result:{...result,durationSec:31}}];
+  const snapshot=structuredClone([a,b]); let writes=0;
+  const remote=createStationRemote({storage:{getDurableCopiesForExport:async()=>({ok:true,copies:[{source:'indexeddb',value:a},{source:'localStorage',value:b}]}),setDurable:async()=>{writes++;throw Error('write failed');}}});
+  const out=await remote.exportReconciliation({classId:row.classId});
+  assert.equal(out.ok,true); assert.equal(out.copies[0].items.length,1); assert.equal(out.copies[0].excludedCount,2);
+  assert.equal(out.copies[1].items.length,2); assert.deepEqual([a,b],snapshot); assert.equal(writes,0);
+});
+
+test('rejects storage failures and oversized scoped exports without changing either copy', async () => {
+  const enormous={...row,result:{...result,steps:Array.from({length:200},()=>({id:'x',label:'x'.repeat(240),status:'ok'}))}};
+  const queue=Array(11).fill(enormous); let writes=0;
+  for (const read of [async()=>{throw Error('read failed');}, async()=>({ok:false})]) {
+    const remote=createStationRemote({storage:{getDurableCopiesForExport:read,setDurable:async()=>{writes++;return false;}}});
+    assert.equal((await remote.exportReconciliation({classId:row.classId})).error,'storage_read_failed');
+  }
+  const remote=createStationRemote({storage:{getDurableCopiesForExport:async()=>({ok:true,copies:[{source:'indexeddb',value:queue}]}),setDurable:async()=>{writes++;return false;}}});
+  assert.equal((await remote.exportReconciliation({classId:row.classId})).error,'export_too_large');
+  assert.equal(writes,0); assert.equal(queue.length,11);
+});
+
+test('invalid scoped shapes and overlong strings do not block valid rows', async () => {
+  const queue=[row,{...row,result:{...result,steps:{id:'bad'}}},{...row,result:{...result,comparisonText:'x'.repeat(257)}}];
+  const remote=createStationRemote({storage:{getDurableCopiesForExport:async()=>({ok:true,copies:[{source:'indexeddb',value:queue}]})}});
+  const out=await remote.exportReconciliation({classId:row.classId});
+  assert.equal(out.ok,true); assert.equal(out.copies[0].excludedCount,2); assert.equal(out.copies[0].items.length,1); assert.equal(queue.length,3);
+});
+
+test('non-JSON IndexedDB values stay in the original copy without altering later valid items', async () => {
+  const queue = [
+    {...row, result: {...result, metrics: new Date("2026-11-29T00:00:00Z")}},
+    {...row, result: {...result, steps: Array(1)}},
+    {...row, result: {...result, prop: undefined}},
+    {...row, result: {...result, metrics: {meanRateBpm: 1n}}},
+    {...row, result: {...result, comparisonText: String.fromCharCode(0xd800)}},
+    {...row, result: {...result, durationSec: Number.MIN_VALUE}},
+    row,
+  ];
+  const original = structuredClone(queue);
+  const remote = createStationRemote({
+    storage: {getDurableCopiesForExport: async () => ({
+      ok: true, copies: [{source: "indexeddb", value: queue}],
+    })},
+  });
+  const exported = await remote.exportReconciliation({classId: row.classId});
+  assert.equal(exported.ok, true);
+  assert.equal(exported.copies[0].excludedCount, 6);
+  assert.deepEqual(exported.copies[0].items.map(item => item.result), [result]);
+  assert.deepEqual(queue, original);
 });
 
 test('C5 keeps original learner when server acknowledgement is ambiguous', async () => {

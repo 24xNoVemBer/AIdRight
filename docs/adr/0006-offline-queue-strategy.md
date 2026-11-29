@@ -128,3 +128,8 @@ Các phiên bản cũ có thể để lại bản khác nhau trong IndexedDB và
 ## Bổ sung Final Backend Polish
 
 C5 live bảo toàn học viên gốc khi ACK chưa chắc chắn. D6 xác thực chủ lớp trước khi đọc các bản hàng chờ cùng origin và giữ riêng hai nguồn khi dữ liệu khác. RPC đối soát chỉ kiểm tra và ghi audit. Lượt muộn chưa ghi vẫn pending cho đến khi Owner duyệt quy tắc chấp nhận. Lượt đồng bộ chưa xác định consent chỉ dùng cho luyện tập.
+
+
+## Bổ sung Final Acceptance Audit
+
+D6 từ chối lớp không khớp route và kiểm owner trên server trước khi đọc storage. Giới hạn áp dụng sau khi lọc đúng lớp. Mục legacy không xác minh được vẫn nằm nguyên trong từng mirror, với số mục giữ lại hiển thị ngay cạnh bản tương ứng. Chuyển thiết bị phụ thuộc producer an toàn có thể giữ nguyên payload và loại được thông tin bí mật. Import hiện tại tiếp tục chỉ đối chiếu, với audit ở server.

@@ -88,26 +88,28 @@ Ngoài 8 RPC trên, `createSupabaseInstructorApi` thực hiện truy vấn bản
 
 ---
 
-## 5. Thay đổi hợp đồng P0 đã kiểm chứng trên handoff
+## 5. Hợp đồng P0 tại checkpoint lịch sử
 
 1. Đ1 Hardening bổ sung `sessionId` cho `POST /station/results` (sai trả `409 session_mismatch`), tính `is_test` từ `class_sessions.kind`, kiểm tra payload bằng `result-schema.ts` và đối chiếu buổi cùng học viên khi retry.
 2. Đ1 Hardening chuyển việc đặt `status = 'chua-bat-dau'` sang DB khi tạo lịch. Tạo lịch mặc định cho lớp mới đi qua RPC Đ3A ở mục 2.
 3. Đ2A và Đ2B đưa ghi kết quả vào `record_station_result`, chỉ cấp quyền gọi cho `service_role` trong nhóm vai trò API. DB tự tính `include_in_research`. Web giảng viên ghi phiếu D8 qua `submit_consent`.
 
-## 6. Đ3–Đ5 trên handoff
+## 6. Đ3–Đ5 tại checkpoint lịch sử
 
 - `GET /roster` dùng một RPC `station_roster_view(p_token_hash text)`. RPC kiểm tra trạm và buổi còn mở, cập nhật heartbeat, trả cùng JSON cho học viên đang hoạt động. Chỉ `service_role` được gọi trong nhóm vai trò API.
 - `POST /open` dùng `open_station_atomic` với hash QR, số trạm và hash token. Mã QR hết hạn, không hợp lệ và trạm trùng giữ các mã lỗi nghiệp vụ. Lỗi DB không phân loại trả `500 station_open_failed`.
 - `POST /results` giữ chữ ký và quy tắc UUID. Lượt đến sau khi học viên tạm đã được ghép nhận `404 student_not_found` và giữ định danh gốc để đối soát.
 - CSV giảng viên gọi `export_practice_rows`/ `export_research_rows` nhiều trang tối đa 1000 dòng. Xuất tất cả lớp cũng phân trang danh sách lớp theo ID. Quyền và cấu trúc CSV giữ theo RPC hiện có. Mỗi trang là một truy vấn riêng, nên dữ liệu thay đổi trong khi xuất có thể thay đổi ranh giới trang.
 
-## 7. Final Backend Polish trên handoff
+## 7. Hợp đồng hiện hành sau Final Acceptance Audit
 
 | Điểm vào | Hợp đồng hiện tại |
 |---|---|
-| `POST /station/results` | Bắt buộc `sessionId`, `studentId` và `result`. Chỉ lần gửi trực tiếp đầu có thể gửi `captureMode: "live"`. Thiếu marker chỉ dùng cho luyện tập. `201` tạo mới, `200` ACK khi mọi trường và nguồn học viên khớp, `409 result_id_conflict` khi cùng UUID khác nội dung hoặc nguồn. Buổi đóng vẫn trả `401 station_closed`. |
+| `POST /station/results` | Bắt buộc `sessionId`, `studentId` và `result`. Chấp nhận `captureMode: "live"` để tương thích. Lượt mới qua RPC trạm có `include_in_research=false` dù có marker và consent. `recorded_at` do thiết bị gửi, `received_at` do DB đặt. `201` tạo mới, `200` ACK khi mọi trường và nguồn học viên khớp, `409 result_id_conflict` khi cùng UUID khác nội dung hoặc nguồn. Buổi đóng vẫn trả `401 station_closed`. |
+| `POST /station/heartbeat` | Service-only `station_heartbeat_atomic` khóa buổi rồi học viên trước khi cập nhật trạm. Trả `400 invalid_student_id` cho nguồn đã ghép hoặc sai lớp và `401 station_closed` nếu buổi/trạm đã đóng. |
 | `resolve_temp_student(temp,target,reason)` | Chủ lớp và lý do 1–200 ký tự. Cho phép retry cùng cặp. Lời gọi cũ thiếu lý do bị từ chối. |
 | `manage_class_lifecycle(p_class_id,p_action)` | Actions `archive` và `delete_draft`. Lớp đang hoạt động không được lưu trữ hoặc xóa. Xóa nháp có xác nhận và kiểm tra lịch sử trong DB. |
-| `reconcile_pending_results(p_class_id,p_items,p_reason)` | Chủ lớp đối chiếu tối đa 100 mục và ghi audit. Trả `exact_match`, `pending`, `conflict` hoặc `unverifiable`. Không ghi kết quả. D6 xác nhận quyền trước khi đọc hàng chờ cùng origin. |
+| `reconcile_pending_results(p_class_id,p_items,p_reason)` | Chủ lớp đối chiếu tối đa 100 mục và ghi audit. Trả `exact_match`, `pending`, `conflict` hoặc `unverifiable`. Không ghi kết quả. D6 xác nhận đúng lớp và quyền trước khi đọc hàng chờ cùng origin. Giới hạn áp dụng sau lọc lớp, giữ riêng từng bản và báo mục chưa thể xử lý. Chuyển gói từ thiết bị khác chưa có producer được duyệt. |
 | `create_class_atomic(...,p_request_id)` | D3 giữ khóa theo tài khoản và tab qua reload, chỉ tạo yêu cầu khác theo thao tác có xác nhận. |
-| `export_research_snapshot(p_class_id)` | `{exported_at,scope,rows}` trong một statement, `null` để lấy tất cả lớp thí điểm thuộc chủ. Cả RPC cũ và mới bị khóa mặc định. `export_practice_rows` giữ API phân trang theo code. |
+| `export_research_snapshot(p_class_id)` | `{exported_at,scope,rows}` trong một statement, `null` để lấy tất cả lớp thí điểm thuộc chủ. Cả RPC nghiên cứu cũ và mới bị khóa mặc định. |
+| `export_practice_snapshot(p_class_id)` | `{class_id,class_name,under18,rows}` trong một statement, chỉ chủ lớp. D6 chỉ tải file khi snapshot hợp lệ và đầy đủ. Legacy `export_practice_rows` giữ chữ ký và ACL. |

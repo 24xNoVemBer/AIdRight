@@ -657,7 +657,9 @@ export function createStationRemote(options = {}) {
     if (typeof classId !== "string" || !UUID_RE.test(classId)) return { ok: false, error: "unsupported_scope" };
     return runWithQueueLock(async () => {
       if (typeof storage?.getDurableCopiesForExport !== "function") return { ok: false, error: "storage_read_failed" };
-      const read = await storage.getDurableCopiesForExport(queueKey);
+      let read;
+      try { read = await storage.getDurableCopiesForExport(queueKey); }
+      catch { return { ok: false, error: "storage_read_failed" }; }
       if (!read?.ok || !Array.isArray(read.copies)) return { ok: false, error: "storage_read_failed" };
       const topKeys = new Set(["id","module","variant","level","skillId","prop","timestamp","durationSec","outcome","interruptionReason","score","steps","metrics","dangerErrors","timeline","fps","comparisonText","unlockedLevel","recommendedSkill"]);
       const shapes = {
@@ -668,33 +670,49 @@ export function createStationRemote(options = {}) {
         fps: ["avg","min","throttled"],
         recommendedSkill: ["module","level","skillId","label"],
       };
+      const encoder = new TextEncoder();
       function safeObject(obj, allowed) {
-        return obj && typeof obj === "object" && !Array.isArray(obj) && Object.keys(obj).every(k => allowed.has(k));
+        if (!obj || typeof obj !== "object") return false;
+        const proto = Object.getPrototypeOf(obj);
+        return (proto === Object.prototype || proto === null) && Object.keys(obj).every(k => allowed.has(k));
+      }
+      function safeScalar(value) {
+        return value === null || typeof value === "boolean" ||
+          (typeof value === "number" && Number.isFinite(value) && !String(value).includes("e")) ||
+          (typeof value === "string" && !/[\u0000\uD800-\uDFFF]/u.test(value) && encoder.encode(value).length <= 256);
       }
       function safeResult(result) {
         if (!safeObject(result, topKeys)) return false;
         for (const [key, keys] of Object.entries(shapes)) {
           const value = result[key];
-          if (value == null) continue;
-          const entries = Array.isArray(value) ? value : [value];
-          if (!entries.every(entry => safeObject(entry, new Set(keys)) && Object.values(entry).every(v => v == null || typeof v !== "object"))) return false;
+          if (!Object.hasOwn(result, key) || value === null) continue;
+          const arrayShape = ["steps", "dangerErrors", "timeline"].includes(key);
+          if (Array.isArray(value) !== arrayShape) return false;
+          if (arrayShape) {
+            const indices = Object.keys(value);
+            if (indices.length !== value.length || indices.some((key, index) => key !== String(index))) return false;
+          }
+          const entries = arrayShape ? value : [value];
+          if (!entries.every(entry => safeObject(entry, new Set(keys)) && Object.values(entry).every(safeScalar))) return false;
         }
-        return Object.entries(result).every(([key, value]) => key in shapes || value == null || typeof value !== "object");
+        return Object.entries(result).every(([key, value]) => key in shapes || safeScalar(value)) &&
+          encoder.encode(JSON.stringify(result)).length <= 65536;
       }
       const copies = [];
       for (const copy of read.copies) {
         if (!["indexeddb", "localStorage"].includes(copy.source) || !Array.isArray(copy.value)) return { ok: false, error: "invalid_queue" };
-        if (copy.value.length > 100) return { ok: false, error: "export_too_large" };
         const items = [];
+        let excludedCount = 0;
         for (const item of copy.value) {
-          if (!item || typeof item.classId !== "string" || !UUID_RE.test(item.classId)) return { ok: false, error: "unsupported_scope" };
+          if (!item || typeof item.classId !== "string" || !UUID_RE.test(item.classId)) { excludedCount++; continue; }
           if (item.classId.toLowerCase() !== classId.toLowerCase()) continue;
-          if (!safeResult(item.result) || [item.sessionId, item.studentId].some(value => value != null && (typeof value !== "string" || !UUID_RE.test(value)))) return { ok: false, error: "invalid_queue" };
+          if (!safeResult(item.result) || [item.sessionId, item.studentId].some(value => value != null && (typeof value !== "string" || !UUID_RE.test(value)))) { excludedCount++; continue; }
           items.push({ classId: item.classId ?? null, sessionId: item.sessionId ?? null, studentId: item.studentId ?? null, result: cloneSafe(item.result) });
         }
+        if (items.length > 100) return { ok: false, error: "export_too_large" };
         // Leave headroom for PostgreSQL JSONB's additional whitespace.
-        if (new TextEncoder().encode(JSON.stringify(items)).length > 524288) return { ok: false, error: "export_too_large" };
-        copies.push({ source: copy.source, items });
+        if (encoder.encode(JSON.stringify(items)).length > 524288) return { ok: false, error: "export_too_large" };
+        copies.push({ source: copy.source, items, excludedCount });
       }
       return { ok: true, copies };
     });

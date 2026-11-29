@@ -507,24 +507,6 @@ function assertNoError(error, fallbackMessage) {
   }
 }
 
-// Corresponds to api.max_rows in supabase/config.jsonc.
-const EXPORT_PAGE_SIZE = 1000;
-
-async function readExportRows(makeQuery, errorMessage) {
-  const rows = [];
-  for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {
-    const query = makeQuery();
-    const supportsRange = typeof query?.range === "function";
-    const { data, error } = await (supportsRange
-      ? query.range(offset, offset + EXPORT_PAGE_SIZE - 1)
-      : query);
-    assertNoError(error, errorMessage);
-    const page = Array.isArray(data) ? data : [];
-    rows.push(...page);
-    if (!supportsRange || page.length < EXPORT_PAGE_SIZE) return rows;
-  }
-}
-
 export function createSupabaseInstructorApi(client) {
   if (!client) {
     throw new Error("createSupabaseInstructorApi yêu cầu truyền đối tượng client Supabase.");
@@ -1558,17 +1540,22 @@ export function createSupabaseInstructorApi(client) {
     },
 
     async exportPracticeCsv(classId) {
-      const { data: clsRow, error } = await client.from("classes")
-        .select("id,name,under18").eq("id", classId).maybeSingle();
-      assertNoError(error, "Không thể đọc lớp để xuất bản ghi.");
-      if (!clsRow || clsRow.id !== classId) throw new Error("Không tìm thấy lớp được phép xuất.");
-      const className = clsRow.name;
-      const isUnder18 = Boolean(clsRow.under18);
-
-      const rpcRows = await readExportRows(() => {
-        const query = client.rpc("export_practice_rows", { p_class_id: classId });
-        return typeof query.order === "function" ? query.order("code", { ascending: true }) : query;
-      }, "Không thể xuất bản ghi luyện tập.");
+      const { data: snapshot, error } = await client.rpc("export_practice_snapshot", { p_class_id: classId });
+      assertNoError(error, "Không thể xuất bản ghi luyện tập.");
+      const fields = ["code", "display_name", "session_kind", "recorded_on", "module", "level", "outcome", "main_errors"];
+      const validRow = (row) => row && typeof row === "object" && !Array.isArray(row) &&
+        fields.every((key) => Object.hasOwn(row, key)) && typeof row.code === "string" &&
+        ["display_name", "session_kind", "recorded_on", "module", "outcome", "main_errors"].every((key) => row[key] === null || typeof row[key] === "string") &&
+        (row.level === null || Number.isInteger(row.level));
+      if (!snapshot || snapshot.class_id !== classId || typeof snapshot.class_name !== "string" ||
+          typeof snapshot.under18 !== "boolean" || !Array.isArray(snapshot.rows) || !snapshot.rows.every(validRow) ||
+          new Set(snapshot.rows.map((row) => row.code)).size !== snapshot.rows.length ||
+          (snapshot.under18 && snapshot.rows.some((row) => row.display_name !== null))) {
+        throw new Error("Không thể xuất bản ghi luyện tập đầy đủ.");
+      }
+      const className = snapshot.class_name;
+      const isUnder18 = snapshot.under18;
+      const rpcRows = snapshot.rows;
 
       const headers = [
         "Lớp",

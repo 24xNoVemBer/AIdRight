@@ -8,6 +8,10 @@
 ---
 
 
+## Final Acceptance Audit
+
+F02 đồng bộ hồ sơ, F04 giữ queue legacy trong phạm vi lớp, F05 bảo vệ tham chiếu và provenance, F06 tách marker khỏi eligibility, F08 snapshot luyện tập. F03 còn cần producer và kênh chuyển dữ liệu được duyệt. Giữ các cổng Đ6 và POL-01. [Bằng chứng và các quyết định còn chờ](../FINAL_ACCEPTANCE_AUDIT_REPORT.md)
+
 ## Tiến độ Final Backend Polish
 
 R07 và O01–O07 đã có triển khai và kiểm thử local. Đ6 còn chờ nghiệm thu Owner, Staging cô lập và các cổng POL-01/MED-01. Giữ pending đối với lượt đến muộn chưa có ACK, chính sách retention và xuất nghiên cứu thật. [Checkpoint, giới hạn và quyết định còn mở](reports/2026-11-28-final-backend-polish-checkpoint.md)

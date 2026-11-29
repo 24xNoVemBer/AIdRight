@@ -27,8 +27,15 @@ export const d6XuatScreen = {
     const api = ctx.api;
     const go = ctx.go;
 
-    const cls =
-      (await api.getClassDetail(classId)) || (await api.getClassDetail("ctd-07"));
+    const cls = await api.getClassDetail(classId);
+    if (!cls || (ctx.params?.classId && cls.id !== classId)) {
+      return createInstructorShell({
+        screenId: "d6-xuat",
+        stateName: state,
+        go,
+        children: [createPageHeader({title: "Xuất"}), el("p", {role: "status"}, "Không thể mở dữ liệu lớp này.")],
+      });
+    }
 
     const statusLive = el("p", {
       className: "ins-status-toast",
@@ -163,11 +170,19 @@ export const d6XuatScreen = {
           const remote = ctx.reconciliationRemote || createStationRemote();
           const result = await remote.exportReconciliation({classId: cls.id});
           if (!result?.ok || !Array.isArray(result.copies)) { status.textContent = "Không thể đọc đủ dữ liệu lớp này; các bản gốc vẫn được giữ."; return; }
-          copiesHost.replaceChildren(...result.copies.map(copy => createButton({
-            label: copy.source === "indexeddb" ? "Đối soát bản IndexedDB" : "Đối soát bản localStorage",
-            kind: "secondary", fullWidth: false, onClick: () => submitItems(copy.items),
-          })));
-          status.textContent = result.copies.length ? "Chọn từng bản để đối soát; dữ liệu gốc vẫn được giữ." : "Không tìm thấy dữ liệu chờ trên thiết bị này.";
+          copiesHost.replaceChildren(...result.copies.map((copy) => {
+            const source = copy.source === "indexeddb" ? "IndexedDB" : "localStorage";
+            return el("div", {}, [
+              createButton({
+                label: `Đối soát bản ${source}`,
+                kind: "secondary", fullWidth: false, onClick: () => submitItems(copy.items),
+              }),
+              copy.excludedCount ? el("p", {}, `Bản ${source} còn giữ ${copy.excludedCount} mục không đủ điều kiện.`) : null,
+            ]);
+          }));
+          status.textContent = result.copies.length
+            ? "Chọn từng bản để đối soát. Dữ liệu gốc vẫn được giữ."
+            : "Không tìm thấy dữ liệu chờ trên thiết bị này.";
         } catch { status.textContent = "Không thể kiểm tra quyền hoặc dữ liệu trên thiết bị."; }
         finally { busy = false; }
       }});

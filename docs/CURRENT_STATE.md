@@ -3,6 +3,10 @@
 > **Quy tắc quản lý trạng thái:** Các thông số commit, nhánh và working tree dưới đây là **snapshot tại thời điểm cập nhật gần nhất**, không phải trạng thái bất biến. Khi bắt đầu phiên mới, agent phải tự kiểm chứng `git rev-parse --short HEAD` và `git status -sb`, và cập nhật lại bảng này tại mỗi **Progress Checkpoint** hoặc **Final Checkpoint**.
 
 
+## Cập nhật Final Acceptance Audit ngày 29/11/2026
+
+Baseline GitHub và local `backend/final-polish-20261129` ở `cd1f9c9`. Audit F02–F06 và F08 nằm trong working tree, ledger local đến `01700`. Research export mặc định tắt. F03 vận chuyển gói giữa thiết bị còn BLOCKED. Xem [báo cáo audit](../FINAL_ACCEPTANCE_AUDIT_REPORT.md).
+
 ## Cập nhật Final Backend Polish ngày 28/11/2026
 
 Nhánh `handoff/20261127`, HEAD `19797a0` và working tree. Local ledger đến `01400`, research export mặc định tắt. Fix 1–4 đủ bằng chứng kỹ thuật local, đang chờ nghiệm thu Owner. Các mốc Đ6 thuộc phê duyệt riêng. [Checkpoint và bảng O01–O08](reports/2026-11-28-final-backend-polish-checkpoint.md)

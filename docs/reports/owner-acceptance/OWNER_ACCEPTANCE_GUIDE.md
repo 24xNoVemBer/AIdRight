@@ -1,13 +1,15 @@
 # AIdRight · Hướng dẫn Owner Acceptance
 
-**Hồ sơ 28/11/2026 · bằng chứng kỹ thuật 27/11/2026 · `handoff/20261127` · `19797a07b66c3f5df0c565ad9b2f5b4e70664e0e`**
+**Hồ sơ cập nhật 29/11/2026 · baseline `backend/final-polish-20261129` · `cd1f9c99bc84d340e8037887971ed958026e512a`**
 
 Đối tượng nghiệm thu là HEAD cộng working tree được khóa bằng `source.manifest.sha256` trong gói bàn giao. P0 đã được Owner nghiệm thu trước đó. Hồ sơ dùng cho quyết định kỹ thuật trên bản local và xác định điều kiện trước Staging/Pilot. Các quyết định mới vẫn do Owner ghi.
 
-**Hai cập nhật cần xem trước khi chọn nghiệm thu.** O01 hiện giữ lượt luyện tập khi rút consent bằng cách hạ cờ nghiên cứu. D4 đã sửa để QR mã hóa token thật và round-trip độc lập đã đạt; kiểm tra camera trên thiết bị thật vẫn còn.
+**Các cập nhật kỹ thuật cần xem trước khi chọn nghiệm thu.** O01 giữ lượt luyện tập khi rút consent bằng cách hạ cờ nghiên cứu. D4 mã hóa token QR thật; round-trip đã được kiểm tra bằng Chromium/ZBar và kiểm tra camera trên thiết bị thật vẫn còn. Retry R03 hiện so sánh toàn bộ nội dung lượt. R08 có migration 01150 để giới hạn ghép hồ sơ tạm và giữ audit/provenance. R12 có snapshot nghiên cứu nhất quán tại migration 01400; xuất nghiên cứu thật vẫn bị khóa.
 
 
-Bản Final Backend Polish có migration đến `01400`. [Checkpoint hiện hành](../2026-11-28-final-backend-polish-checkpoint.md) ghi kết quả replay, vòng đời lớp, đối soát, khóa yêu cầu và snapshot. Ma trận và hướng dẫn manual dùng cổng nghiên cứu mặc định tắt. Owner điền kết quả và quyết định sau khi tự kiểm tra.
+Bản Final Backend Polish có migration đến `01400`. [Checkpoint](../2026-11-28-final-backend-polish-checkpoint.md) là bằng chứng lịch sử của đợt kiểm tra local ngày 28/11; [bằng chứng](BACKEND_ACCEPTANCE_EVIDENCE.md) ghi rõ phần nào được bổ sung từ Final Polish và phần nào chỉ là kết quả baseline trước đó. Ma trận và hướng dẫn manual dùng cổng nghiên cứu mặc định tắt. Owner điền kết quả và quyết định sau khi tự kiểm tra.
+
+Audit hiện hành dùng baseline `cd1f9c9` cộng working tree, ledger local đến `01700`. Xem [báo cáo audit](../../../FINAL_ACCEPTANCE_AUDIT_REPORT.md) cho bằng chứng mới và F03 còn BLOCKED.
 
 ## Cách dùng hồ sơ
 
@@ -36,14 +38,14 @@ Khi đính kèm bốn Markdown cho ChatGPT, có thể dùng yêu cầu sau.
 - **Kiến thức cần biết.** Transaction gom các bước để cùng commit hoặc rollback. Row lock khiến hai thao tác trên cùng dòng chờ nhau. UUID là định danh một lượt. Idempotency giữ hiệu ứng ghi ở mức một lần trong phạm vi thiết kế.
 - **Giải pháp và lý do.** `record_station_result` khóa buổi → học viên → trạm và dùng khóa chính UUID. `end_class_session` khóa cùng buổi ở chế độ xung đột. Kiểm trạng thái trong transaction giữ quyết định và ghi dữ liệu cùng nhau.
 - **Tiêu chí.** Đóng trước ghi 0 dòng. Ghi trước giữ đúng 1 dòng rồi buổi đóng. Trong buổi mở, cùng UUID/buổi/học viên giữ 1 dòng, lệch buổi hoặc học viên trả 409. Từ chối nếu xuất hiện dòng mới sau đóng, dòng lặp hoặc gắn nhầm.
-- **Bằng chứng và cách làm lại.** R03 có quan sát `pg_blocking_pids` cho hai thứ tự và Edge live trả 201/200/409. Manual xác nhận lượt hiển thị đúng và buổi đã đóng. Chứng minh tranh khóa cần script PostgreSQL.
-- **Giới hạn và câu hỏi Owner.** Replay trùng định danh chưa so sánh toàn bộ nội dung. Sau đóng buổi, ghép học viên hoặc xóa dòng, retry cũ có thể bị từ chối. Tôi chấp nhận bảo đảm trong buổi mở tới đâu, và ai xác minh lượt lịch sử? [R03](BACKEND_ACCEPTANCE_EVIDENCE.md#r03)
+- **Bằng chứng và cách làm lại.** Kết quả baseline 27/11 kiểm tra hai thứ tự khóa và Edge trả 201/200/409. Final Polish bổ sung migration `01350`: cùng UUID chỉ được ACK nếu buổi, học viên gốc, module, cấp độ, outcome, timestamp và JSONB khớp; payload khác trả 409. Checkpoint ghi 9/9 ca Edge live, gồm replay qua ghép có provenance và kiểm tra đồng thời. Manual xác nhận hiển thị lượt; tranh khóa cần script PostgreSQL.
+- **Giới hạn và câu hỏi Owner.** Replay lịch sử qua hồ sơ đã ghép được hỗ trợ khi có provenance. Lượt chưa xác nhận sau đóng cần O05; ghép legacy không có provenance và vòng đời khóa sau khi xóa lớp còn giới hạn riêng. [R03](BACKEND_ACCEPTANCE_EVIDENCE.md#r03)
 
 ## Đ2B · Consent Locking — R04
 
 - **Yêu cầu và vấn đề.** Cờ nghiên cứu phải phản ánh thứ tự hoàn tất giữa ghi lượt và rút/nộp phiếu. Tính cờ trước transaction có thể dùng dữ liệu cũ.
 - **Kiến thức cần biết.** Khóa học viên cho các thao tác một điểm chờ chung, kể cả khi chưa có dòng phiếu. Ở `READ COMMITTED`, statement mới sau khi có khóa đọc được thay đổi vừa commit.
-- **Giải pháp và lý do.** RPC ghi lượt đọc consent sau khi khóa học viên. `submit_consent` và `withdraw_consent` cũng khóa học viên. Trình duyệt chỉ đổi phiếu qua RPC. Khi rút, migration `01200` giữ lượt đào tạo và đặt `include_in_research=false` cho nguồn cùng các lượt provenance liên quan.
+- **Giải pháp và lý do.** Ghi lượt, nộp phiếu và rút phiếu phối hợp trên khóa học viên. Từ 01600, marker client chưa đủ bằng chứng để bật cờ nghiên cứu cho lượt mới. DB giữ giờ nhận và thời điểm thiết bị báo trong hai trường riêng. Trình duyệt chỉ đổi phiếu qua RPC. Khi rút, migration `01200` giữ lượt đào tạo và đặt `include_in_research=false` cho nguồn cùng các lượt provenance liên quan.
 - **Tiêu chí.** Rút trước phải ghi cờ false. Ghi trước rồi rút giữ UUID/lượt nhưng loại khỏi export nghiên cứu mới. Nộp lại phiếu không bật ngược cờ lịch sử theo ca đã test. Từ chối nếu thứ tự nào dùng consent cũ hoặc giảng viên ngoài lớp đổi được phiếu.
 - **Bằng chứng và cách làm lại.** Checkpoint 28/11 ghi ca Edge live sau sửa; R04 còn yêu cầu đối chiếu cả CSV luyện tập/nghiên cứu trước và sau rút. CSV đã phát hành, lượt offline và chính sách retention chưa được chốt.
 - **Câu hỏi Owner.** Mốc nào áp dụng cho lượt offline và CSV đã xuất? Có chấp nhận cơ chế local với điều kiện chốt `POL-01` trước Pilot không? [R04](BACKEND_ACCEPTANCE_EVIDENCE.md#r04)
@@ -61,10 +63,10 @@ Khi đính kèm bốn Markdown cho ChatGPT, có thể dùng yêu cầu sau.
 
 - **Yêu cầu và vấn đề.** Mở trạm phải theo trạng thái buổi và hạn QR. Lượt mới phải gắn đúng học viên, buổi, trạm. Chống ghi tên lớp dưới 18 kể cả khi ghi đồng thời.
 - **Kiến thức cần biết.** Foreign key riêng lẻ xác nhận ID tồn tại. Quan hệ chéo còn đòi hỏi các ID thuộc cùng lớp và đúng buổi. ACL cột giới hạn thao tác từ trình duyệt. Các khóa phối hợp bảo vệ những đường ghi dùng chung quy tắc.
-- **Giải pháp và lý do.** `open_station_atomic` kiểm buổi dưới khóa và lấy thời gian sau khi chờ. RPC ghi kết quả đọc `merged_into` dưới khóa học viên. Trigger dùng khóa lớp để bảo vệ tên dưới 18. Migration `01050` khóa ghi trực tiếp các cột định danh. Đặt kiểm tra ở server cho các đường UI cùng sử dụng.
-- **Tiêu chí.** Đóng trước tạo 0 trạm, mở trước thì trạm đó sẽ đóng khi buổi kết thúc. Ca đã đặc tả phải ngăn địa chỉ học viên lệch lớp, lượt ghi vào hồ sơ đã ghép và lưu tên lớp dưới 18. Từ chối nếu lỗi này xuất hiện trên đường đã test.
-- **Bằng chứng và cách làm lại.** R07–R08 có sáu ca hai kết nối, pgTAP quyền cột và test Edge. D4 đã chuyển token thành ma trận QR; test round-trip độc lập đạt 1/1. Manual kiểm QR camera trên thiết bị vẫn cần chạy. FK chéo và điều kiện ghép cần review riêng.
-- **Giới hạn và câu hỏi Owner.** `resolve_temp_student` hiện kiểm chủ lớp, cùng lớp và khác ID. Code chưa bắt buộc nguồn là học viên tạm chưa ghép và đích là hồ sơ chính thức chưa ghép. Số trạm hiện kiểm 1–6. Tôi muốn khóa điều kiện ghép, xóa hồ sơ và ghi đặc quyền đến đâu? [R07–R08](BACKEND_ACCEPTANCE_EVIDENCE.md#r07)
+- **Giải pháp và lý do.** `open_station_atomic` kiểm buổi dưới khóa và lấy thời gian sau khi chờ. RPC ghi kết quả đọc `merged_into` dưới khóa học viên. Trigger dùng khóa lớp để bảo vệ tên dưới 18. Migration `01050` là baseline về ACL cột; migrations `01100` và `01150` bổ sung ràng buộc quan hệ ghi và RPC ghép có audit/provenance. Ghép chỉ nhận hồ sơ tạm chưa ghép sang hồ sơ chính thức chưa ghép cùng lớp; lưu UUID, nội dung và thời điểm lượt.
+- **Tiêu chí.** Đóng trước tạo 0 trạm, mở trước thì trạm đó sẽ đóng khi buổi kết thúc. Ca đã đặc tả phải ngăn địa chỉ học viên lệch lớp, lượt mới ghi vào hồ sơ đã ghép và lưu tên lớp dưới 18. Heartbeat và import chỉ tham chiếu học viên chưa ghép cùng lớp. Định danh gốc chỉ dùng cho provenance và xác minh retry. Từ chối nếu lỗi này xuất hiện trên đường đã test.
+- **Bằng chứng và cách làm lại.** Baseline R07–R08 có các ca hai kết nối, pgTAP quyền cột và test Edge. Final Polish bổ sung 01100/01150 và kiểm tra ghép, audit, provenance, preflight dữ liệu cũ và FK quan hệ. D4 mã hóa token hiện hành vào QR; Chromium/ZBar round-trip đã đạt. Kiểm tra camera trên thiết bị thật vẫn cần chạy. Chi tiết và phân biệt evidence theo thời điểm ở [R07–R08](BACKEND_ACCEPTANCE_EVIDENCE.md#r07).
+- **Giới hạn và câu hỏi Owner.** Hiệu chỉnh giữa hai hồ sơ chính thức và ghép legacy thiếu provenance cần quy trình riêng. 01550 kiểm dữ liệu cũ trước khi thêm ràng buộc. 01700 bảo vệ đích và buổi của lượt đã có provenance. Số trạm hiện kiểm 1–6. Quy tắc xóa hồ sơ được nêu tại O02/O03 trong [ma trận](OWNER_ACCEPTANCE_DECISION_MATRIX.md).
 
 ## Đ4 · Offline Reliability — R09, R10
 
@@ -77,12 +79,12 @@ Khi đính kèm bốn Markdown cho ChatGPT, có thể dùng yêu cầu sau.
 
 ## Đ5 · Performance và Scalability — R11, R12
 
-- **Yêu cầu và vấn đề.** Roster phải đủ, đúng quyền và giảm số yêu cầu theo học viên. CSV phải vượt giới hạn 1.000 dòng mỗi lần gọi PostgREST.
+- **Yêu cầu và vấn đề.** Roster phải đủ, đúng quyền và giảm số yêu cầu theo học viên. CSV phải vượt giới hạn 1.000 dòng mỗi lần gọi PostgREST; snapshot nghiên cứu phải nhất quán trong một statement.
 - **Kiến thức cần biết.** N+1 là đọc danh sách rồi gọi thêm theo từng dòng. RPC gộp giảm số lượt đi-về đến DB. Phân trang đọc theo nhiều yêu cầu. Mỗi trang có thể thấy snapshot khác khi dữ liệu đang thay đổi.
-- **Giải pháp và lý do.** `station_roster_view` trả JSON aggregate sau khi kiểm token và cập nhật heartbeat. Web dùng HTTP range cho từng trang CSV. Cách này giữ kiểm tra quyền tại RPC hiện có và giới hạn kích cỡ từng trang.
-- **Tiêu chí.** Fixture 1.250 học viên trả đủ qua một RPC và giữ ý nghĩa các cờ, thứ tự, quyền và tên dưới 18. CSV dữ liệu ổn định phải đủ 1.250 dòng mỗi loại, tài khoản khác bị từ chối, và lỗi giữa các trang không được báo xuất thành công.
-- **Bằng chứng và cách làm lại.** R11–R12 có pgTAP, bộ đếm HTTP, bảng raw và PostgREST thật. Manual xác nhận nội dung CSV. Benchmark đo tuần tự trên cùng stack local. Khả năng chịu đồng thời, dữ liệu đang đổi, lỗi ở trang sau và xuất tất cả lớp live cần bằng chứng theo tiêu chí riêng.
-- **Câu hỏi Owner.** Có cần CSV nhất quán tại một thời điểm không? Ngưỡng tải và thời gian phản hồi nào bắt buộc trước Pilot? [R11–R12](BACKEND_ACCEPTANCE_EVIDENCE.md#r11)
+- **Giải pháp và lý do.** `station_roster_view` trả JSON aggregate sau khi kiểm token và cập nhật heartbeat. Từ 01650, luyện tập dùng một RPC snapshot cho metadata lớp và toàn bộ dòng. D6 xác nhận phản hồi rồi mới tải. Migration `01400` cung cấp snapshot nghiên cứu có timestamp UTC, scope, quyền chủ lớp và consent; cổng xuất thật mặc định tắt.
+- **Tiêu chí.** Fixture 1.250 học viên trả đủ qua một RPC và giữ ý nghĩa các cờ, thứ tự, quyền và tên dưới 18. CSV luyện tập phải đủ hơn 1.000 dòng, mã học viên duy nhất và đúng thứ tự. Tài khoản khác bị từ chối. Lỗi RPC hoặc phản hồi sai cấu trúc dừng xuất file.
+- **Bằng chứng và cách làm lại.** Evidence R11/R12 phía dưới còn có đoạn baseline lịch sử; phần bổ sung Final Polish ghi rõ 28 ca pgTAP snapshot, 1.004 dòng trong cùng snapshot và ca hai kết nối, cùng lỗi trang hai không tải file một phần. Benchmark local tuần tự không phải tải đồng thời. Audit F08 tái hiện trùng dòng giữa hai trang cũ và kiểm snapshot mới qua PostgREST với 1.251 dòng duy nhất. Ca MVCC kiểm merge, thêm học viên và lưu trữ lớp.
+- **Câu hỏi Owner.** Snapshot và quyền đã có kiểm thử local; nghiên cứu thật vẫn khóa do chính sách chưa chốt. Ngưỡng tải và thời gian phản hồi nào bắt buộc trước Pilot? [R11–R12](BACKEND_ACCEPTANCE_EVIDENCE.md#r11)
 
 ## Điều kiện chuyển sang Đ6 — R13
 

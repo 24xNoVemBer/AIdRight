@@ -351,7 +351,7 @@ export async function handleHeartbeat(req: Request, db: SupabaseRestClient): Pro
   if (!check.ok) {
     return check.response;
   }
-  const { station, cls } = check.auth;
+  const { station, session } = check.auth;
 
   const parsed = await readJsonBody(req);
   if (!parsed.ok) {
@@ -363,30 +363,26 @@ export async function handleHeartbeat(req: Request, db: SupabaseRestClient): Pro
     if (typeof parsed.data.currentStudentId !== "string" || !UUID_RE.test(parsed.data.currentStudentId.trim())) {
       return jsonResponse({ error: "invalid_student_id" }, 400);
     }
-    const candidateId = parsed.data.currentStudentId.trim();
-    const stuCheck = await db.request<Array<{ id: string }>>(
-      "GET",
-      `students?id=eq.${encodeURIComponent(candidateId)}&class_id=eq.${encodeURIComponent(cls.id)}&select=id&limit=1`
-    );
-    if (!stuCheck.ok || !Array.isArray(stuCheck.data) || stuCheck.data.length === 0) {
-      return jsonResponse({ error: "invalid_student_id" }, 400);
-    }
-    currentStudentId = candidateId;
+    currentStudentId = parsed.data.currentStudentId.trim();
   }
 
   const rawPending = Number(parsed.data.pendingCount ?? 0);
   const pendingCount = Number.isFinite(rawPending) ? Math.max(0, Math.floor(rawPending)) : 0;
 
-  const patchRes = await db.request("PATCH", `stations?id=eq.${encodeURIComponent(station.id)}`, {
-    body: {
-      current_student_id: currentStudentId,
-      pending_count: pendingCount,
-      last_seen_at: new Date().toISOString(),
-    },
-    prefer: "return=minimal",
+  const saved = await db.rpc("station_heartbeat_atomic", {
+    p_session_id: session.id,
+    p_station_id: station.id,
+    p_student_id: currentStudentId,
+    p_pending_count: pendingCount,
   });
 
-  if (!patchRes.ok) {
+  if (!saved.ok) {
+    if (saved.errorMessage === "invalid_student_id") {
+      return jsonResponse({ error: "invalid_student_id" }, 400);
+    }
+    if (saved.errorMessage === "station_closed") {
+      return jsonResponse({ error: "station_closed" }, 401);
+    }
     return jsonResponse({ error: "heartbeat_failed" }, 500);
   }
 
@@ -615,7 +611,6 @@ export async function handleResults(req: Request, db: SupabaseRestClient): Promi
     level: levelVal,
     outcome: outcomeVal,
     recordedAt,
-    liveCapture,
     resultObj,
     payload,
   } = validated.value;
@@ -629,7 +624,7 @@ export async function handleResults(req: Request, db: SupabaseRestClient): Promi
     return jsonResponse({ error: "session_mismatch" }, 409);
   }
 
-  // Toàn bộ bước khóa buổi + khóa học viên + đọc consent ở READ COMMITTED + khóa trạm + chèn nằm trong 1 giao dịch RPC
+  // Khóa buổi, học viên và trạm cùng lệnh ghi nằm trong một giao dịch.
   const recordRes = await db.rpc<RecordStationResultRpcRow | RecordStationResultRpcRow[]>(
     "record_station_result",
     {
@@ -642,7 +637,7 @@ export async function handleResults(req: Request, db: SupabaseRestClient): Promi
       p_outcome: outcomeVal,
       p_recorded_at: recordedAt,
       p_payload: payload,
-      p_live_capture: liveCapture,
+      p_live_capture: false,
     }
   );
 

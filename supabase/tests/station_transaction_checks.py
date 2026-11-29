@@ -707,9 +707,11 @@ def run_d2b_consent_checks(dsn: str) -> None:
         c1.execute("set local role service_role")
         rec_b2 = c1.scalar(call_record_station_result_sql(res_b2, SESS_D2B_2, ST_D2B_2, STU_A2))
         assert_true(
-            isinstance(rec_b2, dict) and rec_b2.get("include_in_research") is True,
-            f"Lượt B2 trước khi rút phải có include_in_research=true: {rec_b2}",
+            isinstance(rec_b2, dict) and rec_b2.get("include_in_research") is False,
+            f"Lượt mới có marker chưa xác minh phải dùng cho luyện tập: {rec_b2}",
         )
+        # Chỉ dựng fixture tổng hợp để thử rút consent trên lượt đã mang cờ cũ.
+        c1.execute("update public.turn_results set include_in_research = true where id = $1::uuid", [res_b2])
 
         outcome_withdraw_b2: dict[str, Any] = {}
 

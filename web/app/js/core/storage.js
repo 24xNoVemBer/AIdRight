@@ -225,7 +225,8 @@ export function createStorage(options = {}) {
         if (db) {
           const idb = await runIdbRequest(db, storeName, "readonly", (store) => store.get(key));
           if (!idb.ok) return { ok: false };
-          if (idb.value !== undefined) copies.push({ source: "indexeddb", value: cloneSafe(idb.value) });
+          // IndexedDB get đã trả structured clone. Để caller lọc từng mục trước khi tạo JSON.
+          if (idb.value !== undefined) copies.push({ source: "indexeddb", value: idb.value });
         }
         if (raw !== null) copies.push({ source: "localStorage", value: JSON.parse(raw) });
         return { ok: true, copies };

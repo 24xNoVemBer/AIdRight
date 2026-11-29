@@ -1,11 +1,13 @@
 # AIdRight · Bằng chứng nghiệm thu backend
 
-Đối tượng kiểm tra là `handoff/20261127` tại `19797a07b66c3f5df0c565ad9b2f5b4e70664e0e` cộng diff và nguồn untracked trong gói. Các khoảng dòng dưới đây tính cả hai đầu và trích từ working tree. Mỗi đoạn có thể đọc riêng, còn file đầy đủ dùng khi reviewer cần kiểm tra luồng gọi. Dữ liệu trong test là fixture tổng hợp.
+Hồ sơ này giữ lại bằng chứng baseline của `handoff/20261127` (`19797a07b66c3f5df0c565ad9b2f5b4e70664e0e`) để tham khảo lịch sử, đồng thời bổ sung kết quả Final Backend Polish. Baseline không phải snapshot hiện hành. Snapshot audit hiện tại là `backend/final-polish-20261129` tại `cd1f9c99bc84d340e8037887971ed958026e512a`, với migration ledger đến `01400`; phần bổ sung từng requirement bên dưới và checkpoint ngày 28/11 là evidence hiện hành của Final Polish. Các khoảng dòng trong trích đoạn baseline được tính từ working tree baseline. Dữ liệu trong test là fixture tổng hợp.
+
+**Bằng chứng sau audit 29/11.** Phần baseline và Final Polish bên dưới là lịch sử. Kết quả hiện hành của F02–F06 và F08 ở [báo cáo audit](../../../FINAL_ACCEPTANCE_AUDIT_REPORT.md).
 
 ## Cách đọc và tái lập
 
 - **Evidence trực tiếp** gồm assertion đã chạy SQL thật hoặc kiểm thử HTTP local với runtime thật. **Mock** kiểm tra application logic ở kịch bản kiểm soát được. **Static** kiểm tra dấu hiệu nhìn thấy trong code. **INSUFFICIENT EVIDENCE** nêu phần chưa có phép đo hoặc test phù hợp.
-- Log dưới đây thuộc đợt kiểm chứng kỹ thuật ngày 27/11. Lần lập hồ sơ kiểm tra mã, hash và log, dùng lại kết quả theo snapshot. Các lệnh chạy ở root của bản sao nghiệm thu, với CLI đã cache và stack local cô lập. `$LOCAL_DB_DSN` chỉ trỏ DB test ở loopback. `SERVICE_ROLE_KEY` của local cấp riêng cho Node backend test, giữ ngoài hồ sơ và trình duyệt.
+- Các log và trích dẫn phía baseline thuộc đợt kiểm chứng kỹ thuật ngày 27/11; chúng không chứng minh migrations `01100`–`01400`. Final Polish evidence được phân biệt bằng nhãn “Bổ sung Final Backend Polish” và đối chiếu với checkpoint 28/11 cùng source hiện hành. Kết quả local của checkpoint không đồng nghĩa với thao tác manual của Owner hoặc xác minh Staging/thiết bị thật. Các lệnh dưới đây là lệnh tái lập baseline, không phải lệnh đã chạy trên snapshot audit hiện tại. `$LOCAL_DB_DSN` chỉ trỏ DB test ở loopback. `SERVICE_ROLE_KEY` của local cấp riêng cho Node backend test, giữ ngoài hồ sơ và trình duyệt.
 
 ```bash
 npx --offline supabase@3.4.0 test db
@@ -17,7 +19,7 @@ npm --prefix web run test:instructor
 npm --prefix web test
 ```
 
-**Điều kiện lần chạy gốc.** pgTAP trên Docker PostgreSQL 17.12, DB 56322. Edge và PostgREST 56321 trên cùng stack nâng đến `01050`. Đợt phát lại độc lập dùng `template0` rồi tạo lược đồ Auth, extensions và default ACL, seed tổng hợp. Phép phát lại và live integration là hai môi trường kiểm.
+**Điều kiện baseline ngày 27/11.** pgTAP trên Docker PostgreSQL 17.12, DB 56322. Edge và PostgREST 56321 trên cùng stack nâng đến `01050`. Đây là bằng chứng lịch sử; checkpoint Final Polish ghi stack local và replay riêng đã lên `01400`. Đợt phát lại baseline dùng `template0` rồi tạo lược đồ Auth, extensions và default ACL, seed tổng hợp. Replay và live integration là hai môi trường kiểm.
 
 `final-pgtap.log:1–12`
 
@@ -327,9 +329,11 @@ select is(
   [PASS] Đ2A-A2: record_station_result chặn end_class_session (pg_blocking_pids=[13239]) -> 1 dòng đã lưu & buổi chuyển da-xong
 ```
 
-**Review và giới hạn.** Reviewer xác nhận thứ tự khóa của đường đóng và ghi. Falsifier là không quan sát được việc chờ khóa, có dòng mới khi đóng trước hoặc lặp/mất dòng trong ca đã test. Cùng UUID, buổi và học viên với payload khác vẫn có thể được coi là duplicate do nhánh đối chiếu không so nội dung. **INSUFFICIENT EVIDENCE** cho retry sau đóng, sau xóa hoặc cho cam kết chính xác một lần xuyên toàn bộ vòng đời. Đây cũng là giới hạn của R09.
+**Review và giới hạn tại baseline 27/11.** Reviewer xác nhận thứ tự khóa của đường đóng và ghi. Khi đó cùng UUID, buổi và học viên với payload khác vẫn có thể được coi là duplicate; xem phần bổ sung Final Polish ở đầu mục này về migration `01350`, đã thêm so sánh nội dung. Retry sau đóng, ghép legacy không có provenance và vòng đời khóa sau xóa lớp vẫn nằm ngoài các bảo đảm được ghi. Đây cũng là giới hạn liên quan của R09.
 
 ## R04
+
+**Final Acceptance Audit.** 01600 giữ marker client để tương thích và luôn ghi cờ nghiên cứu false cho lượt mới qua RPC trạm. Giữ cờ đã lưu khi ACK retry và giữ cơ chế rút phiếu. Gate nghiên cứu vẫn tắt. `received_at` là giờ nhận DB, `recorded_at` là giờ thiết bị báo.
 
 **Khóa consent trong cùng transaction và giới hạn quyền đổi phiếu.** Kết quả nghiên cứu phải dùng thông tin vừa commit tại thời điểm quyết định ghi. Quy trình nộp lại phiếu và rút phiếu vẫn theo baseline kỹ thuật.
 
@@ -785,7 +789,9 @@ def check_open(observer, first, second, owner: str) -> None:
 
 ## R08
 
-**Bổ sung Final Backend Polish.** 01100 thêm preflight và FK composite, 01150 thêm ghép tạm → chính thức có audit và provenance, 01250 bảo vệ lịch sử khỏi cascade. Test preflight dùng dòng sai tổng hợp, xác nhận schema và dòng giữ nguyên khi hủy migration. Cùng lớp, heartbeat/import đặc quyền vẫn có thể dùng nguồn đã ghép; ghi lượt thông thường từ chối.
+**Final Acceptance Audit.** 01550 bảo vệ trạm và import bằng FK tới học viên chưa ghép. 01700 giữ đích/buổi của lượt đã có provenance. RED/GREEN pgTAP, test hai kết nối và preflight giữ nguyên dòng legacy sai.
+
+**Bổ sung Final Backend Polish · snapshot `cd1f9c9`.** Migration `20261128001100_toan-ven-duong-ghi.sql` preflight dữ liệu trước khi thêm FK composite; `20261128001150_hieu-chinh-danh-tinh.sql` chỉ ghép hồ sơ tạm chưa ghép sang hồ sơ chính thức chưa ghép trong cùng lớp, ghi actor/lý do/audit và provenance; `20261128001250_vong-doi-lop.sql` bảo vệ lịch sử khỏi cascade. Test preflight dùng dòng sai tổng hợp, xác nhận schema và dòng giữ nguyên khi hủy migration. 29 ca ghép/retry và 12 ca quan hệ được checkpoint báo đạt. Trích dẫn migration `01050` phía dưới chỉ chứng minh ACL cột của baseline. Cùng lớp, heartbeat/import đặc quyền vẫn có thể dùng nguồn đã ghép; ghi lượt mới qua RPC thông thường từ chối.
 
 **Đúng học viên/lớp, bảo vệ tên dưới 18 và quyền cột.** Ca ghi sau khi ghép phải thất bại, ca ghi trước rồi ghép giữ đúng lượt theo hành vi baseline. Hai thứ tự tên/lớp dưới 18 phải chặn trạng thái cuối có tên. Trình duyệt không trực tiếp sửa liên kết ghép hoặc chuyển lớp.
 
@@ -981,6 +987,8 @@ Terra review xác nhận đường hợp lệ và chỉ ra cascade vẫn tồn t
 
 ## R09
 
+**Final Acceptance Audit.** F03 giữ trạng thái BLOCKED đối với tạo tệp chuyển thiết bị. Import JSON theo hợp đồng vẫn qua RPC kiểm quyền và chỉ ghi audit. D6 từ chối lớp fallback và chỉ đọc cùng origin/profile.
+
 **Queue cô lập đúng phiên và giữ dữ liệu gốc.** `flushQueue` gửi lại cùng `sessionId`, `studentId` và kết quả. Lỗi một mục được cách ly. Lỗi toàn phiên dừng. ACK đúng UUID mới đưa mục ra khỏi danh sách chờ ghi lại.
 
 `web/app/js/screens/goi6/station-remote.js:610–636`
@@ -1082,6 +1090,8 @@ Terra review xác nhận đường hợp lệ và chỉ ra cascade vẫn tồn t
 **Review và falsifier.** Reviewer chặn việc lỗi đọc dẫn tới mở thoát sai trạng thái, sửa học viên khi ghi bền chưa thành công và để mục legacy cản mục hợp lệ. Các ca regression và re-review đạt. Mất UUID/buổi gốc, xóa mục khi ACK sai hoặc gửi sang buổi khác bác bỏ phạm vi. **INSUFFICIENT EVIDENCE** cho reload mất token, eviction trên thiết bị thật và đối soát có người vận hành. Backoff chạy theo các điểm kích hoạt flush đang có. Xem O05.
 
 ## R10
+
+**Final Acceptance Audit.** F04 áp hạn mức sau lọc, giữ riêng từng mirror, loại mục không xác minh được khỏi request và giữ dữ liệu gốc. Review độc lập tái hiện dữ liệu IndexedDB không phải JSON và route fallback trước khi sửa.
 
 **Storage chỉ xác nhận sau commit và giữ các bản legacy.** IndexedDB chờ `oncomplete`. Hai bản lệch được giữ, không tự chọn bản nào. Nếu cần dọn bản sao giống, commit bản gốc trước khi dọn.
 
@@ -1321,7 +1331,9 @@ node evidence-logs/roster-benchmark.mjs "$REVIEW_SOURCE/supabase/functions/stati
 
 ## R12
 
-**Bổ sung Final Backend Polish.** 01400 cung cấp snapshot STABLE UTC dùng chung quyền/consent/gate mặc định tắt với RPC cũ. Kiểm thử 1.004 dòng, thứ tự UUID, và overlap PostgreSQL 1.004 dòng trước commit → 2 ở statement sau. Practice phân trang theo code và khi trang hai lỗi D6 không tải tệp. Các trích đoạn cũ phía dưới giữ để tra baseline.
+**Final Acceptance Audit.** 01650 thay pagination luyện tập hiện hành bằng snapshot. PostgREST live tái hiện trùng mã khi thêm học viên giữa trang cũ. Snapshot mới trả 1.251 mã duy nhất. Ca overlap giữ roster trước commit rồi đọc kết quả mới sau ghép/thêm/archive. Kết quả 01400 về snapshot nghiên cứu thuộc Final Polish.
+
+**Bổ sung Final Backend Polish · snapshot `cd1f9c9`.** Migration `20261128001400_xuat-nghien-cuu-snapshot.sql` cung cấp snapshot nghiên cứu trong một statement với thời gian UTC, phạm vi, quyền chủ lớp, consent và gate mặc định tắt. Checkpoint ghi 28 ca pgTAP liên quan, 1.004 dòng và ca hai kết nối (1.004 dòng trong snapshot đang mở, 2 ở statement sau commit). CSV luyện tập phân trang theo code học viên; D6 dừng và không tải tệp nếu trang sau lỗi. Luyện tập qua nhiều request vẫn có thể thấy tập dữ liệu thay đổi giữa trang; không khẳng định snapshot consistency cho luồng đó. Các trích dẫn cũ phía dưới là baseline trước 01400.
 
 **CSV đủ trang với phân quyền.** Hàm chung đọc page 1.000 dòng và kiểm lỗi trước khi gộp. Hai RPC xuất giữ kiểm tra chủ lớp và filter consent. Kết quả nghiên cứu được gom theo mã giả danh ngay cả khi hai lượt nằm khác trang.
 

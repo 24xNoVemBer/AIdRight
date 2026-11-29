@@ -1,6 +1,6 @@
 begin;
 
-select plan(29);
+select plan(32);
 
 insert into auth.users (id, aud, role, email) values
   ('a9a9a9a9-a9a9-49a9-89a9-000000000011', 'authenticated', 'authenticated', 'identity-owner@aidright.test'),
@@ -183,6 +183,8 @@ select ok(
 
 update public.class_sessions set status = 'dang-dien-ra'
 where id = 'a9a9a9a9-a9a9-49a9-89a9-000000000031';
+insert into public.class_sessions (id, class_id, kind)
+values ('a9a9a9a9-a9a9-49a9-89a9-000000000032', 'a9a9a9a9-a9a9-49a9-89a9-000000000021', 'tap');
 
 select ok(
   not has_function_privilege('authenticated',
@@ -192,6 +194,27 @@ select ok(
 );
 
 set local role service_role;
+select throws_ok($$
+  update public.turn_results
+  set student_id = 'a9a9a9a9-a9a9-49a9-89a9-000000000044'
+  where id = 'a9a9a9a9-a9a9-49a9-89a9-000000000061'
+$$, '23514', 'corrected_result_identity_immutable',
+  'sửa trực tiếp không được phá đích hiệu chỉnh của lượt đã có provenance');
+select throws_ok($$
+  update public.turn_results
+  set class_session_id = 'a9a9a9a9-a9a9-49a9-89a9-000000000032', station_id = null
+  where id = 'a9a9a9a9-a9a9-49a9-89a9-000000000061'
+$$, '23514', 'corrected_result_identity_immutable',
+  'sửa trực tiếp không được đổi buổi cùng lớp của lượt đã có provenance');
+
+select ok(
+  not has_function_privilege('authenticated',
+    'public.station_heartbeat_atomic(uuid,uuid,uuid,integer)', 'EXECUTE')
+  and has_function_privilege('service_role',
+    'public.station_heartbeat_atomic(uuid,uuid,uuid,integer)', 'EXECUTE'),
+  'heartbeat trực tiếp chỉ cấp cho service_role'
+);
+
 select is((public.record_station_result(
   'a9a9a9a9-a9a9-49a9-89a9-000000000061', 'a9a9a9a9-a9a9-49a9-89a9-000000000031',
   'a9a9a9a9-a9a9-49a9-89a9-000000000051', 'a9a9a9a9-a9a9-49a9-89a9-000000000042',

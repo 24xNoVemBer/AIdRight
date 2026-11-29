@@ -250,17 +250,16 @@ test("login-goi-auth", async () => {
   });
 });
 
-test("CSV luyện tập đọc đủ trang và CSV nghiên cứu lấy đúng một snapshot", async () => {
+test("CSV luyện tập và nghiên cứu lấy mỗi loại một snapshot", async () => {
   const cls = { id: "cls-large", name: "Lớp mẫu", kind: "thi-diem-can-thiep", under18: true };
-  const practice = Array.from({ length: 1250 }, (_, i) => ({ code: `HS-${i + 1}` }));
+  const practice = Array.from({ length: 1250 }, (_, i) => ({ code: `HS-${i + 1}`, display_name:null, session_kind:null, recorded_on:null, module:null, level:null, outcome:null, main_errors:null }));
   const research = Array.from({ length: 1000 }, (_, i) => ({
     participant_ref: `ref-${i + 1}`,
     session_kind: "kiem-tra-truoc",
     score: 70,
   })).concat({ participant_ref: "ref-1000", session_kind: "kiem-tra-sau", score: 95 });
-  const ranges = [];
   const calls = [];
-  let failSecondPage = false;
+  let failPractice = false;
   const client = createFakeSupabaseClient({
     tables: { classes: () => ({ data: cls, error: null }) },
   });
@@ -271,18 +270,8 @@ test("CSV luyện tập đọc đủ trang và CSV nghiên cứu lấy đúng m�
       scope: "class", exported_at: "2026-11-28T08:00:00Z",
       rows: research.map((row) => ({...row, class_name: cls.name, class_ref: "class-ref"})),
     }, error: null });
-    assert.equal(name, "export_practice_rows");
-    return {
-      order(column) { assert.equal(column, "code"); return this; },
-      then(resolve, reject) {
-        return Promise.resolve({ data: practice.slice(0, 1000), error: null }).then(resolve, reject);
-      },
-      range(from, to) {
-        ranges.push([name, from, to]);
-        if (failSecondPage && from > 0) return Promise.resolve({ error: { message: "Second page failed" } });
-        return Promise.resolve({ data: practice.slice(from, to + 1), error: null });
-      },
-    };
+    assert.equal(name, "export_practice_snapshot");
+    return Promise.resolve(failPractice ? {error:{message:"Snapshot failed"}} : {data:{class_id:cls.id,class_name:cls.name,under18:cls.under18,rows:practice},error:null});
   };
   const api = createSupabaseInstructorApi(client);
   const practiceCsv = await api.exportPracticeCsv(cls.id);
@@ -294,13 +283,13 @@ test("CSV luyện tập đọc đủ trang và CSV nghiên cứu lấy đúng m�
   assert.equal(researchCsv.exportedAt, "2026-11-28T08:00:00Z");
   assert.equal(researchCsv.scope, "class");
   assert.match(researchCsv.content, /2026-11-28T08:00:00Z/);
-  assert.deepEqual(ranges, [
-    ["export_practice_rows", 0, 999],
-    ["export_practice_rows", 1000, 1999],
-  ]);
+  assert.equal(calls.filter((name) => name === "export_practice_snapshot").length, 1);
   assert.equal(calls.filter((name) => name === "export_research_snapshot").length, 1);
-  failSecondPage = true;
-  await assert.rejects(api.exportPracticeCsv(cls.id), /Second page failed/);
+  failPractice = true;
+  await assert.rejects(api.exportPracticeCsv(cls.id), /Snapshot failed/);
+  failPractice = false;
+  practice.push(practice[0]);
+  await assert.rejects(api.exportPracticeCsv(cls.id), /Không thể xuất bản ghi luyện tập đầy đủ/);
 });
 
 test("quen-mat-khau-goi-reset", async () => {
@@ -622,10 +611,10 @@ test("xuat-csv-tu-rpc", async () => {
       },
     },
     rpc: {
-      export_practice_rows: ({ p_class_id }) => {
+      export_practice_snapshot: ({ p_class_id }) => {
         if (p_class_id === "cls-thpta2") {
           return {
-            data: [
+            data: {class_id:p_class_id,class_name:u18Class.name,under18:true,rows:[
               {
                 code: "HS-01",
                 display_name: null,
@@ -636,12 +625,12 @@ test("xuat-csv-tu-rpc", async () => {
                 outcome: "pass",
                 main_errors: "–",
               },
-            ],
+            ]},
             error: null,
           };
         }
         return {
-          data: [
+          data: {class_id:p_class_id,class_name:adultClass.name,under18:false,rows:[
             {
               code: "HV-01",
               display_name: "Nguyễn An",
@@ -652,7 +641,7 @@ test("xuat-csv-tu-rpc", async () => {
               outcome: "pass",
               main_errors: "Tay rời ngực giữa các lần ép",
             },
-          ],
+          ]},
           error: null,
         };
       },
@@ -716,7 +705,7 @@ test("xuat-csv-tu-rpc", async () => {
   assert.equal(liveResearch.content.includes("Nguyễn An"), false);
 
   const practiceRpcCalls = client.calls.filter(
-    (c) => c.kind === "rpc" && c.fnName === "export_practice_rows"
+    (c) => c.kind === "rpc" && c.fnName === "export_practice_snapshot"
   );
   assert.equal(practiceRpcCalls.length, 2);
   assert.deepEqual(practiceRpcCalls[0].params, { p_class_id: "cls-ctd07" });
@@ -1311,4 +1300,17 @@ test("createClass vẫn giữ khóa trong memory khi SHA-256 không khả dụng
     if (descriptor) Object.defineProperty(globalThis, "crypto", descriptor);
     else delete globalThis.crypto;
   }
+});
+
+test('practice CSV uses one validated class snapshot and fails closed on malformed or denied responses', async () => {
+  const rows=Array.from({length:1250},(_,i)=>({code:`S-${i}`,display_name:null,session_kind:null,recorded_on:null,module:null,level:null,outcome:null,main_errors:null}));
+  let data={class_id:'class-1',class_name:'Lớp',under18:true,rows}; let error=null; const calls=[];
+  const api=createSupabaseInstructorApi({rpc:async(name,args)=>{calls.push([name,args]);return {data,error};}});
+  const csv=await api.exportPracticeCsv('class-1');
+  assert.equal(csv.rows.length,1250); assert.equal(csv.rows.at(-1)[1],'S-1249');
+  assert.deepEqual(calls,[['export_practice_snapshot',{p_class_id:'class-1'}]]);
+  for (const invalid of [null,{}, {...data,class_id:'other'}, {...data,under18:'false'}, {...data,rows:[null]}, {...data,rows:[{code:'x'}]}]) {
+    data=invalid; await assert.rejects(api.exportPracticeCsv('class-1'));
+  }
+  error={message:'not_owner'}; await assert.rejects(api.exportPracticeCsv('class-1'),/not_owner/);
 });

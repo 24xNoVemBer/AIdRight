@@ -75,7 +75,6 @@ export interface ValidatedStationResultInput {
   level: 1 | 2 | 3;
   outcome: "pass" | "fail" | "interrupted";
   recordedAt: string;
-  liveCapture: boolean;
   resultObj: Record<string, unknown>;
   payload: Record<string, unknown>;
 }
@@ -426,7 +425,6 @@ export function validateStationResultRequest(parsed: unknown): StationResultVali
       level: rawResult.level,
       outcome: outcomeVal as "pass" | "fail" | "interrupted",
       recordedAt,
-      liveCapture: parsed.captureMode === "live",
       resultObj: rawResult,
       payload,
     },

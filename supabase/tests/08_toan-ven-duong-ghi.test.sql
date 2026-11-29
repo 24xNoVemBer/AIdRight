@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(16);
 
 insert into auth.users (id, aud, role, email)
 values ('a8a8a8a8-a8a8-48a8-88a8-000000000011', 'authenticated', 'authenticated', 'write-integrity@aidright.test');
@@ -91,6 +91,30 @@ select ok(
    from public.turn_results where id = 'a8a8a8a8-a8a8-48a8-88a8-000000000061'),
   'các lần ghi bị từ chối giữ nguyên kết quả hợp lệ'
 );
+
+set local request.jwt.claim.sub = 'a8a8a8a8-a8a8-48a8-88a8-000000000011';
+set local role authenticated;
+select lives_ok($$
+  select public.resolve_temp_student(
+    'a8a8a8a8-a8a8-48a8-88a8-000000000043',
+    'a8a8a8a8-a8a8-48a8-88a8-000000000041',
+    'Đối chiếu mẫu')
+$$, 'ghép nguồn cùng lớp qua RPC hiện có');
+reset role;
+set local role service_role;
+select throws_ok($$
+  update public.stations set current_student_id = 'a8a8a8a8-a8a8-48a8-88a8-000000000043'
+  where id = 'a8a8a8a8-a8a8-48a8-88a8-000000000051'
+$$, '23503', null, 'đường ghi đặc quyền không gán nguồn đã ghép vào trạm');
+select throws_ok($$
+  insert into public.turn_results (class_session_id, student_id, module, level, outcome)
+  values ('a8a8a8a8-a8a8-48a8-88a8-000000000031', 'a8a8a8a8-a8a8-48a8-88a8-000000000043', 'cpr', 1, 'pass')
+$$, '23503', null, 'import không tạo lượt mới vào nguồn đã ghép');
+select throws_ok($$
+  update public.turn_results set student_id = 'a8a8a8a8-a8a8-48a8-88a8-000000000043'
+  where id = 'a8a8a8a8-a8a8-48a8-88a8-000000000061'
+$$, '23503', null, 'không tái gán kết quả vào nguồn đã ghép');
+reset role;
 
 select * from finish();
 rollback;

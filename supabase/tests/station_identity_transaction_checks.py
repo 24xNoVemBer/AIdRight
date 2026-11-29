@@ -22,6 +22,7 @@ from station_transaction_checks import (
 OPEN = "select public.open_station_atomic($1, 2, $2)"
 END = "select public.end_class_session($1::uuid)"
 MERGE = "select public.resolve_temp_student($1::uuid, $2::uuid, $3::text)"
+HEARTBEAT = "select public.station_heartbeat_atomic($1::uuid, $2::uuid, $3::uuid, 2)"
 RECORD = """select public.record_station_result(
     $1::uuid, $2::uuid, $3::uuid, $4::uuid, 'cpr', 1::smallint, 'pass', null, '{}'
 )"""
@@ -157,6 +158,36 @@ def check_merge(observer, first, second, owner: str) -> None:
         [fixture.temp_id],
     ) == "Lý do ban đầu", "lần ghép lại không thay lý do audit ban đầu")
     print(f"[PASS] Ghép lại cùng cặp giữ một audit ban đầu (pg_blocking_pids={blockers})")
+
+    fixture = make_fixture(observer, owner)
+    _, result, blockers = check_overlap(observer, first, second,
+        (owner, MERGE, [fixture.temp_id, fixture.target_id, "Đối chiếu mã mẫu"]),
+        (None, HEARTBEAT, [fixture.session_id, fixture.station_id, fixture.temp_id]))
+    expect_error(result, "22023", "invalid_student_id")
+    print(f"[PASS] Ghép trước chặn heartbeat gán nguồn cũ (pg_blocking_pids={blockers})")
+
+    fixture = make_fixture(observer, owner)
+    _, result, blockers = check_overlap(observer, first, second,
+        (None, HEARTBEAT, [fixture.session_id, fixture.station_id, fixture.temp_id]),
+        (owner, MERGE, [fixture.temp_id, fixture.target_id, "Đối chiếu mã mẫu"]))
+    assert_true(not isinstance(result, PgError), "ghép chờ heartbeat phải hoàn tất")
+    assert_true(observer.scalar(
+        "select current_student_id::text from public.stations where id = $1::uuid", [fixture.station_id],
+    ) == fixture.target_id, "ghép phải chuyển tham chiếu vận hành sang đích")
+    print(f"[PASS] Heartbeat trước rồi ghép chuyển trạm sang đích hợp lệ (pg_blocking_pids={blockers})")
+
+    fixture = make_fixture(observer, owner)
+    begin_as(first, owner)
+    try:
+        first.scalar(MERGE, [fixture.temp_id, fixture.target_id, "Đối chiếu mã mẫu"])
+        result = committed_statement(second, None, """
+            update public.stations set current_student_id = $1::uuid where id = $2::uuid
+        """, [fixture.temp_id, fixture.station_id])
+        assert_true(isinstance(result, PgError) and result.sqlstate == "55P03",
+                    f"Đường ghi trực tiếp phải báo học viên đang khóa, nhận {result!r}")
+    finally:
+        first.execute("commit")
+    print("[PASS] Đường ghi trực tiếp thất bại nhanh khi hồ sơ nguồn đang bị khóa")
 
 
 def check_under18(observer, first, second, owner: str) -> None:

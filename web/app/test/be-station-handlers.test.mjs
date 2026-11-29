@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleOpen, handleResults, handleRoster, sha256Hex } from "../../../supabase/functions/station/handlers.ts";
+import { handleHeartbeat, handleOpen, handleResults, handleRoster, sha256Hex } from "../../../supabase/functions/station/handlers.ts";
 
 const STATION_TOKEN = "tok_station_unit_test_000000000000000001";
 const CLASS_ID = "30000000-0000-4000-8000-000000000001";
@@ -213,6 +213,27 @@ function makeJsonRequest(bodyObj) {
   });
 }
 
+test("heartbeat gửi tham chiếu học viên và cập nhật trạm trong cùng RPC", async () => {
+  const db = await createMockStationDb();
+  const rpcCalls = [];
+  db.rpc = async (name, args) => {
+    rpcCalls.push([name, args]);
+    return { ok: true, data: null };
+  };
+  const saved = await handleHeartbeat(makeJsonRequest({ currentStudentId: STUDENT_A, pendingCount: 2 }), db);
+  assert.equal(saved.status, 204);
+  assert.deepEqual(rpcCalls, [["station_heartbeat_atomic", {
+    p_session_id: SESSION_ID, p_station_id: STATION_ID,
+    p_student_id: STUDENT_A, p_pending_count: 2,
+  }]]);
+  assert.equal(db.calls.length, 1);
+
+  for (const [errorMessage, status] of [["invalid_student_id", 400], ["station_closed", 401]]) {
+    db.rpc = async () => ({ ok: false, errorMessage });
+    assert.equal((await handleHeartbeat(makeJsonRequest({ currentStudentId: STUDENT_A }), db)).status, status);
+  }
+});
+
 test("stream > 64 KiB không có Content-Length bị cắt ngay tại trần 64 KiB và trả 413 payload_too_large", async () => {
   const db = await createMockStationDb();
   let pulledChunks = 0;
@@ -319,7 +340,7 @@ test("chấp nhận các chỉ số nullable và ghi nguyên tử qua RPC record
   assert.equal(res.status, 201);
   assert.deepEqual(await res.json(), {
     id: RESULT_ID,
-    includeInResearch: true,
+    includeInResearch: false,
   });
 
   const restCallsAfterAuth = db.calls.filter(
@@ -354,7 +375,7 @@ test("chấp nhận các chỉ số nullable và ghi nguyên tử qua RPC record
     ],
     "RPC nhận nguồn ghi trực tiếp, còn quyền nghiên cứu do database quyết định"
   );
-  assert.equal(recordRpc.args.p_live_capture, true);
+  assert.equal(recordRpc.args.p_live_capture, false);
   assert.equal(recordRpc.args.p_result_id, RESULT_ID);
   assert.equal(recordRpc.args.p_session_id, SESSION_ID);
   assert.equal(recordRpc.args.p_station_id, STATION_ID);
