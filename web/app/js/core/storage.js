@@ -71,6 +71,19 @@ function runIdbRequest(db, storeName, mode, executor) {
   });
 }
 
+function writeIdbDurable(db, storeName, key, value) {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(storeName, "readwrite");
+      tx.oncomplete = () => resolve(true);
+      tx.onabort = tx.onerror = () => resolve(false);
+      tx.objectStore(storeName).put(value, key);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
 function cloneSafe(value) {
   try {
     if (value === undefined) {
@@ -106,7 +119,9 @@ export function createStorage(options = {}) {
 
   function getDb() {
     if (!dbPromise) {
-      dbPromise = openIdb(idbFactory, dbName, storeName);
+      const attempt = openIdb(idbFactory, dbName, storeName);
+      dbPromise = attempt;
+      attempt.then((db) => { if (!db && dbPromise === attempt) dbPromise = null; });
     }
     return dbPromise;
   }
@@ -178,7 +193,75 @@ export function createStorage(options = {}) {
     }
   }
 
+  async function readDurableCopies(db, key) {
+    const localRaw = localStore?.getItem?.(keyPrefix + key) ?? null;
+    const localValue = localRaw === null ? undefined : JSON.parse(localRaw);
+    if (!db) return { ok: Boolean(localStore?.getItem), value: localValue };
+
+    const idb = await runIdbRequest(db, storeName, "readonly", (store) => store.get(key));
+    if (!idb.ok) return { ok: false };
+    if (idb.value !== undefined && localValue !== undefined &&
+        JSON.stringify(idb.value) !== JSON.stringify(localValue)) {
+      // Old versions could write localStorage while an older IndexedDB value remained.
+      return { ok: false, error: "storage_copies_diverged" };
+    }
+    return {
+      ok: true,
+      value: idb.value === undefined ? localValue : cloneSafe(idb.value),
+      hasIdbValue: idb.value !== undefined,
+      localRaw,
+    };
+  }
+
   return {
+    // Chỉ đọc hai bản legacy riêng rẽ; tuyệt đối không sửa hoặc chọn bản thắng.
+    async getDurableCopiesForExport(key) {
+      try {
+        if (!localStore || typeof localStore.getItem !== "function") return { ok: false };
+        const raw = localStore.getItem(keyPrefix + key);
+        const db = await getDb();
+        if (idbFactory && !db) return { ok: false };
+        const copies = [];
+        if (db) {
+          const idb = await runIdbRequest(db, storeName, "readonly", (store) => store.get(key));
+          if (!idb.ok) return { ok: false };
+          if (idb.value !== undefined) copies.push({ source: "indexeddb", value: cloneSafe(idb.value) });
+        }
+        if (raw !== null) copies.push({ source: "localStorage", value: JSON.parse(raw) });
+        return { ok: true, copies };
+      } catch { return { ok: false }; }
+    },
+
+    // Hàng đợi cần phân biệt đọc lỗi với không có dữ liệu và chỉ xác nhận khi transaction commit.
+    async getDurable(key) {
+      try {
+        const db = await getDb();
+        if (idbFactory && !db) return { ok: false };
+        const { ok, value, error } = await readDurableCopies(db, key);
+        return ok ? { ok, value } : { ok, error };
+      } catch { return { ok: false }; }
+    },
+
+    async setDurable(key, value) {
+      try {
+        const clean = cloneSafe(value);
+        if (clean === undefined) return false;
+        const db = await getDb();
+        if (idbFactory && !db) return false;
+        if (db) {
+          const previous = await readDurableCopies(db, key);
+          if (!previous.ok) return false;
+          if (previous.localRaw !== null) {
+            // Make the original durable in IndexedDB before removing its exact duplicate.
+            if (!previous.hasIdbValue && !await writeIdbDurable(db, storeName, key, previous.value)) return false;
+            if (localStore.getItem(keyPrefix + key) !== previous.localRaw || !removeLocal(key)) return false;
+          }
+          return await writeIdbDurable(db, storeName, key, clean);
+        }
+        return writeLocal(key, clean);
+      } catch { return false; }
+    },
+
     async get(key, fallback = null) {
       try {
         const db = await getDb();

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleResults, sha256Hex } from "../../../supabase/functions/station/handlers.ts";
+import { handleOpen, handleResults, handleRoster, sha256Hex } from "../../../supabase/functions/station/handlers.ts";
 
 const STATION_TOKEN = "tok_station_unit_test_000000000000000001";
 const CLASS_ID = "30000000-0000-4000-8000-000000000001";
@@ -10,6 +10,66 @@ const STATION_ID = "60000000-0000-4000-8000-000000000001";
 const STUDENT_A = "40000000-0000-4000-8000-000000000001";
 const STUDENT_B = "40000000-0000-4000-8000-000000000002";
 const RESULT_ID = "70000000-0000-4000-8000-000000000001";
+
+test("mở trạm gửi hash vào một RPC và giữ mã trạm thô trong phản hồi", async () => {
+  const dbData = {
+    station_id: STATION_ID,
+    class: { id: CLASS_ID, name: "Lớp mẫu", kind: "thuong", under18: false },
+    session: { id: SESSION_ID, kind: "tap" },
+    assignment: { module: "cpr", level: 1, prop: null },
+  };
+  const calls = [];
+  const db = {
+    request() { assert.fail("open must use only the atomic RPC"); },
+    async rpc(name, args) {
+      calls.push([name, args]);
+      return { ok: true, data: dbData };
+    },
+  };
+  const response = await handleOpen(new Request("http://localhost/station/open", {
+    method: "POST",
+    body: JSON.stringify({ qrToken: "sample-qr", stationNumber: 2 }),
+  }), db);
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.stationId, STATION_ID);
+  assert.deepEqual(payload.class, dbData.class);
+  assert.deepEqual(payload.session, dbData.session);
+  assert.deepEqual(payload.assignment, dbData.assignment);
+  assert.deepEqual(calls, [["open_station_atomic", {
+    p_qr_token_hash: await sha256Hex("sample-qr"),
+    p_station_number: 2,
+    p_token_hash: await sha256Hex(payload.stationToken),
+  }]]);
+});
+
+test("roster xác thực token và tải danh sách qua đúng một RPC", async () => {
+  const expected = {
+    students: [{ id: STUDENT_A, code: "HS-01", displayName: null, done: true, consent: true, busyAtStation: 2 }],
+  };
+  const calls = [];
+  const db = {
+    request() { assert.fail("roster must use only the batch RPC"); },
+    async rpc(name, args) {
+      calls.push([name, args]);
+      return { ok: true, data: expected };
+    },
+  };
+  const makeRequest = (token) => new Request("http://localhost/station/roster", {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  assert.equal((await handleRoster(makeRequest(), db)).status, 401);
+  const response = await handleRoster(makeRequest(STATION_TOKEN), db);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), expected);
+  assert.deepEqual(calls, [["station_roster_view", { p_token_hash: await sha256Hex(STATION_TOKEN) }]]);
+  assert.equal((await handleRoster(makeRequest(STATION_TOKEN), {
+    ...db, rpc: async () => ({ ok: true, data: null }),
+  })).status, 401);
+  assert.equal((await handleRoster(makeRequest(STATION_TOKEN), {
+    ...db, rpc: async () => ({ ok: false }),
+  })).status, 500);
+});
 
 function buildValidSessionResult(overrides = {}) {
   return {
@@ -129,7 +189,7 @@ async function createMockStationDb({
           data: {
             id: args.p_result_id,
             duplicate: false,
-            include_in_research: classKind !== "thuong" && Boolean(consent),
+            include_in_research: args.p_live_capture && classKind !== "thuong" && Boolean(consent),
           },
           errorCode: null,
           errorMessage: null,
@@ -239,6 +299,7 @@ test("chấp nhận các chỉ số nullable và ghi nguyên tử qua RPC record
     makeJsonRequest({
       sessionId: SESSION_ID,
       studentId: STUDENT_A,
+      captureMode: "live",
       isTest: true, // gửi sai cờ để xác nhận Edge không truyền isTest của client
       result: buildValidSessionResult({
         outcome: "interrupted",
@@ -281,6 +342,7 @@ test("chấp nhận các chỉ số nullable và ghi nguyên tử qua RPC record
     Object.keys(recordRpc.args).sort(),
     [
       "p_level",
+      "p_live_capture",
       "p_module",
       "p_outcome",
       "p_payload",
@@ -290,8 +352,9 @@ test("chấp nhận các chỉ số nullable và ghi nguyên tử qua RPC record
       "p_station_id",
       "p_student_id",
     ],
-    "record_station_result bản Đ2B nhận đúng 9 tham số (không có p_include_in_research)"
+    "RPC nhận nguồn ghi trực tiếp, còn quyền nghiên cứu do database quyết định"
   );
+  assert.equal(recordRpc.args.p_live_capture, true);
   assert.equal(recordRpc.args.p_result_id, RESULT_ID);
   assert.equal(recordRpc.args.p_session_id, SESSION_ID);
   assert.equal(recordRpc.args.p_station_id, STATION_ID);
@@ -303,6 +366,16 @@ test("chấp nhận các chỉ số nullable và ghi nguyên tử qua RPC record
   assert.equal("is_test" in recordRpc.args, false, "RPC tự suy is_test từ class_sessions.kind trong DB");
   assert.equal("id" in recordRpc.args.p_payload, false);
   assert.equal(recordRpc.args.p_payload.metrics.depth, "chưa đo");
+});
+
+test("lượt đồng bộ cũ thiếu nguồn ghi chỉ dùng cho luyện tập", async () => {
+  const db = await createMockStationDb();
+  const body = { sessionId: SESSION_ID, studentId: STUDENT_A, result: buildValidSessionResult() };
+  const accepted = await handleResults(makeJsonRequest(body), db);
+  assert.equal(accepted.status, 201);
+  assert.equal((await accepted.json()).includeInResearch, false);
+  assert.equal(db.calls.find((c) => c.fnName === "record_station_result").args.p_live_capture, false);
+  assert.equal((await handleResults(makeJsonRequest({ ...body, captureMode: true }), db)).status, 400);
 });
 
 test("kiểm tra sessionId: thiếu trả 400 invalid_session_id, khác buổi của trạm trả 409 session_mismatch", async () => {

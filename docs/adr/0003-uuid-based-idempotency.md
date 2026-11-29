@@ -16,6 +16,10 @@ Hệ thống cần bảo đảm cơ chế **idempotent**: gửi lại cùng mộ
 
 ## Decision
 
+### Bổ sung Đ3A-mini trên handoff
+
+Tạo lớp sử dụng UUID yêu cầu riêng. `create_class_atomic` phân xử bằng khóa duy nhất theo giảng viên và UUID trong schema nội bộ. Bản ghi lưu hash của dữ liệu chuẩn hóa và ID lớp, cùng giao dịch với lớp, roster và lịch. Retry đọc lại dữ liệu hiện tại của lớp sau khi kiểm tra chủ sở hữu. Xóa lớp theo luồng hiện tại cũng xóa bản ghi chống trùng. Web giữ UUID chưa xác nhận trong phiên tab theo digest, giữ bản dự phòng trong RAM khi không dùng được sessionStorage. [Kết quả kiểm tra](../reports/2026-11-27-backend-autonomous-checkpoint.md)
+
 ### Đang thực thi (`AS-IS` tại `668b7ce`)
 
 1. **Client sinh và cố định UUID ngay khi hoàn tất lượt:**
@@ -101,3 +105,7 @@ Hệ thống cần bảo đảm cơ chế **idempotent**: gửi lại cùng mộ
 3. **Kỹ thuật (`INV-07` — Duplicate UUID nhưng payload khác):** Nếu một yêu cầu retry gửi cùng `result.id`, cùng `class_session_id` và cùng `student_id` nhưng mang **payload hoặc `outcome` khác** bản ghi đã lưu (ví dụ do lỗi client hoặc thao tác sửa cục bộ), máy chủ nên trả `200` (giữ bản ghi đầu) hay phát hiện sai lệch (ví dụ so sánh hash payload → `409`)?
 4. **PO / Kỹ thuật (`BE-P1-01`, `INV-08` — Retry sau khi buổi đóng):** Khi máy trạm gửi lại một lượt đã xếp hàng offline nhưng buổi học gốc đã kết thúc (`401 station_closed`), quy trình đối soát hay đồng bộ muộn được phép xử lý thế nào?
 5. **Kỹ thuật (`INV-09` — Ambiguous commit):** Khi máy chủ đã commit thành công `201` nhưng rớt mạng trước khi client nhận phản hồi (client tưởng chưa gửi và giữ trong hàng đợi), sau đó buổi học đóng (`401 station_closed`) hoặc `withdraw_consent` xóa dòng trước khi client kịp retry, làm sao để client/giảng viên phân biệt "đã ghi thành công trước đó" với "chưa từng lên máy chủ"?
+
+## Bổ sung Final Backend Polish
+
+`01350` đối chiếu cột, timestamp, payload JSONB và học viên gốc có truy vết trước khi trả duplicate. D3 lưu UUID yêu cầu theo tài khoản và tab qua ACK chưa xác định, tuần tự hóa lưu và bỏ yêu cầu, và không lưu dữ liệu form. Xóa nháp kết thúc vòng đời khóa trên DB. Chính sách tombstone sau xóa vẫn chờ Owner.

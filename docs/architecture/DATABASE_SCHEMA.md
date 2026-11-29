@@ -6,11 +6,15 @@
 - `supabase/migrations/20261126000200_rpc-giang-vien.sql`
 - `supabase/seed.sql`
 
-> **Lưu ý:** Không có các migration `000300`, `000400`, `000500` trong workspace hiện tại (chỉ mới ở trạng thái `REPORTED` ở Codex Cloud).
+> **Cập nhật trên `handoff/20261127`.** Đ1–Đ2B (`00300`–`00500`) đã được kiểm chứng trên Supabase local. Migration `00550` thu hồi quyền gọi `has_research_consent(uuid)` từ `PUBLIC` và `anon`. Migration `00600` thêm `create_class_atomic(jsonb, jsonb, jsonb)` để ghi `classes`, `students` và `class_sessions` trong cùng giao dịch. Migration `00700` thu hồi quyền bảng `MAINTAIN` của các vai trò trình duyệt và `PUBLIC` trên tám bảng. Các mục bên dưới mô tả baseline `668b7ce`. [Hợp đồng RPC](API_CONTRACTS.md) · [Quyền đã kiểm chứng](../engineering/SECURITY.md)
 
 ---
 
 ## 1. Sơ đồ Thực thể – Quan hệ (ERD — `AS-IS`)
+
+Trên handoff, `00800` thêm bảng nội bộ `private.class_creation_requests` với khóa chính `(instructor_id, request_id)`, chỉ lưu fingerprint và ID lớp liên kết. FK xóa bản ghi chống trùng khi lớp bị xóa theo vòng đời hiện có. Bảng bật RLS và thu hồi toàn bộ quyền trực tiếp của các vai trò API. `00900` bổ sung RPC roster dùng những khóa/index đã có trên trạm, học viên, phiếu đồng ý và kết quả. [Kiến trúc backend](BACKEND_ARCHITECTURE.md)
+
+Migration `01000` cập nhật khóa ghi học viên có tên theo lớp cha, bổ sung `open_station_atomic` dành cho Edge và giữ chữ ký `record_station_result`. Giao dịch ghi kiểm tra lớp và trạng thái ghép sau khi khóa học viên. Migration `01050` giới hạn cột INSERT/UPDATE học viên của `authenticated` và giữ quyền đổi `is_temp` theo luồng hiện hành. Các quan hệ FK và hành vi xóa giữ theo chính sách hiện hành.
 
 ```mermaid
 erDiagram
@@ -186,3 +190,7 @@ Cả 8 bảng đều bật `ENABLE ROW LEVEL SECURITY` (**chưa bật `FORCE ROW
 
 - Tạo 2 đơn vị (`Công ty May Sông Hồng`, `Trường THPT Nguyễn Trãi`), 2 giảng viên (`gv1@aidright.test`, `gv2@aidright.test`), 4 lớp (`CTĐ-07` thí điểm can thiệp người lớn, `CLB-PTIT` thường người lớn, `THPT-A2` thí điểm dưới 18, `THPT-B1` đối chứng dưới 18 của `gv2`), 17 học viên (gồm 1 tên tạm `TMP-01`), phiếu đồng ý mẫu, 13 buổi học và 5 kết quả kiểm tra trước.
 - **Không ghi cứng mật khẩu:** đọc từ GUC `current_setting('app.seed_password', true)` (từ `SEED_PASSWORD` khi nạp thủ công); nếu trống (mặc định khi `supabase db reset`), tự sinh mật khẩu ngẫu nhiên 24 byte bằng `extensions.gen_random_bytes(24)` (`supabase/seed.sql:9-14`).
+
+### Final Backend Polish
+
+`01100` bổ sung `class_id` trên trạm/kết quả và FK ghép học viên/lớp/buổi/trạm sau preflight. `01150` thêm audit và truy vết kết quả ghép trong schema `private`. `01250` thêm `classes.archived_at` và FK `RESTRICT` bảo toàn kết quả, phiếu và truy vết. `01300` ghi audit đối soát với fingerprint, không lưu lại payload. `01400` thêm `private.research_export_settings`, mặc định tắt. Các bảng private không cấp quyền đọc trực tiếp cho client.

@@ -1,6 +1,9 @@
 begin;
 
-select plan(86);
+select plan(87);
+
+-- Chỉ mở nghiên cứu trong giao dịch kiểm thử tổng hợp này.
+update private.research_export_settings set enabled = true;
 
 -- Tạo dữ liệu kiểm thử tự chứa trong giao dịch (rollback hoàn toàn khi kết thúc)
 do $$
@@ -138,7 +141,7 @@ begin
         'dangerErrors', jsonb_build_array()
       )
     ),
-    -- Tên tạm TMP-01 có 1 lượt tập (chưa tính vào nghiên cứu cho tới khi ghép vào HV-04 có đồng ý)
+    -- Tên tạm TMP-01 có 1 lượt chỉ dùng luyện tập, kể cả sau khi ghép.
     (
       'cccccccc-cccc-4ccc-8ccc-000000000503', v_sess_a_pre, null, v_stu_a_temp,
       true, false, 'cpr', 3, 'pass', '2027-03-10T02:35:00Z',
@@ -147,6 +150,11 @@ begin
         'metrics', jsonb_build_object('meanRateBpm', 112, 'handsOffCount', 0, 'depth', 'chưa đo'),
         'dangerErrors', jsonb_build_array()
       )
+    ),
+    -- HV-04 có lượt nghiên cứu riêng, ghi từ hồ sơ đã có đồng ý.
+    (
+      'cccccccc-cccc-4ccc-8ccc-00000000050f', v_sess_a_pre, null, v_stu_a4,
+      true, true, 'cpr', 2, 'pass', '2027-03-10T02:20:00Z', '{"score":77}'::jsonb
     ),
     -- Lớp dưới 18: HS-01 (đủ 2 phiếu, có lỗi nguy hiểm), HS-02 (chưa đủ phiếu, có handsOffCount)
     (
@@ -458,12 +466,13 @@ select is(
 );
 
 -- ============================================================================
--- 4. ghep-ten-tam: resolve_temp_student chuyển lượt tập, cập nhật include_in_research, chuyển trạm, đặt merged_into
+-- 4. ghep-ten-tam: resolve_temp_student chuyển lượt tập và trạm, ghi nguồn ghép
 -- ============================================================================
 select lives_ok(
   $$select public.resolve_temp_student(
       'cccccccc-cccc-4ccc-8ccc-000000000205'::uuid,
-      'cccccccc-cccc-4ccc-8ccc-000000000204'::uuid
+      'cccccccc-cccc-4ccc-8ccc-000000000204'::uuid,
+      'Đối chiếu danh sách lớp'
     )$$,
   'ghep-ten-tam: ghép TMP-01 vào HV-04 trong cùng lớp thành công'
 );
@@ -476,8 +485,8 @@ select is(
 
 select is(
   (select include_in_research from public.turn_results where id = 'cccccccc-cccc-4ccc-8ccc-000000000503'),
-  true,
-  'ghep-ten-tam: include_in_research của lượt chuyển được cập nhật lại theo đồng ý của HV-04'
+  false,
+  'ghep-ten-tam: đồng ý của HV-04 không bật cờ nghiên cứu của lượt cũ'
 );
 
 select is(
@@ -505,7 +514,8 @@ select is(
 select throws_like(
   $$select public.resolve_temp_student(
       'cccccccc-cccc-4ccc-8ccc-000000000205'::uuid,
-      'cccccccc-cccc-4ccc-8ccc-000000000211'::uuid
+      'cccccccc-cccc-4ccc-8ccc-000000000211'::uuid,
+      'Đối chiếu danh sách lớp'
     )$$,
   '%not_owner%',
   'ghep-ten-tam: ghép hai học viên khác lớp phải báo not_owner'
@@ -552,7 +562,7 @@ select is(
 );
 
 -- ============================================================================
--- 6. rut-dong-y-xoa-du-lieu-nghien-cuu: withdraw_consent xoá dữ liệu NC, giữ luyện tập
+-- 6. rut-dong-y-ngung-nghien-cuu: withdraw_consent gỡ quyền nghiên cứu và giữ luyện tập
 -- ============================================================================
 -- Trước khi rút: HV-01 có trong export_research_rows với đúng participant_ref và study_group
 select is(
@@ -566,18 +576,18 @@ select is(
       and (r.metrics->>'dangerErrorCount')::int = 1
   ),
   1,
-  'rut-dong-y-xoa-du-lieu-nghien-cuu: trước khi rút, HV-01 có mặt trong export_research_rows với đúng participant_ref'
+  'rut-dong-y-ngung-nghien-cuu: trước khi rút, HV-01 có mặt trong export_research_rows với đúng participant_ref'
 );
 
 select lives_ok(
   $$select public.withdraw_consent('cccccccc-cccc-4ccc-8ccc-000000000201'::uuid)$$,
-  'rut-dong-y-xoa-du-lieu-nghien-cuu: gọi withdraw_consent cho HV-01 thành công'
+  'rut-dong-y-ngung-nghien-cuu: gọi withdraw_consent cho HV-01 thành công'
 );
 
 select is(
   public.has_research_consent('cccccccc-cccc-4ccc-8ccc-000000000201'::uuid),
   false,
-  'rut-dong-y-xoa-du-lieu-nghien-cuu: has_research_consent(HV-01) trở thành false'
+  'rut-dong-y-ngung-nghien-cuu: has_research_consent(HV-01) trở thành false'
 );
 
 select is(
@@ -588,7 +598,7 @@ select is(
       and include_in_research = true
   ),
   0,
-  'rut-dong-y-xoa-du-lieu-nghien-cuu: mọi lượt include_in_research = true của HV-01 đã bị xoá'
+  'rut-dong-y-ngung-nghien-cuu: không còn lượt nào của HV-01 có quyền nghiên cứu'
 );
 
 select is(
@@ -598,8 +608,8 @@ select is(
     where student_id = 'cccccccc-cccc-4ccc-8ccc-000000000201'
       and include_in_research = false
   ),
-  1,
-  'rut-dong-y-xoa-du-lieu-nghien-cuu: lượt luyện tập include_in_research = false của HV-01 được giữ lại'
+  2,
+  'rut-dong-y-ngung-nghien-cuu: cả hai lượt luyện tập của HV-01 được giữ lại với cờ nghiên cứu false'
 );
 
 select is(
@@ -611,7 +621,7 @@ select is(
       )), 'hex'), 10)
   ),
   0,
-  'rut-dong-y-xoa-du-lieu-nghien-cuu: sau khi rút, export_research_rows không còn HV-01'
+  'rut-dong-y-ngung-nghien-cuu: sau khi rút, export_research_rows không còn HV-01'
 );
 
 select is(
@@ -621,10 +631,10 @@ select is(
     where r.participant_ref = left(encode(pg_catalog.sha256(convert_to(
         'cccccccc-cccc-4ccc-8ccc-000000000204' || 'cccccccc-cccc-4ccc-8ccc-000000000101', 'UTF8'
       )), 'hex'), 10)
-      and r.score = 88
+      and r.score = 77
   ),
   1,
-  'rut-dong-y-xoa-du-lieu-nghien-cuu: HV-04 còn đồng ý vẫn xuất hiện trong export_research_rows với score = 88'
+  'rut-dong-y-ngung-nghien-cuu: lượt nghiên cứu riêng của HV-04 vẫn xuất hiện với score = 77'
 );
 
 select is(
@@ -636,18 +646,18 @@ select is(
       and p.outcome = 'pass'
   ),
   1,
-  'rut-dong-y-xoa-du-lieu-nghien-cuu: sau khi rút đồng ý, export_practice_rows vẫn còn HV-01 và bản ghi luyện tập'
+  'rut-dong-y-ngung-nghien-cuu: sau khi rút đồng ý, export_practice_rows vẫn còn HV-01 và bản ghi luyện tập'
 );
 
 -- Kiểm tra upsert consents khi học viên chưa từng có bản ghi consents (HV-03)
 select lives_ok(
   $$select public.withdraw_consent('cccccccc-cccc-4ccc-8ccc-000000000203'::uuid)$$,
-  'rut-dong-y-xoa-du-lieu-nghien-cuu: withdraw_consent tự tạo bản ghi consents khi học viên chưa có dòng cũ'
+  'rut-dong-y-ngung-nghien-cuu: withdraw_consent tự tạo bản ghi consents khi học viên chưa có dòng cũ'
 );
 
 select ok(
   (select withdrawn_at is not null from public.consents where student_id = 'cccccccc-cccc-4ccc-8ccc-000000000203'),
-  'rut-dong-y-xoa-du-lieu-nghien-cuu: consents.withdrawn_at được ghi cho HV-03'
+  'rut-dong-y-ngung-nghien-cuu: consents.withdrawn_at được ghi cho HV-03'
 );
 
 -- ============================================================================
@@ -745,7 +755,8 @@ select throws_like(
 select throws_like(
   $$select public.resolve_temp_student(
       'cccccccc-cccc-4ccc-8ccc-000000000205'::uuid,
-      'cccccccc-cccc-4ccc-8ccc-000000000201'::uuid
+      'cccccccc-cccc-4ccc-8ccc-000000000201'::uuid,
+      'Đối chiếu danh sách lớp'
     )$$,
   '%not_owner%',
   'khong-phai-chu-lop: GV B gọi resolve_temp_student lớp A -> not_owner'
@@ -797,6 +808,12 @@ reset role;
 -- ============================================================================
 -- 9. record-station-result (Đ2A + Đ2B): quyền EXECUTE chỉ cho service_role, khóa buổi & đọc consent trong giao dịch
 -- ============================================================================
+select is(
+  has_function_privilege('anon', 'public.has_research_consent(uuid)', 'EXECUTE'),
+  false,
+  'has-research-consent: anon không có quyền EXECUTE'
+);
+
 select is(
   has_function_privilege(
     'anon',
@@ -905,7 +922,7 @@ select is(
     'cccccccc-cccc-4ccc-8ccc-000000000499'::uuid,
     'cccccccc-cccc-4ccc-8ccc-000000000291'::uuid,
     'cpr', 2::smallint, 'pass', '2027-03-20T08:00:00Z'::timestamptz,
-    '{"metrics":{"handsOffCount":0,"depth":"chưa đo"}}'::jsonb
+    '{"metrics":{"handsOffCount":0,"depth":"chưa đo"}}'::jsonb, true
   ),
   jsonb_build_object(
     'id', 'cccccccc-cccc-4ccc-8ccc-000000000591'::uuid,
@@ -942,7 +959,7 @@ select is(
     'cccccccc-cccc-4ccc-8ccc-000000000499'::uuid,
     'cccccccc-cccc-4ccc-8ccc-000000000291'::uuid,
     'cpr', 2::smallint, 'pass', '2027-03-20T08:00:00Z'::timestamptz,
-    '{"metrics":{"handsOffCount":0,"depth":"chưa đo"}}'::jsonb
+    '{"metrics":{"handsOffCount":0,"depth":"chưa đo"}}'::jsonb, true
   ),
   jsonb_build_object(
     'id', 'cccccccc-cccc-4ccc-8ccc-000000000591'::uuid,
@@ -1175,7 +1192,7 @@ select is(
       'cccccccc-cccc-4ccc-8ccc-000000000498'::uuid,
       'cccccccc-cccc-4ccc-8ccc-000000000292'::uuid,
       'cpr', 2::smallint, 'pass', '2027-03-21T08:05:00Z'::timestamptz,
-      '{}'::jsonb
+      '{}'::jsonb, true
     )->>'include_in_research'
   )::boolean,
   true,
@@ -1204,20 +1221,20 @@ select is(
         'cccccccc-cccc-4ccc-8ccc-000000000498'::uuid,
         'cccccccc-cccc-4ccc-8ccc-000000000292'::uuid,
         'cpr', 2::smallint, 'pass', '2027-03-21T08:10:00Z'::timestamptz,
-        '{}'::jsonb
+        '{}'::jsonb, true
       )->>'include_in_research'
     )::boolean,
-    'deleted_595',
-    not exists (select 1 from public.turn_results where id = 'cccccccc-cccc-4ccc-8ccc-000000000595'::uuid),
+    'retained_595',
+    exists (select 1 from public.turn_results where id = 'cccccccc-cccc-4ccc-8ccc-000000000595'::uuid and not include_in_research),
     'kept_594',
     exists (select 1 from public.turn_results where id = 'cccccccc-cccc-4ccc-8ccc-000000000594'::uuid)
   ),
   jsonb_build_object(
     'new_turn_after_withdraw', false,
-    'deleted_595', true,
+    'retained_595', true,
     'kept_594', true
   ),
-  'submit-consent & withdraw_consent: rút đồng ý xóa lượt true (595), giữ lượt false (594) và lượt ghi sau rút (596) nhận cờ false'
+  'submit-consent & withdraw_consent: rút đồng ý giữ các lượt 594–596 và loại tất cả khỏi nghiên cứu'
 );
 
 reset role;

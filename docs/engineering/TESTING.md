@@ -61,7 +61,7 @@ npx supabase@3.4.0 start
 # 2. (CHỈ chạy trên DB local thử nghiệm có thể hủy bỏ, đã xác minh môi trường & được Owner duyệt)
 npx supabase@3.4.0 db reset
 
-# 3. Chạy bộ pgTAP trong supabase/tests/ (01_lop-hoc.test.sql và 02_rpc-giang-vien.test.sql)
+# 3. Chạy bộ pgTAP trong supabase/tests/
 npx supabase@3.4.0 test db
 
 # 4. Phục vụ Edge Function station trên máy (terminal riêng)
@@ -79,6 +79,15 @@ npx supabase@3.4.0 stop
 ```
 
 > **Ghi chú kỹ thuật:** `web/app/test/be-station-function.test.mjs` kiểm tra biến `SUPABASE_LOCAL_URL` (không có thì tự `SKIP` kèm lý do) và đọc `SERVICE_ROLE_KEY` local từ biến môi trường hoặc `.env.local` ở gốc repo.
+
+Với Supabase local đã áp dụng migration `00600`, có thể chạy riêng Đ3A bằng `npx supabase@3.4.0 test db supabase/tests/03_tao-lop-nguyen-tu.test.sql`. Bộ này có 23 kiểm tra cho quyền gọi, định danh chủ lớp, dữ liệu dưới 18 tuổi, phản hồi và rollback khi lỗi ở học viên hoặc lịch. Bản handoff đạt 163/163 pgTAP, 17/17 test Web giảng viên và kiểm tra tạo lớp qua PostgREST local. [Checkpoint](../reports/2026-11-27-codex-p0-runtime-checkpoint.md)
+
+Migration `00700` có bốn kiểm tra ACL hiệu lực trong `supabase/tests/04_quyen-bao-tri.test.sql`. Bộ pgTAP đến `00700` đạt 167/167 trên PostgreSQL 17.12. [Checkpoint P0-mini](../reports/2026-11-27-backend-autonomous-checkpoint.md)
+
+- `05_tao-lop-chong-trung.test.sql` kiểm tra retry tạo lớp và ACL nội bộ. Chạy `python3 supabase/tests/class_creation_transaction_checks.py --dsn <DSN-local-cô-lập>` cho ba ca hai giao dịch dùng cùng khóa.
+- `06_roster-tram.test.sql` kiểm tra quyền, trạng thái trạm và 1250 học viên tổng hợp. Kiểm tra CSV lớn dùng client thật với PostgREST `max_rows = 1000` và tài khoản tổng hợp. [Số liệu Đ5](../reports/2026-11-27-backend-autonomous-checkpoint.md)
+- `06_toan-ven-tram-hoc-vien.test.sql` kiểm tra quan hệ, điều kiện trạm và học viên đã ghép. `07_khoa-cot-dinh-danh-hoc-vien.test.sql` kiểm tra quyền theo cột và xác nhận tên tạm đúng vai trò. `python3 supabase/tests/station_identity_transaction_checks.py --dsn <DSN-local-cô-lập>` kiểm tra hai thứ tự khóa cho mở/đóng buổi, ghép/ghi và đổi thuộc tính dưới 18/ghi tên.
+- `node --test web/app/test/be-station-remote.test.mjs` kiểm tra lỗi thứ tự queue, backoff, abort IndexedDB, ACK sai UUID, luồng C3/C5/C6 khi storage lỗi và khóa định danh qua retry.
 
 **C. Dev server cục bộ để kiểm thử giao diện / đi tay E2E** (chạy từ thư mục gốc repo):
 

@@ -2,7 +2,7 @@
  * Màn D8 Phiếu đồng ý — Người lớn, Xác nhận rút đồng ý & Lớp dưới 18 tuổi (Figma: 83:949, 94:339, 94:442).
  * - Nơi duy nhất ghi nhận phiếu đồng ý tham gia nghiên cứu.
  * - Lớp dưới 18 tuổi: chỉ hiển thị mã số (HS-01...) và 2 cột Nhà trường + Phụ huynh.
- * - Rút đồng ý có hộp xác nhận "Rút đồng ý của ...?" và xoá sạch dữ liệu nghiên cứu của học viên đó.
+ * - Rút đồng ý có hộp xác nhận và ngừng dùng các lượt liên quan cho nghiên cứu.
  */
 
 import {
@@ -73,9 +73,9 @@ export const d8PhieuDongYScreen = {
         id: "d8-withdraw-dialog",
         title: `Rút đồng ý của ${studentLabel}?`,
         description:
-          "Dữ liệu nghiên cứu của người này trên máy chủ sẽ bị xoá và không khôi phục được. Bản ghi luyện tập của lớp vẫn giữ.",
+          "Các lượt liên quan sẽ ngừng được dùng cho nghiên cứu. Bản ghi luyện tập của lớp được giữ lại.",
         cancelLabel: "Huỷ",
-        confirmLabel: "Rút và xoá",
+        confirmLabel: "Xác nhận rút đồng ý",
         confirmKind: "danger",
         onConfirm: async () => {
           consentData = await api.withdrawConsent(consentData.classId, row.id);
@@ -145,10 +145,10 @@ export const d8PhieuDongYScreen = {
 
             const actionBtn = fullOk
               ? createButton({
-                  label: "Rút đồng ý và xoá dữ liệu nghiên cứu",
+                  label: "Rút đồng ý nghiên cứu",
                   kind: "text",
                   fullWidth: false,
-                  ariaLabel: `Rút đồng ý và xoá dữ liệu nghiên cứu — ${row.code}`,
+                  ariaLabel: `Rút đồng ý nghiên cứu — ${row.code}`,
                   onClick: () => mountWithdrawDialog(row, true),
                 })
               : createButton({
@@ -196,10 +196,10 @@ export const d8PhieuDongYScreen = {
 
             const actionBtn = isSubmitted
               ? createButton({
-                  label: "Rút đồng ý và xoá dữ liệu nghiên cứu",
+                  label: "Rút đồng ý nghiên cứu",
                   kind: "text",
                   fullWidth: false,
-                  ariaLabel: `Rút đồng ý và xoá dữ liệu nghiên cứu — ${row.displayName}`,
+                  ariaLabel: `Rút đồng ý nghiên cứu — ${row.displayName}`,
                   onClick: () => mountWithdrawDialog(row, true),
                 })
               : createButton({

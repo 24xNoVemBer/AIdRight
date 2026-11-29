@@ -2,6 +2,8 @@
 
 **Audit baseline source code:** Commit `668b7ce` (`supabase/migrations/20261126000100_*` đến `000200_*`, `supabase/functions/station/*`, `web/instructor/js/api-supabase.js`, `web/app/js/screens/goi6/station-remote.js`). Xem `docs/CURRENT_STATE.md` mục 0 để đối chiếu `Current HEAD` và `Working tree status`.
 
+> Trạng thái trên nhánh handoff nằm ở bảng đối chiếu mục 5. Các mục 1–4 mô tả baseline `668b7ce`.
+
 ---
 
 ## 1. Xác thực & Giao thức (Authentication & Transport — `AS-IS`)
@@ -89,12 +91,25 @@ Backend sử dụng **2 mô hình xác thực tách biệt** cho 2 tác nhân:
 
 ---
 
-## 5. Đối chiếu nhanh: `AS-IS` (`668b7ce`) vs `REPORTED` (Codex Cloud)
+## 5. Đối chiếu baseline `668b7ce` và handoff đã kiểm chứng local
 
-| Cơ chế | `AS-IS` trong workspace `668b7ce` | `REPORTED` trên Codex Cloud (chưa có trong workspace) |
+| Cơ chế | Baseline `668b7ce` | `handoff/20261127` · Local Verified |
 |---|---|---|
 | Quyền bảng `authenticated` | `000110_rls.sql` thiếu `REVOKE TRUNCATE/REFERENCES/TRIGGER` trên 4 bảng ghi (quyền hiệu lực xác minh ở `BE-P0-02`); cho ghi mọi cột `class_sessions` & ghi trực tiếp `consents` | Đ1 Hardening (`000300`): thu hồi `TRUNCATE`/`REFERENCES`/`TRIGGER` trên 8 bảng, giới hạn INSERT `class_sessions` 3 cột; Đ2B (`000500`): thu hồi ghi trực tiếp `consents` |
 | Validate `POST /station/results` | Kiểm tra 3 lớp kích thước `<= 64 KiB`, UUID, outcome; đọc `isTest` từ client (`handlers.ts:733`); không check `sessionId`, `student_id` khi trùng, nhánh `23505` không đối chiếu lại DB | Đ1 Hardening: `result-schema.ts` validate mọi cấp, đọc `is_test` từ loại buổi DB, kiểm tra `sessionId` → `409 session_mismatch`, đối chiếu cả buổi + học viên khi retry |
 | Ghi kết quả có khóa | `POST turn_results` rời qua PostgREST | Đ2A (`000400`) + Đ2B (`000500`): RPC `record_station_result` (`SECURITY INVOKER`, chỉ `service_role`), khóa `class_sessions` → `students` → `stations`, tự tính `include_in_research` trong giao dịch |
-| Ghi phiếu D8 | `client.from("consents").upsert(...)` trực tiếp | Đ2B (`000500`): RPC `SECURITY DEFINER` kiểm tra chủ lớp và khóa `FOR UPDATE` trên `students` |
+| Ghi phiếu D8 | `client.from("consents").upsert(...)` trực tiếp | Đ2B (`00500`), RPC `submit_consent` kiểm tra chủ lớp và khóa `FOR UPDATE` trên `students`. |
+| Đọc consent | `has_research_consent` dùng `SECURITY INVOKER` | P0 (`00550`) thu hồi quyền thực thi của `PUBLIC` và `anon`. |
+| Bảo trì bảng | ACL mặc định PostgreSQL 17 của Supabase cấp `MAINTAIN` cho các vai trò trình duyệt | P0-mini (`00700`) thu hồi `MAINTAIN` trên tám bảng, giữ các ACL khác và RLS. |
+| Tạo lớp | Ba lần ghi từ Web qua PostgREST | Đ3A (`00600`), RPC `create_class_atomic` ghi lớp, học viên và lịch trong một giao dịch. RPC xác minh giảng viên qua `auth.uid()` và rollback cả ba bước nếu có lỗi. |
+| Mở trạm, ghi lượt sau ghép học viên | Đọc buổi và tạo trạm riêng, ghi lượt có thể chờ cùng thao tác ghép học viên | Đ3B (`01000`) mở trạm khi giữ khóa chia sẻ trên buổi. Ghi lượt kiểm tra `merged_into` sau khi lấy khóa học viên. Tên dưới 18 được bảo vệ khi ghi học viên cùng lúc đổi loại tuổi của lớp. |
+| Retry tạo lớp | Mất phản hồi có thể tạo lớp thứ hai | Đ3A-mini (`00800`) phân xử qua khóa duy nhất theo giảng viên và UUID. Cả bản ghi chống trùng lẫn dữ liệu lớp cùng commit hoặc rollback. |
+| Roster | Đọc dữ liệu phân tán và gọi consent từng học viên | Đ5 (`00900`) dùng một RPC `SECURITY INVOKER` dành cho `service_role`. Đo với 1250 học viên từ 1005 xuống một HTTP request đến PostgREST, trả đủ 1250 học viên. |
+| Xuất CSV | Một lần đọc, có thể dừng ở giới hạn 1000 dòng của PostgREST | Đ5 đọc từng trang, kiểm tra quyền qua từng lời gọi RPC, giữ cách tổng hợp CSV hiện hành. |
 | Hàng đợi offline client | Lọc theo `classId`, không Web Locks, `storage.js:223` trả `true` ngay cả khi chỉ lưu RAM | Đ1 Hardening: lọc theo `sessionId`, tuần tự hóa Web Locks, xác nhận ghi bền thực sự, C4 báo lỗi + nút Thử lại |
+| Khôi phục đồng bộ | Một lỗi 4xx chặn các lượt hợp lệ phía sau | Đ4 giữ mục lỗi cùng UUID, buổi/học viên, tách lỗi từng mục khỏi lỗi toàn phiên, chỉ báo queue đã ghi khi storage xác nhận commit. |
+
+
+### Final Backend Polish
+
+Thứ tự khóa ghi lượt giữ buổi → học viên → trạm. Thu hồi consent và ghép danh tính đồng bộ tại dòng học viên. Vòng đời lớp khóa lớp rồi khóa buổi. Đối soát đọc nguyên bản theo lớp được xác thực và ghi audit riêng. CSV nghiên cứu lấy một snapshot theo quyền, consent và cổng private. Kiểm tra hợp đồng cập nhật ở [API Contracts](API_CONTRACTS.md#7-final-backend-polish-trên-handoff).

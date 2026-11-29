@@ -1134,7 +1134,7 @@ export async function recordStationTurnResult(store, turnPayload = {}, options =
       sessionKind: classInfo.sessionKind,
       sessionTitle: classInfo.sessionTitle,
       isAssessment,
-      includeInResearch,
+      includeInResearch: false,
       learnerId: learner.id,
       learnerLabel: learner.label,
       isTempLearner: Boolean(learner.isTemp),
@@ -1171,6 +1171,7 @@ export async function recordStationTurnResult(store, turnPayload = {}, options =
         studentId: learner.id,
         isTest: isAssessment,
         result: sessionResultPayload,
+        captureMode: options.liveCapture === true ? "live" : null,
         meta: { learnerLabel: learner.label },
       });
       if (sendRes.ok) {
@@ -1301,29 +1302,8 @@ export async function reassignLastTurnLearner(store, newLearner) {
     includeInResearch: Boolean(classInfo.pilot && safeNew.consent !== false),
   };
 
-  if (isLiveApiMode() && (session.live || getStationRemote().getToken?.())) {
-    if (!prevRecord.synced) {
-      const remote = getStationRemote();
-      await remote.updateQueuedStudent(updatedRecord.turnId, safeNew.id, {
-        learnerLabel: safeNew.label,
-      });
-    }
-    if (store) {
-      await updateStationSession(store, (s) => {
-        const completed = new Set(
-          (s.completedLearnerIds || []).filter((id) => id !== prevRecord.learnerId)
-        );
-        completed.add(safeNew.id);
-        return {
-          ...s,
-          activeLearner: safeNew,
-          completedLearnerIds: [...completed],
-          lastTurnRecord: updatedRecord,
-        };
-      });
-    }
-    return clone(updatedRecord);
-  }
+  // Kể cả khi thiếu ACK, UUID và học viên ban đầu vẫn là bằng chứng để đối soát.
+  if (isLiveApiMode() && (session.live || getStationRemote().getToken?.())) return null;
 
   if (store) {
     const pendingMap = getPendingMap(store);
@@ -1376,6 +1356,7 @@ export async function getPendingStationResults(store, classKey = null, options =
       sessionId: effectiveSessionId,
       classId: effectiveSessionId ? null : effectiveKey,
     });
+    if (queued === null) return null;
     return queued.map((item) => ({
       turnId: item.result?.id || item.id,
       sessionId: item.sessionId || effectiveSessionId,
@@ -1435,6 +1416,9 @@ export async function retrySyncPendingResults(store, options = {}) {
       sessionId,
       classId: sessionId ? null : classKey,
     });
+    if (currentQueue === null) {
+      return { ok: false, error: "storage_read_failed", sentCount: 0, remainingCount: null };
+    }
     if (currentQueue.length === 0) {
       return { ok: true, sentCount: 0, remainingCount: 0 };
     }
@@ -1460,7 +1444,8 @@ export async function retrySyncPendingResults(store, options = {}) {
     return {
       ok: Boolean(res.ok),
       sentCount: Number(res.sentCount || 0),
-      remainingCount: Number(res.remainingCount || 0),
+      remainingCount: res.remainingCount === null ? null : Number(res.remainingCount || 0),
+      ...(res.error ? { error: res.error } : {}),
     };
   }
 
@@ -1555,7 +1540,8 @@ export async function exitStationMode(store, { pin = null, forceWithPending = fa
   }
 
   const pending = await getPendingStationResults(store, session.classKey);
-  if (pending.length > 0 && !forceWithPending) {
+  if (pending === null && !forceWithPending) return { ok: false, reason: "storage_read_failed", pendingCount: null };
+  if (pending !== null && pending.length > 0 && !forceWithPending) {
     return {
       ok: false,
       reason: "pending_results",
@@ -1580,6 +1566,6 @@ export async function exitStationMode(store, { pin = null, forceWithPending = fa
 
   return {
     ok: true,
-    preservedPendingCount: pending.length,
+    preservedPendingCount: pending === null ? null : pending.length,
   };
 }

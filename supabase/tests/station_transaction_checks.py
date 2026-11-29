@@ -521,7 +521,7 @@ def call_record_station_result_sql(
         "2::smallint, "
         "'pass'::text, "
         "now(), "
-        f"{_quote_literal(payload)}::jsonb)"
+        f"{_quote_literal(payload)}::jsonb, true)"
     )
 
 
@@ -700,7 +700,7 @@ def run_d2b_consent_checks(dsn: str) -> None:
         assert_true(inc_b1 is False, f"Giá trị trong DB phải là false, nhận {inc_b1}")
         print(f"  [PASS] Đ2B-B1: withdraw_consent chặn record_station_result (pg_blocking_pids={blockers_b1}) -> ghi include_in_research=false")
 
-        # 3. Kịch bản B2: record_station_result giữ FOR SHARE trên students trước -> withdraw_consent chờ rồi xóa dòng nghiên cứu theo baseline
+        # 3. Kịch bản B2: kết quả đến trước, sau đó rút quyền nghiên cứu và bảo toàn bản ghi tập.
         activate_single_session(obs, SESS_D2B_2)
         res_b2 = str(uuid.uuid4())
         c1.execute("begin")
@@ -734,6 +734,14 @@ def run_d2b_consent_checks(dsn: str) -> None:
         t2.join(timeout=10)
 
         assert_true(outcome_withdraw_b2.get("ok") is True, f"withdraw_consent B2 thất bại: {outcome_withdraw_b2}")
+        retained_b2 = obs.query(
+            "select id::text, student_id::text, class_session_id::text, include_in_research from public.turn_results where id = $1::uuid",
+            [res_b2],
+        )
+        assert_true(
+            retained_b2 == [(res_b2, STU_A2, SESS_D2B_2, False)],
+            f"Bản ghi tập phải giữ UUID, học viên và buổi học sau khi rút: {retained_b2}",
+        )
         remaining_b2 = obs.scalar(
             "select count(*) from public.turn_results where student_id = $1::uuid and include_in_research = true",
             [STU_A2],
@@ -742,6 +750,7 @@ def run_d2b_consent_checks(dsn: str) -> None:
 
         # Kiểm tra export_research_rows trả 0 dòng cho cả 2 học viên đã rút đồng ý
         c1.execute("begin")
+        c1.execute("update private.research_export_settings set enabled = true")
         set_authenticated_role(c1, GV_A)
         exported_rows = c1.query("select * from public.export_research_rows($1::uuid)", [CLS_ADULT])
         c1.execute("rollback")

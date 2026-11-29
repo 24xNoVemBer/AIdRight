@@ -2,15 +2,17 @@
 
 **Audit baseline source code:** Commit `668b7ce` (`supabase/migrations/20261126000200_rpc-giang-vien.sql`, `supabase/functions/station/handlers.ts`, `web/app/js/screens/goi6/station-remote.js`, `station-api.js`, `web/app/js/core/storage.js`, `web/instructor/js/api-supabase.js`). Xem `docs/CURRENT_STATE.md` mục 0 để đối chiếu `Current HEAD` và `Working tree status`.
 
-> Mọi sơ đồ dưới đây mô tả luồng **AS-IS** đang chạy trong baseline `668b7ce`, kèm ghi chú rõ các điểm race condition / khoảng trống đã biết (mới được `REPORTED` ở Codex Cloud hoặc ghi ở Investigation Register `docs/BACKLOG.md`).
+> Mục 1 cập nhật điểm tạo lớp trên `handoff/20261127`. Các mục 2–4 mô tả baseline `668b7ce`. [Trạng thái P0 và Đ3A trên handoff](../reports/2026-11-27-codex-p0-runtime-checkpoint.md)
+
+Trên handoff hiện tại, retry tạo lớp tái sử dụng UUID yêu cầu tới khi xác nhận ID lớp. Mở trạm và đọc roster đi qua hai RPC riêng ở DB. D6 lặp từng trang CSV, gom lại theo mã giả danh cho dữ liệu nghiên cứu. [Hợp đồng hiện hành](API_CONTRACTS.md)
 
 ---
 
-## 1. Vòng đời Lớp, Buổi học & Trạm (`AS-IS`)
+## 1. Vòng đời Lớp, Buổi học & Trạm trên nhánh handoff
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ChuaBatDau : createClass insert class_sessions
+    [*] --> ChuaBatDau : RPC create_class_atomic
     ChuaBatDau --> DangDienRa : RPC start_class_session - sinh QR 10 phut
     DangDienRa --> DangDienRa : RPC refresh_session_qr - vo hieu ma QR cu
     DangDienRa --> DangDienRa : POST /station/open - mo tram 1..6, cap stationToken
@@ -20,7 +22,7 @@ stateDiagram-v2
 ```
 
 **Bằng chứng:**
-- Tạo lịch mặc định `chua-bat-dau`: `web/instructor/js/api-supabase.js:971-982` (hiện vẫn gửi tường minh `status: "chua-bat-dau"`).
+- Web giảng viên chuẩn hóa danh sách và lịch rồi gọi `create_class_atomic`. RPC xác thực giảng viên, chèn lớp, gắn học viên và tạo các buổi ở trạng thái `chua-bat-dau` trong cùng giao dịch. Sau khi thành công, Web dùng ba nhóm dữ liệu trả về để hiển thị lớp. [Hợp đồng RPC](API_CONTRACTS.md)
 - Chuyển trạng thái buổi & đóng trạm: `20261126000200_rpc-giang-vien.sql:10-175`.
 - Mở/đóng từng trạm & heartbeat 15 giây (ngưỡng online 30 giây): `handlers.ts:280-374, 449-494, 797-817`, `station-api.js:67, 110-120`.
 - *Rủi ro giả thuyết chưa kiểm chứng (`INV-02`, `INV-06` ở `BACKLOG.md`):* `handleOpen` đọc `class_sessions` rồi `POST stations` trong 2 request rời (race với `end_class_session`); `stationToken` chỉ sống trong RAM nên reload trình duyệt làm mất credential trong khi trạm cũ vẫn giữ `closed_at IS NULL`.
@@ -111,7 +113,9 @@ sequenceDiagram
 
 ---
 
-## 4. Luồng Đồng bộ Offline & Hàng đợi Kết quả (`AS-IS`)
+## 4. Luồng Đồng bộ Offline & Hàng đợi Kết quả
+
+Trên handoff, queue gửi với session, UUID và học viên của mục gốc. ACK xác nhận cùng UUID trước khi bỏ mục khỏi hàng đợi. Lỗi vĩnh viễn từng mục được ghi bền thành metadata trên chính mục đó, rồi lượt hợp lệ phía sau tiếp tục. Lỗi mạng hoặc dịch vụ giữ thứ tự và áp dụng backoff. Khi đọc queue lỗi, người dùng có thể thử lại. Lựa chọn xác nhận thoát đóng trạm và giữ queue tại máy. Sơ đồ dưới đây ghi lại baseline `668b7ce`. [ADR Đ4](../adr/0006-offline-queue-strategy.md)
 
 ```mermaid
 sequenceDiagram

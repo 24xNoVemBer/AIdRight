@@ -6,6 +6,8 @@ import {
   el,
   tnum,
   createButton,
+  createDialog,
+  openDialog,
 } from "../../../app/js/components/index.js";
 import {
   createInstructorShell,
@@ -41,6 +43,34 @@ export const d21ChiTietLopScreen = {
       (await api.getClassDetail(requestedClassId)) ||
       (await api.getClassDetail(state === "doi-chung" ? "ctd-08" : "ctd-07"));
 
+    const lifecycleMessage = el("p", { role: "status", hidden: true });
+    const canManage = cls.status === "open" && typeof api.manageClassLifecycle === "function";
+    const sessionIsLive = (cls.sessions || []).some((session) => session.status === "running");
+    let lifecycleBusy = false;
+    async function applyLifecycle(action) {
+      if (lifecycleBusy) return;
+      lifecycleBusy = true;
+      lifecycleMessage.hidden = true;
+      try {
+        await api.manageClassLifecycle(cls.id, action);
+        go?.("d2-danh-sach-lop");
+      } catch (error) {
+        lifecycleMessage.textContent = error.message;
+        lifecycleMessage.hidden = false;
+      } finally {
+        lifecycleBusy = false;
+      }
+    }
+    const deleteDialog = canManage && cls.canDeleteDraft ? createDialog({
+      id: "d21-delete-draft",
+      title: `Xóa lớp nháp ${cls.name}?`,
+      description: "Chỉ xóa được lớp chưa có hoạt động cần giữ lại.",
+      cancelLabel: "Hủy",
+      confirmLabel: "Xác nhận xóa",
+      confirmKind: "danger",
+      onConfirm: () => applyLifecycle("delete_draft"),
+    }) : null;
+
     const header = createPageHeader({
       title: cls.name,
       subtitle: formatClassSubtitle(cls),
@@ -58,6 +88,19 @@ export const d21ChiTietLopScreen = {
             }
           },
         }),
+        ...(canManage ? [createButton({
+          label: "Lưu trữ lớp",
+          kind: "secondary",
+          fullWidth: false,
+          disabled: sessionIsLive,
+          onClick: () => applyLifecycle("archive"),
+        })] : []),
+        ...(deleteDialog ? [createButton({
+          label: "Xóa lớp nháp",
+          kind: "secondary",
+          fullWidth: false,
+          onClick: () => openDialog(deleteDialog),
+        })] : []),
       ],
     });
 
@@ -110,6 +153,7 @@ export const d21ChiTietLopScreen = {
           label: session.actionLabel,
           kind: session.actionKind || "secondary",
           fullWidth: false,
+          disabled: cls.status === "done" && session.status !== "done",
           ariaLabel: `${session.actionLabel} — ${session.kind} ngày ${session.date}`,
           onClick: async () => {
             if (typeof go !== "function") {
@@ -151,7 +195,7 @@ export const d21ChiTietLopScreen = {
       screenId: "d2-1-chi-tiet-lop",
       stateName: state,
       go,
-      children: [header, subTabs, controlCallout, table, footnote],
+      children: [header, lifecycleMessage, subTabs, controlCallout, table, footnote, deleteDialog],
     });
   },
 };

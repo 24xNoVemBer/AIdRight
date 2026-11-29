@@ -540,7 +540,7 @@ test("C4 Lượt tập (live): khi mạng lỗi và storage bền lỗi -> khôn
 
   try {
     let failSend = true;
-    const sentResultIds = [];
+    const sentResults = [];
     const failingStorage = createStorage({
       indexedDB: null,
       localStorage: {
@@ -574,7 +574,7 @@ test("C4 Lượt tập (live): khi mạng lỗi và storage bền lỗi -> khôn
       }
       if (pathname.endsWith("/results")) {
         const body = JSON.parse(init.body);
-        sentResultIds.push(body.result.id);
+        sentResults.push(body);
         if (failSend) {
           throw new TypeError("Offline");
         }
@@ -619,15 +619,17 @@ test("C4 Lượt tập (live): khi mạng lỗi và storage bền lỗi -> khôn
       b.textContent.includes("Thử lại")
     );
     assert.notEqual(retryBtn, undefined, "Phải hiển thị nút 'Thử lại'");
-    assert.equal(sentResultIds.length, 1);
+    assert.equal(sentResults.length, 1);
+    assert.equal(sentResults[0].captureMode, "live");
 
     // Có mạng trở lại -> bấm Thử lại phải giữ nguyên UUID gốc và sang C5
     failSend = false;
     retryBtn.click();
     await new Promise((r) => setTimeout(r, 30));
 
-    assert.equal(sentResultIds.length, 2);
-    assert.equal(sentResultIds[1], sentResultIds[0], "Nút Thử lại phải giữ nguyên UUID kết quả gốc");
+    assert.equal(sentResults.length, 2);
+    assert.deepEqual(sentResults[1].result, sentResults[0].result, "Lượt thử lại giữ UUID, thời điểm và nội dung gốc");
+    assert.equal(sentResults[1].captureMode, undefined, "Nút thử lại không khai lại nguồn ghi trực tiếp");
     assert.notEqual(
       env.root.querySelector('[data-screen="c5-ket-qua-ngan"]'),
       null,

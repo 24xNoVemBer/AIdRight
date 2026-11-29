@@ -16,6 +16,14 @@ Chế độ trạm (Khu C) chạy trên điện thoại đặt trong lớp học
 
 ## Decision
 
+### Bổ sung Đ4 trên handoff
+
+Hàng đợi giữ khóa `station_pending_queue_v1`. Lỗi vĩnh viễn đã phân loại chuyển sang trạng thái cách ly ngay trên cùng mục, với `reconciliation.kind`, mã HTTP và mã lỗi. Một lần ghi bền giữ nguyên tất cả mục cùng metadata, tránh khoảng trống giữa xóa khỏi queue và ghi nơi khác. Các mục cách ly vẫn được tính là chưa đồng bộ và giữ UUID, học viên và buổi gốc.
+
+Lỗi mạng, 429 và 5xx giữ FIFO, với backoff từ 1 đến 60 giây lưu theo mục và kiểm tra trên các lượt flush hiện có. Buổi đã đóng và `409 session_mismatch` dừng gửi phần còn lại. IndexedDB xác nhận sau commit, thử lại nếu mở DB lỗi và giữ trạng thái đọc lỗi khi chưa kiểm chứng được backend hiện tại. Một lượt được bỏ khỏi queue sau ACK đúng UUID và cập nhật queue bền thành công. Quy trình giải quyết mục cách ly, đối soát buổi đã đóng và sửa dữ liệu đã đồng bộ vẫn thuộc quyết định của Owner. [Checkpoint](../reports/2026-11-27-backend-autonomous-checkpoint.md)
+
+Các phiên bản cũ có thể để lại bản khác nhau trong IndexedDB và localStorage. Nếu phát hiện khác biệt, cả hai bản được giữ để đối soát. Khi chỉ có bản localStorage, queue commit bản gốc sang IndexedDB trước, xác nhận dọn bản mirror, rồi mới ghi thay đổi đang chờ. Nếu dọn mirror lỗi, bản gốc vẫn đọc được để thử lại.
+
 ### Đang thực thi (`AS-IS` tại `668b7ce`)
 
 1. **Tầng lưu trữ phân cấp trong `core/storage.js` (`first-aide-db`):**
@@ -116,3 +124,7 @@ Chế độ trạm (Khu C) chạy trên điện thoại đặt trong lớp học
 1. **PO / Owner (`BE-P1-01`, `MVP_SCOPE.md` — BẮT BUỘC chốt phạm vi trước Pilot hay sau Pilot Đ2):** Thống nhất quy trình đối soát cho các lượt offline kẹt sau khi buổi gốc đã kết thúc (hoặc mục cũ thiếu `sessionId`, mất `stationToken`, ambiguous commit `INV-09`) là hạng mục **bắt buộc trước Pilot** hay **hoãn sang Đ2**, và chọn cơ chế xử lý (mở cửa sổ đồng bộ muộn, xuất cục bộ từ trạm hay hủy có xác nhận).
 2. **Kỹ thuật / UI (`INV-08`):** Trong `flushQueue`, tách bạch phân loại lỗi retry tạm thời (`network`/`5xx`/`429`/`401`) với lỗi vĩnh viễn (`400`/`404`/`409`/`413`/`422`) để cách ly mục lỗi (quarantine/dead-letter) tránh head-of-line blocking? Đồng thời thiết kế fallback khi thiếu Web Locks và cảnh báo rủi ro origin isolation / storage eviction trên iOS Safari?
 3. **PO / UI:** Câu chữ cảnh báo khi không lưu được bền ở C4 (Codex Đ1 Hardening dùng tạm `"Chưa lưu được kết quả."` và nút `"Thử lại"`) cần được rà soát/chốt chính thức với bảng từ ngữ UI Đ1.
+
+## Bổ sung Final Backend Polish
+
+C5 live bảo toàn học viên gốc khi ACK chưa chắc chắn. D6 xác thực chủ lớp trước khi đọc các bản hàng chờ cùng origin và giữ riêng hai nguồn khi dữ liệu khác. RPC đối soát chỉ kiểm tra và ghi audit. Lượt muộn chưa ghi vẫn pending cho đến khi Owner duyệt quy tắc chấp nhận. Lượt đồng bộ chưa xác định consent chỉ dùng cho luyện tập.

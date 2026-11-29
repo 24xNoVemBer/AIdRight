@@ -63,11 +63,11 @@ export function createQR(props = {}) {
       if (active) {
         rects.push(
           svgEl("rect", {
-            x: c + 1,
-            y: r + 1,
+            x: c + (matrix ? 4 : 1),
+            y: r + (matrix ? 4 : 1),
             width: 1,
             height: 1,
-            rx: 0.15,
+            rx: matrix ? 0 : 0.15,
             fill: "var(--color-text-primary)",
           })
         );
@@ -92,7 +92,8 @@ export function createQR(props = {}) {
         "svg",
         {
           className: "qr-box__svg",
-          viewBox: `0 0 ${gridSize + 2} ${gridSize + 2}`,
+          viewBox: `0 0 ${gridSize + (matrix ? 8 : 2)} ${gridSize + (matrix ? 8 : 2)}`,
+          style: matrix ? { backgroundColor: "var(--color-bg-card)" } : {},
           role: "img",
           "aria-label": aria,
         },

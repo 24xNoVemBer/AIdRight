@@ -499,13 +499,6 @@ export function createInstructorApi(initialFixtures = null) {
       } else {
         st.consent = { submitted: true, submittedDate: dateStr };
       }
-      if (!st.research) {
-        st.research = {
-          preTest: "1 lỗi nguy hiểm",
-          postTest: "–",
-          delayedTest: "–",
-        };
-      }
       return this.getConsentList(classId);
     },
 
@@ -523,7 +516,7 @@ export function createInstructorApi(initialFixtures = null) {
       } else {
         st.consent = { submitted: false, submittedDate: "–" };
       }
-      // Xoá vĩnh viễn dữ liệu nghiên cứu của học viên này, giữ nguyên bản ghi luyện tập của lớp
+      // Loại lượt của học viên khỏi dữ liệu xuất nghiên cứu. Bản ghi luyện tập được giữ.
       st.research = null;
       return this.getConsentList(classId);
     },

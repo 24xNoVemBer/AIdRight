@@ -1,6 +1,6 @@
 /**
  * Màn D4 Buổi học · đang chạy & Ghép tên tạm (Figma: 83:573, 83:685).
- * - QR hiển thị bằng SVG giả (ô vuông có nhãn "Mã QR"), không dùng thư viện ngoài.
+ * - QR hiển thị bằng SVG có thể quét, giữ nhãn "Mã QR".
  * - Danh sách trạm & lượt tập cập nhật theo thời gian từ fixture (giả lập realtime).
  * - Lớp dưới 18 tuổi chỉ hiện mã số học sinh (HS-xx).
  */
@@ -9,12 +9,14 @@ import {
   el,
   createButton,
   createSelect,
+  createInput,
   createQR,
   createWebStationCard,
   createWebStudentCell,
   openDialog,
   closeDialog,
 } from "../../../app/js/components/index.js";
+import { encodeQr } from "../../../app/js/components/qr-encoder.js";
 import {
   createInstructorShell,
   createPageHeader,
@@ -37,7 +39,11 @@ export const d4BuoiHocScreen = {
       };
     let selectedRosterId = "";
     let mergeError = "";
+    let mergeReason = "";
+    let reasonError = "";
     let isDialogOpen = false;
+    let refreshingQr = false;
+    let qrError = "";
 
     const qrHost = el("div", { className: "ins-qr-panel" });
     const stationGrid = el("div", { className: "ins-station-grid" });
@@ -60,25 +66,36 @@ export const d4BuoiHocScreen = {
     });
 
     function renderQrPanel() {
-      const qrBox = createQR({
-        code: live.qrSeed,
-        label: "Mã QR",
-        caption: "Mã QR",
-      });
+      const qrBox = live.qrSeed ? createQR({
+        matrix: encodeQr(live.qrSeed), label: "Mã QR", caption: "Mã QR",
+      }) : el("div", { className: "qr-box" }, "Chưa có mã QR khả dụng");
 
       const desc = el("p", { className: "ins-qr-panel__desc" }, live.qrHelpText);
       const refreshBtn = createButton({
         label: "Tạo mã mới",
         kind: "secondary",
         fullWidth: false,
+        disabled: refreshingQr,
         onClick: async () => {
-          const updated = await api.refreshSessionQr(live.classId);
-          live = { ...live, qrSeed: updated.qrSeed, qrSeq: updated.qrSeq };
+          refreshingQr = true;
+          qrError = "";
           renderQrPanel();
+          try {
+            const updated = await api.refreshSessionQr(live.classId, live.sessionId);
+            if (!updated.sessionId || updated.sessionId === live.sessionId) {
+              live = { ...live, qrSeed: updated.qrSeed, qrSeq: updated.qrSeq };
+            }
+          } catch {
+            qrError = "Không thể tạo mã QR mới.";
+          } finally {
+            refreshingQr = false;
+            renderQrPanel();
+          }
         },
       });
 
       qrHost.replaceChildren(qrBox, desc, refreshBtn);
+      if (qrError) qrHost.append(el("p", { role: "alert" }, qrError));
     }
 
     function renderStations() {
@@ -95,6 +112,8 @@ export const d4BuoiHocScreen = {
     function openMergeModal(tempStudent) {
       activeTemp = tempStudent;
       selectedRosterId = "";
+      mergeReason = "";
+      reasonError = "";
       mergeError = "";
       isDialogOpen = true;
       renderMergeDialogContent();
@@ -188,6 +207,19 @@ export const d4BuoiHocScreen = {
         },
       });
 
+      const reasonField = createInput({
+        id: "d4-merge-reason",
+        label: "Lý do ghép",
+        value: mergeReason,
+        maxLength: 200,
+        required: true,
+        error: reasonError,
+        onInput: (ev) => {
+          mergeReason = ev.target.value;
+          reasonError = "";
+        },
+      });
+
       const addNewBtn = createButton({
         label: "Thêm làm học viên mới",
         kind: "secondary",
@@ -212,13 +244,22 @@ export const d4BuoiHocScreen = {
         fullWidth: false,
         onClick: async () => {
           const selectNode = mergeDialog.querySelector("#d4-merge-select");
-          const targetId = selectNode ? selectNode.value : selectedRosterId;
+          const targetId = selectNode?.value ?? selectedRosterId;
           selectedRosterId = targetId;
+          const reasonNode = mergeDialog.querySelector("#d4-merge-reason");
+          mergeReason = reasonNode?.value ?? mergeReason;
+          const reason = mergeReason.trim();
+          if (!reason || reason.length > 200) {
+            reasonError = "Vui lòng nhập lý do ghép, tối đa 200 ký tự.";
+            renderMergeDialogContent();
+            return;
+          }
 
           const res = await api.resolveTempStudent(live.classId, {
             tempId: activeTemp.id,
             mode: "merge",
             targetStudentId: targetId,
+            reason,
           });
           if (!res.ok) {
             mergeError = res.error || "Vui lòng chọn học viên trong danh sách lớp.";
@@ -244,6 +285,7 @@ export const d4BuoiHocScreen = {
           ),
           el("div", { className: "ins-dialog__form" }, [
             selectField,
+            reasonField,
             el("div", { className: "ins-dialog__actions" }, [addNewBtn, mergeBtn]),
           ]),
         ]
@@ -324,12 +366,19 @@ export const d4BuoiHocScreen = {
         if (isDialogOpen) {
           return;
         }
+        const prevLive = live;
         const nextLive = await api.pollLiveSession(live.classId);
+        const qrChanged = !refreshingQr && live === prevLive &&
+          (nextLive.sessionId !== live.sessionId || nextLive.qrSeed !== live.qrSeed);
         live = {
           ...live,
+          ...(qrChanged ? {
+            sessionId: nextLive.sessionId, qrSeed: nextLive.qrSeed, qrSeq: nextLive.qrSeq,
+          } : {}),
           stations: nextLive.stations,
           students: nextLive.students,
         };
+        if (qrChanged) renderQrPanel();
         renderStations();
         renderStudents();
       }, pollMs);

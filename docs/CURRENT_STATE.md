@@ -2,6 +2,19 @@
 
 > **Quy tắc quản lý trạng thái:** Các thông số commit, nhánh và working tree dưới đây là **snapshot tại thời điểm cập nhật gần nhất**, không phải trạng thái bất biến. Khi bắt đầu phiên mới, agent phải tự kiểm chứng `git rev-parse --short HEAD` và `git status -sb`, và cập nhật lại bảng này tại mỗi **Progress Checkpoint** hoặc **Final Checkpoint**.
 
+
+## Cập nhật Final Backend Polish ngày 28/11/2026
+
+Nhánh `handoff/20261127`, HEAD `19797a0` và working tree. Local ledger đến `01400`, research export mặc định tắt. Fix 1–4 đủ bằng chứng kỹ thuật local, đang chờ nghiệm thu Owner. Các mốc Đ6 thuộc phê duyệt riêng. [Checkpoint và bảng O01–O08](reports/2026-11-28-final-backend-polish-checkpoint.md)
+
+## Cập nhật Codex Cloud ngày 27/11/2026
+
+`handoff/20261127 @ 19797a0` có bản sửa P0 chưa commit và skill dự án trong `.agents/skills/`. P0 đã đạt **Local Verified** trên PostgreSQL 17.12 và Supabase local cô lập, gồm 140 assertion pgTAP, 7 mục khóa/quyền, App 72/72 có Edge live, Web giảng viên 15/15 và Vision 14/14. Owner đã nghiệm thu P0 và duyệt riêng Đ3A. Phạm vi P1 còn lại được theo dõi riêng. Các bảng dưới đây là snapshot lịch sử trước đợt kiểm chứng này. [Progress Checkpoint](reports/2026-11-27-codex-p0-runtime-checkpoint.md)
+
+**Đ3A (BE-P1-03A) · Local Verified · chờ nghiệm thu.** Web giảng viên tạo lớp, danh sách học viên và lịch qua một RPC `create_class_atomic`. Sau migration `00600`, pgTAP đạt 163/163 (gồm 23 kiểm tra mới), Web giảng viên đạt 17/17 và kiểm tra qua PostgREST local đạt. [Kết quả Đ3A](reports/2026-11-27-codex-p0-runtime-checkpoint.md)
+
+**Checkpoint mới nhất Đ3A → Đ5.** Bản handoff đi qua migration `01050`, pgTAP 216/216, kiểm tra khóa/quyền 16/16, App 95/95 với Edge live, Web giảng viên 22/22 và Vision 14/14. Cổng nghiệm thu Owner và các quyết định nghiệp vụ còn mở được ghi tại [Engineering Progress Checkpoint](reports/2026-11-27-backend-autonomous-checkpoint.md).
+
 ## 0. Snapshot Trạng thái Repository (tại 2026-11-27 — Sau Batch P0 Tự chủ)
 
 | Trường | Giá trị tại thời điểm cập nhật |

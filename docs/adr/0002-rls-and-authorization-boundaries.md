@@ -18,6 +18,10 @@ Dữ liệu AIdRight chứa thông tin nhạy cảm theo lớp và đơn vị th
 
 ## Decision
 
+### Bổ sung trên `handoff/20261127`
+
+Migration `00550` thu hồi quyền thực thi `has_research_consent(uuid)` của `PUBLIC` và `anon`. Đ3A dùng `create_class_atomic` với `SECURITY DEFINER` và `search_path = public, pg_temp` để gộp ba bước ghi vào một giao dịch. RPC xác định chủ lớp bằng `auth.uid()`, yêu cầu hồ sơ trong `public.instructors`, gọi các đối tượng bằng tên schema và dùng danh sách trường cho phép. Quyền gọi trong nhóm vai trò API giới hạn ở `authenticated` và `service_role`. [Hợp đồng và kiểm chứng](../reports/2026-11-27-codex-p0-runtime-checkpoint.md)
+
 ### Đang thực thi (`AS-IS` tại `668b7ce`)
 
 1. **Bật RLS trên toàn bộ 8 bảng `public`** (`20261126000110_rls.sql:4-11`) với chính sách cô lập theo chủ lớp `instructor_id = auth.uid()`:

@@ -14,7 +14,7 @@ const VALID_OUTCOMES = new Set(["pass", "fail", "interrupted"]);
 const VALID_STEP_STATUSES = new Set(["ok", "fail", "warn", "unseen", "unscored"]);
 const VALID_TIMELINE_SEVERITIES = new Set(["info", "warn", "danger"]);
 
-const ENVELOPE_KEYS = new Set(["sessionId", "studentId", "result", "isTest"]);
+const ENVELOPE_KEYS = new Set(["sessionId", "studentId", "result", "isTest", "captureMode"]);
 
 const RESULT_KEYS = new Set([
   "id",
@@ -75,6 +75,7 @@ export interface ValidatedStationResultInput {
   level: 1 | 2 | 3;
   outcome: "pass" | "fail" | "interrupted";
   recordedAt: string;
+  liveCapture: boolean;
   resultObj: Record<string, unknown>;
   payload: Record<string, unknown>;
 }
@@ -295,6 +296,10 @@ export function validateStationResultRequest(parsed: unknown): StationResultVali
     return { ok: false, status: 400, error: "invalid_result" };
   }
 
+  if (parsed.captureMode !== undefined && parsed.captureMode !== "live") {
+    return { ok: false, status: 400, error: "invalid_result" };
+  }
+
   const rawSessionId = typeof parsed.sessionId === "string" ? parsed.sessionId.trim() : "";
   if (!UUID_RE.test(rawSessionId)) {
     return { ok: false, status: 400, error: "invalid_session_id" };
@@ -421,6 +426,7 @@ export function validateStationResultRequest(parsed: unknown): StationResultVali
       level: rawResult.level,
       outcome: outcomeVal as "pass" | "fail" | "interrupted",
       recordedAt,
+      liveCapture: parsed.captureMode === "live",
       resultObj: rawResult,
       payload,
     },

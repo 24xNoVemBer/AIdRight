@@ -53,6 +53,8 @@ Tham chiếu hành vi chuẩn của PostgreSQL 17 (tài liệu chính thức *Ro
    - **Quyền SQL có hiệu lực thực tế (effective privileges)** của `PUBLIC` / `anon` / `authenticated` phụ thuộc vào `ALTER DEFAULT PRIVILEGES` mặc định của nền tảng Supabase trên schema `public` và **phải được xác minh runtime** bằng `has_table_privilege(...)` / `information_schema.role_table_grants` / pgTAP (`BE-P0-02`).
 
 ### 1.5 Toàn vẹn Đồng ý Nghiên cứu (Consent) & An toàn Giao dịch
+- **Audit `handoff/20261127` trên PostgreSQL 17.12.** Migration `00550` thu hồi quyền gọi `has_research_consent(uuid)` từ `PUBLIC` và `anon`, giữ quyền `authenticated` và `service_role`. Migration `00700` thu hồi `MAINTAIN` từ `PUBLIC`, `anon` và `authenticated` trên tám bảng nghiệp vụ. Kiểm tra hiệu lực xác nhận chủ bảng, `service_role` và các quyền bảng khác giữ nguyên. [Bằng chứng](../reports/2026-11-27-backend-autonomous-checkpoint.md)
+- `00900` và `01000` cấp RPC roster và mở trạm cho `service_role`. `01050` cho phép `authenticated` ghi thông tin roster theo cột. `class_id` và `id` chỉ gán lúc tạo học viên, `merged_into` đi qua RPC được kiểm tra quyền. Chính sách RLS và quan hệ xóa giữ theo baseline.
 - Chỉ ghi `include_in_research = true` khi lớp không phải `thuong` **và** học viên có đủ phiếu đồng ý hợp lệ chưa bị rút.
 - Duy trì thứ tự khóa nhất quán (ví dụ `class_sessions → students → stations`) giúp **giảm thiểu mạnh nguy cơ deadlock** giữa các RPC tuân thủ thứ tự đó, **nhưng không loại bỏ tuyệt đối mọi deadlock** (vẫn có thể phát sinh từ truy vấn ghi trực tiếp ngoài RPC, cập nhật đa dòng, khóa ngoại `FOR KEY SHARE`, khóa index/unique constraint hoặc thao tác quản trị đồng thời).
 

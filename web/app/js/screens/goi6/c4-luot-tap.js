@@ -21,6 +21,7 @@ import {
 import {
   getStationSession,
   getStationTestDangerMode,
+  isStationOnline,
   recordStationTurnResult,
 } from "./station-api.js";
 import { ensureResultUuid } from "./station-remote.js";
@@ -316,6 +317,7 @@ export async function render(ctx) {
 
     const turnPayload = {
       turnId: turnSnapshot.resultId,
+      timestamp: new Date().toISOString(),
       sessionId: turnSnapshot.sessionId,
       classKey: turnSnapshot.classKey,
       ...(turnSnapshot.learner ? { learner: turnSnapshot.learner } : {}),
@@ -330,6 +332,8 @@ export async function render(ctx) {
     };
 
     let retryingSave = false;
+    let firstSave = true;
+    const onlineAtCapture = isStationOnline(store);
 
     const persistAndNavigate = async () => {
       if (destroyed || retryingSave) {
@@ -338,7 +342,9 @@ export async function render(ctx) {
       retryingSave = true;
       let saved = null;
       try {
-        saved = await recordStationTurnResult(store, turnPayload);
+        const liveCapture = firstSave && onlineAtCapture;
+        firstSave = false;
+        saved = await recordStationTurnResult(store, turnPayload, { liveCapture });
       } finally {
         retryingSave = false;
       }

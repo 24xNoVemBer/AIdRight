@@ -17,7 +17,6 @@ export const CORS_HEADERS: Record<string, string> = {
 };
 
 const MAX_RESULT_BYTES = 65536;
-const ONLINE_WINDOW_MS = 30_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UNDER18_CODE_RE = /^[A-Z]{1,4}-?\d{1,4}$/;
 
@@ -56,7 +55,6 @@ interface SessionRow {
   class_id: string;
   kind: string;
   status: string;
-  qr_expires_at?: string | null;
   classes?: ClassRow | ClassRow[] | null;
 }
 
@@ -288,89 +286,39 @@ export async function handleOpen(req: Request, db: SupabaseRestClient): Promise<
     return jsonResponse({ error: "qr_invalid" }, 404);
   }
 
-  const qrHash = await sha256Hex(rawQr);
-  const select = [
-    "id",
-    "class_id",
-    "kind",
-    "status",
-    "qr_expires_at",
-    "classes(id,name,kind,under18,assigned_module,assigned_level,assigned_prop)",
-  ].join(",");
-
-  const sessionRes = await db.request<SessionRow[]>(
-    "GET",
-    `class_sessions?qr_token_hash=eq.${encodeURIComponent(qrHash)}&select=${encodeURIComponent(select)}&limit=1`
-  );
-
-  if (!sessionRes.ok) {
-    return jsonResponse({ error: "db_error" }, 500);
-  }
-
-  const session = Array.isArray(sessionRes.data) && sessionRes.data.length > 0 ? sessionRes.data[0] : null;
-  const cls = unwrapSingle(session?.classes);
-  if (!session || !cls) {
-    return jsonResponse({ error: "qr_invalid" }, 404);
-  }
-
-  const expiresMs = session.qr_expires_at ? Date.parse(session.qr_expires_at) : NaN;
-  if (session.status !== "dang-dien-ra" || !Number.isFinite(expiresMs) || expiresMs <= Date.now()) {
-    return jsonResponse({ error: "qr_expired" }, 410);
-  }
-
   const stationNumber = Number(parsed.data.stationNumber);
-  if (!Number.isInteger(stationNumber) || stationNumber < 1 || stationNumber > 6) {
-    return jsonResponse({ error: "invalid_station_number" }, 400);
-  }
-
+  const validNumber = Number.isInteger(stationNumber) && stationNumber >= 1 && stationNumber <= 6;
   const stationToken = generateStationToken();
-  const tokenHash = await sha256Hex(stationToken);
-  const nowIso = new Date().toISOString();
-
-  const insertRes = await db.request<StationRow[]>("POST", "stations", {
-    body: {
-      class_session_id: session.id,
-      number: stationNumber,
-      token_hash: tokenHash,
-      last_seen_at: nowIso,
-    },
-    prefer: "return=representation",
+  const opened = await db.rpc<{
+    station_id: string;
+    class: { id: string; name: string; kind: string; under18: boolean };
+    session: { id: string; kind: string };
+    assignment: { module: string; level: number; prop: string | null };
+  }>("open_station_atomic", {
+    p_qr_token_hash: await sha256Hex(rawQr),
+    p_station_number: validNumber ? stationNumber : null,
+    p_token_hash: await sha256Hex(stationToken),
   });
 
-  if (!insertRes.ok) {
-    if (insertRes.status === 409 || insertRes.errorCode === "23505") {
-      return jsonResponse({ error: "station_taken" }, 409);
+  if (!opened.ok) {
+    switch (opened.errorMessage) {
+      case "qr_invalid": return jsonResponse({ error: "qr_invalid" }, 404);
+      case "qr_expired": return jsonResponse({ error: "qr_expired" }, 410);
+      case "invalid_station_number": return jsonResponse({ error: "invalid_station_number" }, 400);
+      case "station_taken": return jsonResponse({ error: "station_taken" }, 409);
+      default: return jsonResponse({ error: "station_open_failed" }, 500);
     }
+  }
+  if (!opened.data?.station_id) {
     return jsonResponse({ error: "station_open_failed" }, 500);
   }
-
-  const createdStation = Array.isArray(insertRes.data) ? insertRes.data[0] : null;
-  if (!createdStation) {
-    return jsonResponse({ error: "station_open_failed" }, 500);
-  }
-
-  return jsonResponse(
-    {
-      stationToken,
-      stationId: createdStation.id,
-      class: {
-        id: cls.id,
-        name: cls.name,
-        kind: cls.kind,
-        under18: Boolean(cls.under18),
-      },
-      session: {
-        id: session.id,
-        kind: session.kind,
-      },
-      assignment: {
-        module: cls.assigned_module,
-        level: cls.assigned_level,
-        prop: cls.assigned_prop ?? null,
-      },
-    },
-    200
-  );
+  return jsonResponse({
+    stationToken,
+    stationId: opened.data.station_id,
+    class: opened.data.class,
+    session: opened.data.session,
+    assignment: opened.data.assignment,
+  });
 }
 
 /**
@@ -378,68 +326,20 @@ export async function handleOpen(req: Request, db: SupabaseRestClient): Promise<
  * Danh sách học viên của lớp (merged_into is null), lớp under18 luôn trả displayName: null.
  */
 export async function handleRoster(req: Request, db: SupabaseRestClient): Promise<Response> {
-  const check = await authenticateStation(req, db);
-  if (!check.ok) {
-    return check.response;
+  const token = extractBearerToken(req);
+  if (!token) {
+    return jsonResponse({ error: "station_closed" }, 401);
   }
-  const { station, session, cls } = check.auth;
-  const nowMs = Date.now();
-  const nowIso = new Date(nowMs).toISOString();
-
-  // Cập nhật last_seen_at cho trạm gọi cùng lúc truy vấn danh sách
-  const [studentsRes, resultsRes, otherStationsRes] = await Promise.all([
-    db.request<StudentRow[]>(
-      "GET",
-      `students?class_id=eq.${encodeURIComponent(cls.id)}&merged_into=is.null&select=id,code,display_name,is_temp&order=is_temp.asc,code.asc`
-    ),
-    db.request<Array<{ student_id: string }>>(
-      "GET",
-      `turn_results?class_session_id=eq.${encodeURIComponent(session.id)}&select=student_id`
-    ),
-    db.request<Array<{ id: string; number: number; current_student_id: string | null; last_seen_at: string | null }>>(
-      "GET",
-      `stations?class_session_id=eq.${encodeURIComponent(session.id)}&closed_at=is.null&id=neq.${encodeURIComponent(station.id)}&select=id,number,current_student_id,last_seen_at`
-    ),
-    db.request("PATCH", `stations?id=eq.${encodeURIComponent(station.id)}`, {
-      body: { last_seen_at: nowIso },
-      prefer: "return=minimal",
-    }),
-  ]);
-
-  if (!studentsRes.ok || !resultsRes.ok || !otherStationsRes.ok) {
+  const roster = await db.rpc<{ students: unknown[] }>("station_roster_view", {
+    p_token_hash: await sha256Hex(token),
+  });
+  if (!roster.ok) {
     return jsonResponse({ error: "roster_query_failed" }, 500);
   }
-
-  const studentRows = Array.isArray(studentsRes.data) ? studentsRes.data : [];
-  const doneSet = new Set(
-    (Array.isArray(resultsRes.data) ? resultsRes.data : []).map((r) => r.student_id)
-  );
-
-  const busyMap = new Map<string, number>();
-  for (const other of Array.isArray(otherStationsRes.data) ? otherStationsRes.data : []) {
-    if (!other.current_student_id || !other.last_seen_at) {
-      continue;
-    }
-    const seenMs = Date.parse(other.last_seen_at);
-    if (Number.isFinite(seenMs) && nowMs - seenMs <= ONLINE_WINDOW_MS) {
-      busyMap.set(other.current_student_id, other.number);
-    }
+  if (!roster.data) {
+    return jsonResponse({ error: "station_closed" }, 401);
   }
-
-  const consentChecks = await Promise.all(
-    studentRows.map((s) => db.rpc<boolean>("has_research_consent", { student_id: s.id }))
-  );
-
-  const students = studentRows.map((s, idx) => ({
-    id: s.id,
-    code: s.code,
-    displayName: cls.under18 ? null : s.display_name ?? null,
-    done: doneSet.has(s.id),
-    consent: Boolean(consentChecks[idx]?.ok && consentChecks[idx]?.data),
-    busyAtStation: busyMap.get(s.id) ?? null,
-  }));
-
-  return jsonResponse({ students }, 200);
+  return jsonResponse(roster.data, 200);
 }
 
 /**
@@ -715,6 +615,7 @@ export async function handleResults(req: Request, db: SupabaseRestClient): Promi
     level: levelVal,
     outcome: outcomeVal,
     recordedAt,
+    liveCapture,
     resultObj,
     payload,
   } = validated.value;
@@ -741,6 +642,7 @@ export async function handleResults(req: Request, db: SupabaseRestClient): Promi
       p_outcome: outcomeVal,
       p_recorded_at: recordedAt,
       p_payload: payload,
+      p_live_capture: liveCapture,
     }
   );
 

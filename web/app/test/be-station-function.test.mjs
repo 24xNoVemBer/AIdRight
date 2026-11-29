@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,8 +84,38 @@ function createServiceDbHelper(baseUrl, serviceRoleKey) {
     get: (p) => req("GET", p),
     post: (p, b) => req("POST", p, b),
     patch: (p, b) => req("PATCH", p, b),
-    del: (p) => req("DELETE", p),
   };
+}
+
+function cleanLocalFixtures(ids, instructorId) {
+  const dsn = process.env.SUPABASE_LOCAL_DB_DSN || "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+  for (const url of [LOCAL_URL, dsn]) {
+    assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(url).hostname), "Edge fixtures require a local stack");
+  }
+  const script = String.raw`
+from contextlib import closing
+import json, os, sys
+from station_transaction_checks import PgClientWrapper
+
+owner, ids = json.load(sys.stdin)
+with closing(PgClientWrapper(os.environ['AIDRIGHT_TEST_DSN'])) as probe:
+    for class_id in ids:
+        probe.execute('begin')
+        args = [class_id, owner]
+        assert probe.scalar("""select exists (select 1 from public.classes
+            where id = $1::uuid and instructor_id = $2::uuid and name like 'TEST-%')""", args)
+        probe.execute('delete from public.turn_results where class_id = $1::uuid', [class_id])
+        probe.execute('''delete from public.consents co using public.students s
+            where co.student_id = s.id and s.class_id = $1::uuid''', [class_id])
+        probe.execute('delete from public.classes where id = $1::uuid', [class_id])
+        probe.execute('commit')
+`;
+  const result = spawnSync("python3", ["-c", script], {
+    cwd: path.join(REPO_ROOT, "supabase/tests"),
+    env: { ...process.env, AIDRIGHT_TEST_DSN: dsn, PYTHONDONTWRITEBYTECODE: "1" },
+    input: JSON.stringify([instructorId, ids]),
+  });
+  assert.equal(result.status, 0, "Local fixture cleanup requires Python 3 and the matching SUPABASE_LOCAL_DB_DSN");
 }
 
 async function callStation(baseUrl, method, subPath, { token = null, body = undefined } = {}) {
@@ -150,15 +181,8 @@ test(
     const instructorId = "20000000-0000-4000-8000-000000000001"; // gv1@aidright.test từ seed.sql
     const createdClassIds = [];
 
-    t.after(async () => {
-      for (const clsId of createdClassIds) {
-        try {
-          await db.del(`classes?id=eq.${clsId}`);
-        } catch {
-          // Bỏ qua lỗi dọn dẹp
-        }
-      }
-    });
+    cleanLocalFixtures([], instructorId);
+    t.after(() => cleanLocalFixtures(createdClassIds, instructorId));
 
     // Dựng 3 lớp tạm biệt lập (on delete cascade sẽ dọn sạch sau khi test xong)
     const [pilotClass] = await db.post("classes", {
@@ -347,6 +371,7 @@ test(
       const body = {
         sessionId: pilotSession.id,
         studentId: adultWithConsent.id,
+        captureMode: "live",
         result: buildValidResult(dupId),
       };
 
@@ -361,6 +386,13 @@ test(
         body,
       });
       assert.equal(second.status, 200);
+
+      const changed = await callStation(LOCAL_URL, "POST", "/results", {
+        token: pilotStationToken,
+        body: { ...body, result: { ...body.result, durationSec: body.result.durationSec + 1 } },
+      });
+      assert.equal(changed.status, 409);
+      assert.equal(changed.json?.error, "result_id_conflict");
 
       // Cùng result.id và cùng buổi nhưng đổi sang học viên khác -> 409 result_id_conflict
       const diffStudent = await callStation(LOCAL_URL, "POST", "/results", {
@@ -400,6 +432,7 @@ test(
         body: {
           sessionId: pilotSession.id,
           studentId: adultNoConsent.id,
+          captureMode: "live",
           result: buildValidResult(resNoConsentId),
         },
       });
@@ -407,6 +440,15 @@ test(
 
       const [rowNoConsent] = await db.get(`turn_results?id=eq.${resNoConsentId}`);
       assert.equal(rowNoConsent.include_in_research, false);
+
+      const offlineId = crypto.randomUUID();
+      assert.equal((await callStation(LOCAL_URL, "POST", "/results", {
+        token: pilotStationToken,
+        body: { sessionId: pilotSession.id, studentId: adultWithConsent.id, result: buildValidResult(offlineId) },
+      })).status, 201);
+      const [rowOffline] = await db.get(`turn_results?id=eq.${offlineId}`);
+      assert.equal(rowOffline.student_id, adultWithConsent.id);
+      assert.equal(rowOffline.include_in_research, false);
 
       // Lớp thường kể cả có phiếu đồng ý cũng phải include_in_research = false; is_test lấy từ buổi tap (false) dù client gửi isTest: true
       const openReg = await callStation(LOCAL_URL, "POST", "/open", {
@@ -419,6 +461,7 @@ test(
         body: {
           sessionId: regularSession.id,
           studentId: regularStudent.id,
+          captureMode: "live",
           isTest: true,
           result: buildValidResult(regResId),
         },
@@ -457,11 +500,11 @@ test(
       const idFull = crypto.randomUUID();
       const rPartial = await callStation(LOCAL_URL, "POST", "/results", {
         token: u18Token,
-        body: { sessionId: u18Session.id, studentId: u18PartialConsent.id, result: buildValidResult(idPartial) },
+        body: { sessionId: u18Session.id, studentId: u18PartialConsent.id, captureMode: "live", result: buildValidResult(idPartial) },
       });
       const rFull = await callStation(LOCAL_URL, "POST", "/results", {
         token: u18Token,
-        body: { sessionId: u18Session.id, studentId: u18FullConsent.id, result: buildValidResult(idFull) },
+        body: { sessionId: u18Session.id, studentId: u18FullConsent.id, captureMode: "live", result: buildValidResult(idFull) },
       });
       assert.equal(rPartial.status, 201);
       assert.equal(rFull.status, 201);
@@ -556,6 +599,17 @@ test(
       assert.equal(retryAfterConc.status, 200);
       const concRows = await db.get(`turn_results?id=eq.${concId}`);
       assert.equal(concRows.length, 1);
+
+      const mixedId = crypto.randomUUID();
+      const mixed = buildValidResult(mixedId);
+      const competing = [mixed, { ...mixed, durationSec: mixed.durationSec + 1 }];
+      const replies = await Promise.all(competing.map((result) => callStation(LOCAL_URL, "POST", "/results", {
+        token: pilotStationToken,
+        body: { ...concBody, result },
+      })));
+      assert.deepEqual(replies.map((reply) => reply.status).sort((a, b) => a - b), [201, 409]);
+      const [written] = await db.get(`turn_results?id=eq.${mixedId}`);
+      assert.equal(written.payload.durationSec, competing[replies.findIndex((r) => r.status === 201)].durationSec);
 
       // 2. Đóng buổi xen giữa ngay sau bước xác thực trạm và trước lệnh ghi RPC trên PostgreSQL local thật
       const raceQr = `Race_${randomBase64Url(20)}`;

@@ -7,6 +7,11 @@
 
 ---
 
+
+## Tiến độ Final Backend Polish
+
+R07 và O01–O07 đã có triển khai và kiểm thử local. Đ6 còn chờ nghiệm thu Owner, Staging cô lập và các cổng POL-01/MED-01. Giữ pending đối với lượt đến muộn chưa có ACK, chính sách retention và xuất nghiên cứu thật. [Checkpoint, giới hạn và quyết định còn mở](reports/2026-11-28-final-backend-polish-checkpoint.md)
+
 ## Quy ước Trạng thái Thực thi & Phân loại Vấn đề
 
 ### A. Trạng thái Thực thi (Execution Status)
@@ -40,8 +45,9 @@
 |---|---|---|---|---|
 | **BE-P0-02** | **Baseline Verification trên Supabase local:** Chạy kiểm chứng baseline hiện tại (`npx supabase@3.4.0 start`, `test db`, Edge Function live), xác minh **quyền SQL có hiệu lực thực tế** (`has_table_privilege` trên 8 bảng) và giải mã sai lệch `plan(63)` trong `02_rpc-giang-vien.test.sql:3` so với ghi chép `70/70` ở `docs/backend-d1-check.md:94`. | Cần Docker + Supabase CLI (được Owner duyệt nếu phải tải) | `PARTIAL / BLOCKED (Docker)` | **Phần tĩnh `DONE`:** Đã xác nhận `plan(63)` vs `70/70` là `DOCUMENTATION DEFECT` từ commit `71cb4ac` và chuẩn bị truy vấn PG 17 audit quyền hiệu lực. **Phần runtime `BLOCKED`** do Docker Desktop tắt & `supabase` CLI chưa cache. |
 | **BE-P0-01A** | **Codex Patch Recovery & Acquisition / Spec & Plan:** Lập bộ đặc tả kỹ thuật + kế hoạch triển khai TDD sạch cho 3 đợt Đ1 Hardening → Đ2A → Đ2B tại `docs/plans/2026-11-27-be-p0-01-codex-recovery.md`. | Không | `WAITING_ACCEPTANCE` | Hoàn tất & được Hydrogen Independent Review `APPROVE` (#6); Neon Technical Approval chọn Kịch bản B (Clean TDD Re-implementation). |
-| **BE-P0-01B** | **Controlled TDD Implementation (Đ1 Hardening → Đ2A → Đ2B):** Triển khai tuần tự 3 đợt: (1) Đ1 Hardening (`000300`, `result-schema.ts`, `sessionId` queue/Web Locks/`storage.js`/C4 retry), (2) Đ2A (`000400` `record_station_result`), (3) Đ2B (`000500` đồng bộ khóa consent & `submit_consent`, `station_transaction_checks.py`). Giữ nguyên `POL-01`. | Sau `BE-P0-01A` | `WAITING_ACCEPTANCE` *(Mức 1–2 VERIFIED · Mức 3 chờ Docker)* | Toàn bộ 3 batch đã triển khai TDD, đạt `14 + 63 + 15 = 92` Node PASS + `py_compile` exit `0` + Hydrogen Independent Review `APPROVE` (`0 Blocker`, `0 Major`) cho cả 3 batch. |
-| **BE-P0-01C** | **Local Verification (Mức 3 Docker), Concurrency Audit & Doc Sync:** Chạy thực tế pgTAP (`53 + 86 = 139` assertions), Edge Function live (`be-station-function.test.mjs`), `station_transaction_checks.py` (Đ2A + `--test-consent` Đ2B) trên Supabase local, và hoàn tất đối soát tài liệu. | **Bật Docker Desktop hoặc chuyển sang Codex Cloud (`docs/reports/CODEX_CLOUD_HANDOFF.md`) + Owner duyệt** | `BLOCKED (Docker local — READY on Codex Cloud)` | Phần đồng bộ tài liệu, Checkpoint & Codex Handoff đã hoàn tất; bước Mức 3 sẵn sàng chạy ngay trên nhánh bàn giao `handoff/anti-codex-20261127` tại Codex Cloud. |
+| **BE-P0-01B** | **Controlled TDD Implementation (Đ1 Hardening → Đ2A → Đ2B):** Triển khai tuần tự 3 đợt: (1) Đ1 Hardening (`000300`, `result-schema.ts`, `sessionId` queue/Web Locks/`storage.js`/C4 retry), (2) Đ2A (`000400` `record_station_result`), (3) Đ2B (`000500` đồng bộ khóa consent & `submit_consent`, `station_transaction_checks.py`). Giữ nguyên `POL-01`. | Sau `BE-P0-01A` | `DONE · OWNER_ACCEPTED` | Runtime local trên nhánh handoff đã được nghiệm thu. [Checkpoint](reports/2026-11-27-codex-p0-runtime-checkpoint.md) |
+| **BE-P0-01C** | **Local Verification (Mức 3 Docker), Concurrency Audit & Doc Sync:** Chạy thực tế pgTAP (`53 + 86 = 139` assertions), Edge Function live (`be-station-function.test.mjs`), `station_transaction_checks.py` (Đ2A + `--test-consent` Đ2B) trên Supabase local, và hoàn tất đối soát tài liệu. | **Bật Docker Desktop hoặc chuyển sang Codex Cloud (`docs/reports/CODEX_CLOUD_HANDOFF.md`) + Owner duyệt** | `DONE · LOCAL_VERIFIED` | 140/140 pgTAP, 7/7 mục Python và App 72/72 có Edge live trên Codex Cloud. [Checkpoint](reports/2026-11-27-codex-p0-runtime-checkpoint.md) |
+| **BE-P0-MINI** | Thu hẹp quyền PostgreSQL 17 `MAINTAIN` trên tám bảng nghiệp vụ. | Sau P0 | `WAITING_ACCEPTANCE` | `00700`, pgTAP 167/167 và review ACL độc lập. [Checkpoint](reports/2026-11-27-backend-autonomous-checkpoint.md) |
 
 ---
 
@@ -54,9 +60,12 @@
 | **SPEC-01** | **Chốt chi tiết Spec & UI còn mở:** Ngưỡng trực tuyến 30 giây của trạm, ~15 câu chữ tự viết (`docs/review-notes-d1.md`), 2 ảnh thẻ kỹ năng cầm máu, và xác nhận các bước tự xác nhận với Vision (Han). | PO + Han + Thiết kế | `WAITING_OWNER_DECISION` | — |
 | **BE-P1-01** | **Thiết kế quy trình đối soát hàng đợi offline:** Xử lý lượt thuộc buổi đã đóng, lượt cũ thiếu `sessionId`, lỗi vĩnh viễn 4xx gây head-of-line blocking, và lượt bị mất `stationToken` (liên kết `INV-06`, `INV-08`). | Sau `BE-P0-01C` + **Owner chốt mốc phạm vi trước Pilot hay sau Pilot Đ2** (`MVP_SCOPE.md`) | `WAITING_OWNER_DECISION` | Không tự thay đổi MVP scope; chờ Owner chốt trước Pilot hay Đ2. |
 | **BE-P1-02** | **Đổi danh tính học viên phía server sau khi lượt đã đồng bộ ("Không phải tôi" ở C5/C5t):** Thiết kế và triển khai thao tác phía server (hiện `station-api.js:1260` chỉ sửa được khi `!prevRecord.synced`). | Sau `BE-P0-01C` + **Owner chốt mốc phạm vi trước Pilot hay sau Pilot Đ2** (`MVP_SCOPE.md`) | `WAITING_OWNER_DECISION` | Không tự thay đổi MVP scope; chờ Owner chốt trước Pilot hay Đ2. |
-| **BE-P1-03A** | **Atomic Class Creation:** Gộp tạo lớp + danh sách học viên + lịch buổi học (`api-supabase.js:899-983`, hiện là 3 request PostgREST rời) vào 1 giao dịch/RPC nguyên tử để tránh lớp rỗng/thiếu lịch khi lỗi giữa chừng. | Sau `BE-P0-01C` | `BLOCKED` | Tách từ `BE-P1-03` cũ để nghiệm thu độc lập. |
-| **BE-P1-03B** | **Roster N+1 Elimination:** Loại bỏ vòng gọi N+1 RPC `has_research_consent` trong `GET /station/roster` (`handlers.ts:429-431`) bằng truy vấn gộp hoặc RPC một lượt. | Sau `BE-P0-01C` | `BLOCKED` | Tách từ `BE-P1-03` cũ để nghiệm thu độc lập. |
-| **BE-P1-03C** | **CSV Export Pagination & Large Dataset Verification:** Kiểm thử và xử lý giới hạn `max_rows = 1000` (`supabase/config.jsonc:20`) cho `export_practice_rows` / `export_research_rows` khi dữ liệu lớp/nghiên cứu vượt 1000 dòng. | Sau `BE-P0-01C` | `BLOCKED` | Tách từ `BE-P1-03` cũ để nghiệm thu độc lập. |
+| **BE-P1-03A** | **Atomic Class Creation.** RPC `create_class_atomic` tạo lớp, danh sách học viên và lịch trong một giao dịch. | Sau `BE-P0-01C` | `WAITING_ACCEPTANCE` | Đã kiểm chứng trên Supabase local và review độc lập. [Checkpoint](reports/2026-11-27-codex-p0-runtime-checkpoint.md) |
+| **BE-P1-03A-MINI** | Khóa idempotency tạo lớp theo giảng viên và UUID yêu cầu. | Sau Đ3A | `WAITING_ACCEPTANCE` | `00800`, retry live và 3/3 ca tranh khóa. Re-review đạt. [Checkpoint](reports/2026-11-27-backend-autonomous-checkpoint.md) |
+| **BE-P1-03B** | Roster trạm qua một RPC. | Sau `BE-P0-01C` | `WAITING_ACCEPTANCE` | `00900`, một RPC trả đủ 1250 học viên. Đã đo trước/sau và review. [Checkpoint](reports/2026-11-27-backend-autonomous-checkpoint.md) |
+| **BE-P1-03C** | Phân trang export luyện tập, nghiên cứu và danh sách lớp. | Sau `BE-P0-01C` | `WAITING_ACCEPTANCE` | Cả hai CSV đạt 1250/1250, kiểm tra tài khoản khác và review đã đạt. [Checkpoint](reports/2026-11-27-backend-autonomous-checkpoint.md) |
+| **BE-P1-D3B** | Khóa mở trạm, kiểm tra học viên đã ghép, bảo vệ tên lớp dưới 18, giới hạn ghi trực tiếp cột định danh. | Sau `BE-P0-01C` | `WAITING_ACCEPTANCE` | `01000` và `01050`, sáu ca tranh khóa và review đạt. Chính sách lịch sử vẫn theo `INV-05` và `BE-P1-02`. [Checkpoint](reports/2026-11-27-backend-autonomous-checkpoint.md) |
+| **BE-P1-D4-TECH** | Bảo toàn queue trong lỗi mạng và storage, cách ly lỗi từng lượt và tiếp tục gửi lượt hợp lệ. | Sau `BE-P0-01C` | `WAITING_ACCEPTANCE` | Queue 27/27, Edge live và re-review đạt. Quy trình nghiệp vụ vẫn theo `BE-P1-01` và `BE-P1-02`. [Checkpoint](reports/2026-11-27-backend-autonomous-checkpoint.md) |
 
 ---
 

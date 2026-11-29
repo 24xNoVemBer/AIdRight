@@ -427,15 +427,13 @@ select set_config(
 );
 set local role authenticated;
 
+with ins as (
+  insert into public.class_sessions (class_id, kind, scheduled_on)
+  values ('aaaaaaaa-aaaa-4aaa-8aaa-000000000101', 'tap', '2027-03-24')
+  returning status
+)
 select is(
-  (
-    with ins as (
-      insert into public.class_sessions (class_id, kind, scheduled_on)
-      values ('aaaaaaaa-aaaa-4aaa-8aaa-000000000101', 'tap', '2027-03-24')
-      returning status
-    )
-    select status from ins
-  ),
+  (select status from ins),
   'chua-bat-dau',
   'gioi-han-quyen-ghi: giảng viên A chèn lịch 3 cột nhận mặc định status = chua-bat-dau'
 );
