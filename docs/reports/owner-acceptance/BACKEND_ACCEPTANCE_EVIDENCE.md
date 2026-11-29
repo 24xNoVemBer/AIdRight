@@ -1,13 +1,29 @@
 # AIdRight · Bằng chứng nghiệm thu backend
 
-Hồ sơ này giữ lại bằng chứng baseline của `handoff/20261127` (`19797a07b66c3f5df0c565ad9b2f5b4e70664e0e`) để tham khảo lịch sử, đồng thời bổ sung kết quả Final Backend Polish. Baseline không phải snapshot hiện hành. Snapshot audit hiện tại là `backend/final-polish-20261129` tại `cd1f9c99bc84d340e8037887971ed958026e512a`, với migration ledger đến `01400`; phần bổ sung từng requirement bên dưới và checkpoint ngày 28/11 là evidence hiện hành của Final Polish. Các khoảng dòng trong trích đoạn baseline được tính từ working tree baseline. Dữ liệu trong test là fixture tổng hợp.
+## Candidate Final Backend Closure
 
-**Bằng chứng sau audit 29/11.** Phần baseline và Final Polish bên dưới là lịch sử. Kết quả hiện hành của F02–F06 và F08 ở [báo cáo audit](../../../FINAL_ACCEPTANCE_AUDIT_REPORT.md).
+Migration `02000` và `02050`, replay 30/30, pgTAP 427/427, PostgreSQL transaction 41/41, App/Edge 125/125, Instructor 42/42, Vision 14/14. Auth/PostgREST và Chromium kiểm D6 với hai quyết định, mất ACK và reload. R08 có ca merge/promote thật với lock, R12 có CSV 1.251 dòng và MVCC trên snapshot local. [Báo cáo Final Backend Closure](../../../FINAL_BACKEND_CLOSURE_REPORT.md)
+
+## Candidate Post-Audit đã kiểm chứng local
+
+Evidence dưới đây mô tả candidate Post-Audit lịch sử: baseline Git `e2c3a8d` trên `backend/final-polish-20261129`, snapshot 40 tệp, local ledger/replay riêng 28 migration đến `01900`. Đây không phải evidence cho F03 Teacher-approved Late Recovery hiện đang WIP với migration dự kiến `02000`; implementation/regression mới chưa được xác nhận tại tài liệu này. [Báo cáo, manifest và log lịch sử](../../../POST_AUDIT_REMEDIATION_REPORT.md) ghi các ca loại trừ, review và giới hạn của candidate đó.
+
+| Phạm vi | Bằng chứng mới trên candidate |
+|---|---|
+| R01/R02 | pgTAP quyền hiệu lực/RLS, Edge HTTP schema/size và Auth/PostgREST local. Không suy ra egress toàn thiết bị hoặc quyền hosted. |
+| R03/R04 | Tranh khóa Đ2A/Đ2B, Edge ghi/ACK/đóng buổi, rollback test consent và flag research. |
+| R05/R06 | pgTAP tạo lớp, tranh khóa đồng thời và test Web retry qua reload. |
+| R07/R08 | pgTAP invariant mới, ZBar decode và token đúng buổi, live Edge QR hết hạn/đã đóng/vượt số trạm, PATCH và promote qua Auth/PostgREST, tranh khóa promote/merge. |
+| R09/R10 | Chromium D6 với IndexedDB và localStorage, test ACK/queue/PWA và F03 pgTAP. Thiết bị thật, lỗi hệ điều hành và cross-device chờ. |
+| R11/R12 | Roster tổng hợp 1.251 dòng, snapshot CSV 1.251 dòng duy nhất qua Auth/PostgREST và research MVCC trong giao dịch thử nghiệm. Cổng research vẫn tắt. |
+| R13 | Staging, điện thoại thật, Pilot và Production chưa nghiệm thu. |
+
+**Lịch sử.** Phần dưới giữ baseline `handoff/20261127 @ 19797a0` và Final Backend Polish. Neon báo 24 migration, 343 pgTAP, 26 transaction, App 105/106 (CRLF/LF), Instructor 33/34 (ZBar skip), Vision 14, Browser 7, CSV 1.251 unique/MVCC. Dùng số liệu này để đối chiếu lịch sử. Tất cả ca mới dùng fixture tổng hợp.
 
 ## Cách đọc và tái lập
 
 - **Evidence trực tiếp** gồm assertion đã chạy SQL thật hoặc kiểm thử HTTP local với runtime thật. **Mock** kiểm tra application logic ở kịch bản kiểm soát được. **Static** kiểm tra dấu hiệu nhìn thấy trong code. **INSUFFICIENT EVIDENCE** nêu phần chưa có phép đo hoặc test phù hợp.
-- Các log và trích dẫn phía baseline thuộc đợt kiểm chứng kỹ thuật ngày 27/11; chúng không chứng minh migrations `01100`–`01400`. Final Polish evidence được phân biệt bằng nhãn “Bổ sung Final Backend Polish” và đối chiếu với checkpoint 28/11 cùng source hiện hành. Kết quả local của checkpoint không đồng nghĩa với thao tác manual của Owner hoặc xác minh Staging/thiết bị thật. Các lệnh dưới đây là lệnh tái lập baseline, không phải lệnh đã chạy trên snapshot audit hiện tại. `$LOCAL_DB_DSN` chỉ trỏ DB test ở loopback. `SERVICE_ROLE_KEY` của local cấp riêng cho Node backend test, giữ ngoài hồ sơ và trình duyệt.
+- Các log và trích dẫn phía baseline thuộc đợt kiểm chứng kỹ thuật ngày 27/11; chúng không chứng minh migrations `01100`–`01400`. Final Polish evidence được phân biệt bằng nhãn “Bổ sung Final Backend Polish” và đối chiếu với [checkpoint 28/11](../2026-11-28-final-backend-polish-checkpoint.md) cùng source lịch sử. Kết quả local của checkpoint không đồng nghĩa với thao tác manual của Owner hoặc xác minh Staging/thiết bị thật. Các lệnh dưới đây là lệnh tái lập baseline, không phải lệnh đã chạy trên snapshot audit hiện tại. `$LOCAL_DB_DSN` chỉ trỏ DB test ở loopback. `SERVICE_ROLE_KEY` của local cấp riêng cho Node backend test, giữ ngoài hồ sơ và trình duyệt.
 
 ```bash
 npx --offline supabase@3.4.0 test db
@@ -458,7 +474,7 @@ select is(
 
 **Review và falsifier.** Đối chiếu một khóa chung trên `students`, cách đọc statement mới và ACL thu hồi ghi trực tiếp. Sai cờ sau khi khóa đã chuyển tay, hoặc export mới vẫn có dòng vừa rút từ fixture, bác bỏ phạm vi này. **INSUFFICIENT EVIDENCE** cho CSV đã phát hành, thời điểm hiệu lực của sự kiện offline và tương tác với chỉnh `classes.kind/under18` đồng thời. Bản hiện tại giữ lượt đào tạo trong bảng chung, nhưng chính sách retention và xử lý CSV đã tải vẫn cần Owner/nhóm nghiên cứu quyết định trước Pilot.
 
-**Lời hứa D8 đã được điều chỉnh trong source.** Migration `20261128001200_tach-quyen-nghien-cuu.sql` cập nhật `include_in_research=false` thay vì xóa dòng trong `turn_results`, nên lượt đào tạo vẫn còn cho export luyện tập; export nghiên cứu lọc cờ này. M04 cần chạy lại trên snapshot hiện tại và vẫn phải kiểm CSV trước/sau rút.
+**D8 — behavior source và evidence scope.** Migration `20261128001200_tach-quyen-nghien-cuu.sql` đặt `include_in_research=false` thay vì xóa dòng trong `turn_results`; `submit_consent` ở migration `20261126000500_dong-bo-giao-dich-consent.sql` dùng RPC được bảo vệ. Đây là mô tả behavior source, không phê duyệt policy. Kết quả D8/pgTAP/transaction trong checkpoint 28/11 là historical. Candidate mới cần fresh test/review; M04 chưa chạy và cần so CSV luyện tập trước/sau rút trên fixture được Owner cho phép. Nộp lại consent không được tự khôi phục cờ lịch sử theo ca regression.
 
 `web/instructor/js/screens/d8-phieu-dong-y.js:72–83`
 
@@ -789,6 +805,8 @@ def check_open(observer, first, second, owner: str) -> None:
 
 ## R08
 
+**Candidate evidence scope.** Báo cáo Post-Audit ghi evidence local cho R08 trên snapshot candidate 40 tệp tới `01900`, gồm các invariant, Auth/PostgREST và kiểm tra transaction ghi trong báo cáo. Kết quả là lịch sử của candidate ấy; chúng không chứng minh F03 `02000`, cũng không thay Owner manual acceptance. R08 manual M08 vẫn để Owner ghi kết quả.
+
 **Final Acceptance Audit.** 01550 bảo vệ trạm và import bằng FK tới học viên chưa ghép. 01700 giữ đích/buổi của lượt đã có provenance. RED/GREEN pgTAP, test hai kết nối và preflight giữ nguyên dòng legacy sai.
 
 **Bổ sung Final Backend Polish · snapshot `cd1f9c9`.** Migration `20261128001100_toan-ven-duong-ghi.sql` preflight dữ liệu trước khi thêm FK composite; `20261128001150_hieu-chinh-danh-tinh.sql` chỉ ghép hồ sơ tạm chưa ghép sang hồ sơ chính thức chưa ghép trong cùng lớp, ghi actor/lý do/audit và provenance; `20261128001250_vong-doi-lop.sql` bảo vệ lịch sử khỏi cascade. Test preflight dùng dòng sai tổng hợp, xác nhận schema và dòng giữ nguyên khi hủy migration. 29 ca ghép/retry và 12 ca quan hệ được checkpoint báo đạt. Trích dẫn migration `01050` phía dưới chỉ chứng minh ACL cột của baseline. Cùng lớp, heartbeat/import đặc quyền vẫn có thể dùng nguồn đã ghép; ghi lượt mới qua RPC thông thường từ chối.
@@ -987,7 +1005,9 @@ Terra review xác nhận đường hợp lệ và chỉ ra cascade vẫn tồn t
 
 ## R09
 
-**Final Acceptance Audit.** F03 giữ trạng thái BLOCKED đối với tạo tệp chuyển thiết bị. Import JSON theo hợp đồng vẫn qua RPC kiểm quyền và chỉ ghi audit. D6 từ chối lớp fallback và chỉ đọc cùng origin/profile.
+**F03 / offline recovery.** 02000 và 02050 đã qua pgTAP và Auth/PostgREST/Chromium. Giữ nguồn khi quyết định, receipt commit riêng. Manual Owner và thiết bị thật còn chờ. [Contract](../../architecture/OFFLINE_RECOVERY.md)
+
+**Chuyển thiết bị vẫn BLOCKED.** Không có producer JSON/tệp chuyển sang thiết bị khác trong contract. Không diễn giải D6/O05 local reconciliation là cross-device transfer hoặc F03 acceptance. Chờ Owner duyệt contract chuyển thiết bị và có implementation/test riêng trước khi viết acceptance guide cho flow đó.
 
 **Queue cô lập đúng phiên và giữ dữ liệu gốc.** `flushQueue` gửi lại cùng `sessionId`, `studentId` và kết quả. Lỗi một mục được cách ly. Lỗi toàn phiên dừng. ACK đúng UUID mới đưa mục ra khỏi danh sách chờ ghi lại.
 
@@ -1331,6 +1351,8 @@ node evidence-logs/roster-benchmark.mjs "$REVIEW_SOURCE/supabase/functions/stati
 
 ## R12
 
+**Candidate evidence scope.** Báo cáo Post-Audit ghi verification local R12 trên snapshot 40 tệp tới `01900`, bao gồm CSV 1,251 dòng duy nhất qua Auth/PostgREST và test pgTAP/MVCC. Đây là evidence lịch sử cho candidate ấy, không phải regression cho F03 WIP; nghiên cứu vẫn theo gate tắt. Owner manual M12 chưa tự được đánh dấu đạt.
+
 **Final Acceptance Audit.** 01650 thay pagination luyện tập hiện hành bằng snapshot. PostgREST live tái hiện trùng mã khi thêm học viên giữa trang cũ. Snapshot mới trả 1.251 mã duy nhất. Ca overlap giữ roster trước commit rồi đọc kết quả mới sau ghép/thêm/archive. Kết quả 01400 về snapshot nghiên cứu thuộc Final Polish.
 
 **Bổ sung Final Backend Polish · snapshot `cd1f9c9`.** Migration `20261128001400_xuat-nghien-cuu-snapshot.sql` cung cấp snapshot nghiên cứu trong một statement với thời gian UTC, phạm vi, quyền chủ lớp, consent và gate mặc định tắt. Checkpoint ghi 28 ca pgTAP liên quan, 1.004 dòng và ca hai kết nối (1.004 dòng trong snapshot đang mở, 2 ở statement sau commit). CSV luyện tập phân trang theo code học viên; D6 dừng và không tải tệp nếu trang sau lỗi. Luyện tập qua nhiều request vẫn có thể thấy tập dữ liệu thay đổi giữa trang; không khẳng định snapshot consistency cho luồng đó. Các trích dẫn cũ phía dưới là baseline trước 01400.
@@ -1461,7 +1483,7 @@ CSV live: giảng viên khác nhận 42501 cho cả hai RPC
 ```md
 # Đ6 · Kế hoạch kiểm chứng Staging và Pilot
 
-Trạng thái `PLANNED`. Áp dụng sau khi Owner nghiệm thu các batch backend local và duyệt mở môi trường Staging. Bằng chứng hiện có nằm ở [Engineering Progress Checkpoint](../reports/2026-11-27-backend-autonomous-checkpoint.md).
+Trạng thái `PLANNED`. Áp dụng sau khi Owner nghiệm thu các batch backend local và duyệt mở môi trường Staging. Bằng chứng lịch sử nằm ở [Engineering Progress Checkpoint](../2026-11-27-backend-autonomous-checkpoint.md).
 
 | Mốc | Việc cần thực hiện | Điều kiện đạt |
 |---|---|---|
@@ -1470,7 +1492,7 @@ Trạng thái `PLANNED`. Áp dụng sau khi Owner nghiệm thu các batch backen
 | 3 · Kịch bản lớp | Trên iOS Safari và Android Chrome, tạo và retry lớp, mở/đổi QR, ghi kết quả, đóng buổi, ngắt mạng và reload cùng phiên, xem queue chờ, xuất CSV lớn, cấp và rút phiếu theo baseline kiểm thử. | UUID, học viên và buổi gốc được bảo toàn. Phân tách dữ liệu luyện tập/nghiên cứu theo chính sách được duyệt. Lưu kết quả đo và bằng chứng thao tác. |
 | 4 · Sẵn sàng thí điểm | Owner và nhóm nghiên cứu chốt `POL-01`, retention, phiếu lớp dưới 18 và đối soát các lượt nằm ngoài phiên đang mở. Cố vấn y tế và Han chốt `MED-01` cùng đánh giá Vision trên thiết bị. | Owner duyệt mở Pilot sau các cổng chuyên môn, quyền riêng tư và kiểm chứng thiết bị. |
 
-Theo dõi lỗi RPC/Edge, tỉ lệ gửi lại, số lượt cần đối soát và thời gian phản hồi roster/CSV bằng số liệu tổng hợp. Hạn chế log ở mã lỗi và ID kỹ thuật cần truy vết. Tài liệu nghiệm thu theo [Definition of Done](../engineering/DEFINITION_OF_DONE.md).
+Theo dõi lỗi RPC/Edge, tỉ lệ gửi lại, số lượt cần đối soát và thời gian phản hồi roster/CSV bằng số liệu tổng hợp. Hạn chế log ở mã lỗi và ID kỹ thuật cần truy vết. Tài liệu nghiệm thu theo [Definition of Done](../../engineering/DEFINITION_OF_DONE.md).
 ```
 
 **Expected và actual.** Evidence hiện có là replay schema sạch và live local. Docker báo exit 125 khi mở stack đầy đủ thứ tư, nên replay dùng DB sạch trong Docker hiện tại. Ba log Node ghi 95/95 App, 22/22 Instructor và 14/14 Vision, cùng log pgTAP 216 và khóa 16. Bản sao patch/tar Cloud diễn tập khôi phục mã, chưa phải bài restore DB Staging. Ca Edge có nhánh Auth/RPC tùy điều kiện như R07. Chưa có lệnh hoặc log triển khai Staging trong phạm vi hồ sơ.

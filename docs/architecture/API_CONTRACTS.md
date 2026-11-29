@@ -6,6 +6,17 @@
 
 ---
 
+## Hợp đồng thay đổi trong candidate Post-Audit
+
+| Điểm vào | Hành vi |
+|---|---|
+| `promote_temp_student(p_student_id uuid)` | Chủ lớp xác nhận hồ sơ tạm, giữ UUID. Đã chính thức có thể retry, nguồn đã ghép trả `invalid_temp_student`, người ngoài trả `not_owner`. PATCH cột `is_temp` bị từ chối. |
+| `refresh_session_qr(p_session_id uuid)` | Chỉ buổi đang chạy; lớp đã lưu trữ trả `class_archived`, buổi chưa mở/đã đóng trả `session_not_active`. |
+| `open_station_atomic` / Edge `POST /open` | Chỉ số từ 1 đến `classes.station_count`, ngoài dải trả `invalid_station_number` (HTTP 400). |
+| `assess_offline_recovery(p_class_id uuid,p_items jsonb,p_reason text)` | Bổ sung metadata thời gian, quyền review, UUID, fingerprint và quyết định đã có. Chủ lớp được xác nhận exact match cả sau deadline. |
+| `review_offline_recovery(p_class_id uuid,p_item jsonb,p_fingerprint text,p_decision text,p_evidence_type text,p_reason text)` | Authenticated owner. Ghi quyết định cuối và lượt mới hợp lệ trong cùng transaction. Mốc đóng terminal, hạn 24 giờ. [Hợp đồng F03](OFFLINE_RECOVERY.md) |
+| CSV snapshot | Browser đã dùng `export_practice_snapshot` và `export_research_snapshot`. RPC nhiều trang cũ giữ để tương thích; không dùng cho consumer mới. Research gate mặc định tắt. |
+
 ## 1. Edge Function `station` (`supabase/functions/station/index.ts`, `handlers.ts`)
 
 - **Base URL theo môi trường:**
@@ -102,6 +113,8 @@ Ngoài 8 RPC trên, `createSupabaseInstructorApi` thực hiện truy vấn bản
 - CSV giảng viên gọi `export_practice_rows`/ `export_research_rows` nhiều trang tối đa 1000 dòng. Xuất tất cả lớp cũng phân trang danh sách lớp theo ID. Quyền và cấu trúc CSV giữ theo RPC hiện có. Mỗi trang là một truy vấn riêng, nên dữ liệu thay đổi trong khi xuất có thể thay đổi ranh giới trang.
 
 ## 7. Hợp đồng hiện hành sau Final Acceptance Audit
+
+> **F03 runtime local:** `02000` thêm review và metadata; `02050` giữ mốc buổi đã đóng. [API chi tiết](OFFLINE_RECOVERY.md)
 
 | Điểm vào | Hợp đồng hiện tại |
 |---|---|

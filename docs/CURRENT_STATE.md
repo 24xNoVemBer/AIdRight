@@ -3,6 +3,14 @@
 > **Quy tắc quản lý trạng thái:** Các thông số commit, nhánh và working tree dưới đây là **snapshot tại thời điểm cập nhật gần nhất**, không phải trạng thái bất biến. Khi bắt đầu phiên mới, agent phải tự kiểm chứng `git rev-parse --short HEAD` và `git status -sb`, và cập nhật lại bảng này tại mỗi **Progress Checkpoint** hoặc **Final Checkpoint**.
 
 
+## Candidate Final Backend Closure — 29/11/2026
+
+`backend/final-polish-20261129 @ e2c3a8d` cộng working tree. Ledger local và fresh replay đến `02050` (30 migration). D6 hỗ trợ giảng viên duyệt lượt muộn đủ bằng chứng và hạn 24 giờ, giữ queue gốc và lưu receipt. Sau đóng buổi, không thể ghi lại mốc để gia hạn. Auth/PostgREST, Edge và Chromium local đã chạy. Cross-device còn BLOCKED, research export tắt, Đ6 và Owner manual chờ. [Báo cáo closure](../FINAL_BACKEND_CLOSURE_REPORT.md)
+
+## Candidate Post-Audit Remediation ngày 29/11/2026 — snapshot lịch sử
+
+`backend/final-polish-20261129 @ e2c3a8d` với thay đổi chưa commit. Stack local và fresh replay qua `01900` (28 migration). Product baseline được khóa bằng manifest trong [checkpoint Post-Audit](../POST_AUDIT_REMEDIATION_REPORT.md). Xác nhận lại quyền và race đối với promote/merge, refresh/đóng buổi và số trạm. D6 đánh giá queue gốc, xác nhận ACK đã có và giữ lượt muộn chưa đủ bằng chứng ở `pending_review`. Chuyển thiết bị vẫn BLOCKED. Cổng research export local tắt. Hồ sơ nghiệm thu để Owner tự đánh giá; Đ6 và thiết bị thật tiếp tục chờ.
+
 ## Cập nhật Final Acceptance Audit ngày 29/11/2026
 
 Baseline GitHub và local `backend/final-polish-20261129` ở `cd1f9c9`. Audit F02–F06 và F08 nằm trong working tree, ledger local đến `01700`. Research export mặc định tắt. F03 vận chuyển gói giữa thiết bị còn BLOCKED. Xem [báo cáo audit](../FINAL_ACCEPTANCE_AUDIT_REPORT.md).

@@ -844,6 +844,7 @@ test("ghep-ten-tam-va-dong-y-va-vendor-esm", async () => {
     },
     rpc: {
       resolve_temp_student: () => ({ data: null, error: null }),
+      promote_temp_student: () => ({ data: null, error: null }),
       submit_consent: () => ({ data: { student_id: "stu-1" }, error: null }),
       withdraw_consent: () => ({ data: null, error: null }),
       live_session_view: () => ({
@@ -893,16 +894,16 @@ test("ghep-ten-tam-va-dong-y-va-vendor-esm", async () => {
     p_reason: "Đã xác minh với học viên",
   });
 
-  // Thêm học viên mới từ tên tạm cập nhật is_temp = false
+  // Xác nhận học viên tạm qua RPC chuyên biệt
   const addNewRes = await api.resolveTempStudent("cls-1", {
     tempId: "stu-temp",
     mode: "add_new",
   });
   assert.equal(addNewRes.ok, true);
-  const tempUpdate = client.calls.find(
-    (c) => c.kind === "from" && c.table === "students" && c.action === "update"
+  const promotion = client.calls.find(
+    (c) => c.kind === "rpc" && c.fnName === "promote_temp_student"
   );
-  assert.deepEqual(tempUpdate.payload, { is_temp: false });
+  assert.deepEqual(promotion.params, { p_student_id: "stu-temp" });
 
   // Đánh dấu đã nộp phiếu đồng ý gọi RPC submit_consent (không upsert trực tiếp bảng consents)
   const consentAfterMark = await api.markConsentSubmitted("cls-1", "stu-1", "10/3/2027");

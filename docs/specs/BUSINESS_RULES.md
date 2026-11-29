@@ -91,3 +91,11 @@ Không agent nào được tự quyết các mục sau:
 1. **`POL-01` (PO & Nhóm nghiên cứu):** Chính sách rút đồng ý (xóa dòng vs tách giữ hồ sơ luyện tập Thông tư 19), xử lý CSV đã xuất, cấp lại đồng ý (re-consent), mốc hiệu lực với lượt offline lịch sử (`recorded_at` vs `received_at`), xử lý retry UUID đã xóa, chính sách lưu trữ dữ liệu lớp dưới 18 tuổi, và đánh giá rủi ro tái định danh của `participant_ref`.
 2. **`MED-01` (Cố vấn y tế):** Chế độ xử lý lỗi nguy hiểm khi thi tại trạm C4 (`STATION_TEST_DANGER_MODE`: `"dung"` vs `"chi-ghi"`) và duyệt phụ lục chuyên môn y khoa (đối chiếu AHA/ILCOR 2025 vs Chữ thập đỏ VN).
 3. **`SPEC-01` (PO / Han / Thiết kế):** Ngưỡng trực tuyến 30 giây, ~15 câu chữ tự viết (`docs/review-notes-d1.md`), 2 ảnh thẻ kỹ năng cầm máu, xác nhận danh sách bước tự xác nhận với Vision.
+
+
+## Quy tắc đã duyệt cho candidate Post-Audit
+
+- Chỉ cho đổi loại lớp mở chưa có lịch, roster hoặc audit. Lớp đã có một trong các dữ kiện đó cần quy trình chuyển loại riêng. Mở trạm theo cấu hình hiện tại và giữ trạm đang hoạt động khi giảm cấu hình.
+- Chỉ refresh QR khi buổi đang diễn ra và lớp chưa lưu trữ. Hồ sơ đã chính thức không chuyển ngược thành tạm; chủ lớp dùng RPC xác nhận hồ sơ tạm, giữ nguyên UUID và provenance.
+- **F03 Teacher-approved Late Recovery (candidate local qua 02050):** assess từng queue item; chỉ chủ lớp đã xác thực được quyết định `accept`/`reject` qua RPC riêng. Accept lượt mới đòi evidence `teacher_observed` hoặc `supervisor_confirmed`, lý do và timestamp gốc bất biến thuộc `[session_started_at, session_ended_at)`. Deadline là 24 giờ sau giờ đóng do server ghi; `confirmed_existing` luôn xác nhận được sau deadline. Quyết định idempotent theo UUID + fingerprint chính xác. Existing match giữ nguyên lịch sử và research flags; accept lượt mới luôn ghi `include_in_research=false`. Migration dự kiến `02000`. Contract: [OFFLINE_RECOVERY.md](../architecture/OFFLINE_RECOVERY.md). Chuyển thiết bị vẫn BLOCKED.
+- [Đặc tả POL-01/MED-01](P5_PRIVACY_MEDICAL_SAFETY.md) ghi chính sách cần duyệt. Các mốc retention chỉ dùng thảo luận. Giữ nguyên giới hạn Vision và cổng xuất nghiên cứu.

@@ -159,3 +159,8 @@ sequenceDiagram
 - `core/storage.js:223`: `return savedLocal || true;` trả `true` ngay cả khi cả IndexedDB lẫn localStorage đều lỗi và chỉ ghi được trên RAM.
 - `station-api.js:1259-1265`: đổi học viên `"Không phải tôi"` chỉ cập nhật được khi lượt chưa gửi (`!prevRecord.synced`).
 - *(Các sửa đổi lọc theo `sessionId`, Web Locks và xác nhận ghi bền mới ở trạng thái `REPORTED` ở Đ1 Hardening trên Codex Cloud).*
+
+
+## F03 Teacher-approved Late Recovery
+
+Owner JWT → đánh giá từng mirror → giảng viên chọn bằng chứng và lý do → ghi hold bền trên máy → RPC review → kiểm ACK theo UUID/fingerprint/disposition → lưu receipt. Queue gốc được giữ. Mất ACK hoặc lưu lỗi tiếp tục đối soát trên profile cũ. [Contract và biên thời gian](OFFLINE_RECOVERY.md)

@@ -1342,10 +1342,9 @@ export function createSupabaseInstructorApi(client) {
       }
 
       if (mode === "add_new") {
-        const { error } = await client
-          .from("students")
-          .update({ is_temp: false })
-          .eq("id", tempId);
+        const { error } = await client.rpc("promote_temp_student", {
+          p_student_id: tempId,
+        });
         if (error) {
           return { ok: false, error: error.message || "Không thể thêm học viên mới." };
         }
@@ -1537,6 +1536,38 @@ export function createSupabaseInstructorApi(client) {
       });
       assertNoError(error, "Không thể đối soát lượt chưa xác nhận.");
       return data;
+    },
+
+    async assessOfflineRecovery(classId, items, reason) {
+      const { data, error } = await client.rpc("assess_offline_recovery", {
+        p_class_id: classId,
+        p_items: items,
+        p_reason: reason,
+      });
+      assertNoError(error, "Không thể đối soát lượt chưa xác nhận.");
+      return data;
+    },
+
+    async reviewOfflineRecovery(classId, item, fingerprint, decision, evidenceType, reason) {
+      const { data, error } = await client.rpc("review_offline_recovery", {
+        p_class_id: classId, p_item: item, p_fingerprint: fingerprint,
+        p_decision: decision, p_evidence_type: evidenceType, p_reason: reason,
+      });
+      if (error) {
+        const denials = ["review_window_expired", "review_not_eligible", "fingerprint_mismatch", "result_id_conflict", "assessment_required", "not_owner", "reason_required", "evidence_required"];
+        if (["22023", "23505", "42501"].includes(error.code) && denials.includes(error.message)) {
+          throw Object.assign(new Error(error.message), {reviewDenial:error.message});
+        }
+        throw new Error(error.message || "Không thể xử lý lượt chờ.");
+      }
+      return data;
+    },
+
+    async logout() {
+      const { error } = await client.auth.signOut({scope:"local"});
+      assertNoError(error, "Không thể đăng xuất.");
+      cachedInstructor = null;
+      qrCacheBySession.clear();
     },
 
     async exportPracticeCsv(classId) {

@@ -133,3 +133,12 @@ C5 live bảo toàn học viên gốc khi ACK chưa chắc chắn. D6 xác thự
 ## Bổ sung Final Acceptance Audit
 
 D6 từ chối lớp không khớp route và kiểm owner trên server trước khi đọc storage. Giới hạn áp dụng sau khi lọc đúng lớp. Mục legacy không xác minh được vẫn nằm nguyên trong từng mirror, với số mục giữ lại hiển thị ngay cạnh bản tương ứng. Chuyển thiết bị phụ thuộc producer an toàn có thể giữ nguyên payload và loại được thông tin bí mật. Import hiện tại tiếp tục chỉ đối chiếu, với audit ở server.
+
+
+## Bổ sung quyết định F03 ngày 29/11/2026 — Teacher-approved Late Recovery
+
+Giữ FIFO và retry của buổi mở, đồng thời tách assessment khỏi quyết định ghi recovery. Candidate mở rộng assessment per-item, cùng RPC owner-only để accept/reject một mục offline sau khi buổi đóng. Accept yêu cầu evidence `teacher_observed` hoặc `supervisor_confirmed`, reason và timestamp gốc nguyên vẹn thuộc cửa sổ server `[started_at, ended_at)`. Deadline là 24 giờ sau giờ đóng theo server; xác nhận `confirmed_existing` luôn được phép sau deadline và không đổi kết quả/lịch sử/research flags hiện có. Lượt mới được lưu với `include_in_research=false`.
+
+Quyết định ổn định theo UUID và fingerprint chính xác; accept/reject đối nghịch không ghi đè. Reject có thể dùng `insufficient_evidence`. Việc validate và ghi decision/result/audit dự kiến khóa lớp → buổi → UUID → học viên → trạm và commit nguyên tử. Migration `02000` và implementation là PLANNED/WIP; manifest/test candidate đến `01900` là lịch sử trước contract này, không phải bằng chứng runtime. Chuyển thiết bị vẫn BLOCKED. Chi tiết contract tại [OFFLINE_RECOVERY.md](../architecture/OFFLINE_RECOVERY.md).
+
+`02050` giữ mốc buổi đã đóng bất biến. Hold và receipt bền tách nguồn, cùng UUID khác nội dung không hiện đã xử lý.

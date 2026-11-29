@@ -199,3 +199,15 @@ Cả 8 bảng đều bật `ENABLE ROW LEVEL SECURITY` (**chưa bật `FORCE ROW
 ### Final Acceptance Audit
 
 `01550` dùng khóa ghép với `students.active_student_id` cho tham chiếu trạm và kết quả. Provenance vẫn dùng ID gốc. `01700` bảo vệ học viên và buổi của lượt đã ghi provenance. Hai migration dừng khi dữ liệu cũ không khớp để xử lý riêng. `01600` giữ `received_at` của DB và `recorded_at` từ thiết bị, với cờ nghiên cứu false cho lượt mới qua RPC trạm. `01650` dùng một statement để xuất metadata lớp và toàn bộ dòng luyện tập.
+
+
+## Bổ sung candidate Post-Audit (01750–01900)
+
+- `students`: trigger bảo vệ chiều chuyển chính thức, vai trò ứng dụng mất quyền UPDATE trực tiếp `is_temp`. RPC promote giới hạn chủ lớp.
+- `class_sessions`: đổi QR chỉ ở buổi đang chạy, `ended_at` lấy đồng hồ server sau khóa. DDL chốt search path các RPC liên quan và thu hồi quyền gọi trigger U18.
+- `classes` / `stations`: sửa kind chỉ cho lớp nháp trống. Số trạm phải thuộc cấu hình lớp, chặn giảm khi còn trạm mở vượt mức. Giữ số trạm lịch sử đã đóng.
+- `private.reconciliation_audit`: thêm `verification` tùy chọn cho F03 và các trạng thái đánh giá mới. Giữ RLS, ACL riêng tư và chỉ lưu fingerprint cùng metadata audit.
+
+## F03 Teacher-approved Late Recovery — 02000 và 02050
+
+Bảng `private.late_recovery_reviews` khóa theo lớp và UUID, lưu quan hệ gốc, actor, fingerprint, evidence, reason, giờ gốc, disposition và thời gian server. Accepted có FK tới `turn_results`. Rejected không có kết quả. RLS và ACL đóng với role ứng dụng. Áp guard trước insert để bảo vệ UUID bị từ chối cùng lớp, và guard mốc thời gian của buổi terminal để giữ hạn 24 giờ. Không có dữ liệu media hoặc bản sao payload trong audit.

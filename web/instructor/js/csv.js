@@ -6,7 +6,11 @@
  */
 
 export function escapeCsvCell(value) {
-  const str = value === null || value === undefined ? "" : String(value);
+  let str = value === null || value === undefined ? "" : String(value);
+  // Spreadsheet applications may evaluate text cells as formulas, even after whitespace.
+  if (typeof value !== "number" && /^\s*[=+@＝＋＠－-]|^[\t\r\n]/u.test(str)) {
+    str = "'" + str;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

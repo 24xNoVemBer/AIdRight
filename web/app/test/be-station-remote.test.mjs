@@ -688,7 +688,7 @@ test("đọc hàng đợi thất bại không ghi đè dữ liệu và báo lỗ
 test("flush báo thất bại khi không lưu được hàng đợi sau khi server nhận", async () => {
   let queue = [];
   let failWrite = false;
-  const storage = { async get() { return structuredClone(queue); }, async set(_key, value) {
+  const storage = { async get(key) { return key.endsWith(":reviews_v1") ? [] : structuredClone(queue); }, async set(_key, value) {
     if (failWrite) return false;
     queue = structuredClone(value); return true;
   } };
@@ -811,7 +811,7 @@ test("UUID trùng khác học viên không ghi đè lượt chưa đồng bộ",
 test("server xác nhận nhưng xóa hàng đợi thất bại vẫn báo pending thực tế", async () => {
   let queue = [];
   let failWrite = false;
-  const storage = { async get() { return structuredClone(queue); }, async set(_key, value) {
+  const storage = { async get(key) { return key.endsWith(":reviews_v1") ? [] : structuredClone(queue); }, async set(_key, value) {
     if (failWrite) return false;
     queue = structuredClone(value); return true;
   } };
@@ -922,8 +922,8 @@ test("queue giữ bản gốc đọc được khi dọn mirror thất bại rồ
   const indexedDB = { open() {
     const req = { result: { transaction() {
       const tx = { objectStore() { return {
-        get() {
-          const op = { result: persisted };
+        get(key) {
+          const op = { result: key.endsWith(":reviews_v1") ? undefined : persisted };
           queueMicrotask(() => op.onsuccess());
           return op;
         },
@@ -979,7 +979,7 @@ test("invalid_session_id và legacy thiếu session được cách ly, không ch
 });
 
 
-test("station live: lỗi đọc queue không phá mở trạm hoặc xác nhận gửi, không cho thoát mù", async () => {
+test("station live: lỗi đọc storage chặn gửi để bảo vệ hold, không cho thoát mù", async () => {
   await withLiveLocation(async () => {
     let heartbeats = 0;
     const remote = createStationRemote({ storage: { async get() { throw new Error("denied"); } }, fetchImpl: async (url, init) => {
@@ -998,7 +998,7 @@ test("station live: lỗi đọc queue không phá mở trạm hoặc xác nhậ
     const roster = await getClassRoster(store);
     assert.equal(roster.pendingCount, null);
     const result = await recordStationTurnResult(store, { learner: { id: "student", label: "Tên" }, sessionId: "s1", outcome: "pass" });
-    assert.equal(result.synced, true);
+    assert.equal(result.synced, false);
     assert.equal(await getPendingStationResults(store), null);
     const retry = await retrySyncPendingResults(store);
     assert.equal(retry.ok, false);

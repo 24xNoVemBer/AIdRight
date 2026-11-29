@@ -113,3 +113,10 @@ Backend sử dụng **2 mô hình xác thực tách biệt** cho 2 tác nhân:
 ### Final Backend Polish
 
 Thứ tự khóa ghi lượt giữ buổi → học viên → trạm. Thu hồi consent và ghép danh tính đồng bộ tại dòng học viên. Vòng đời lớp khóa lớp rồi khóa buổi. Đối soát đọc nguyên bản theo lớp được xác thực và ghi audit riêng. CSV nghiên cứu lấy một snapshot theo quyền, consent và cổng private. Kiểm tra hợp đồng cập nhật ở [API Contracts](API_CONTRACTS.md#7-final-backend-polish-trên-handoff).
+
+
+## Candidate Post-Audit
+
+Promote/merge khóa lớp rồi học viên. Refresh và mở trạm khóa lớp rồi buổi, kiểm lại QR và trạng thái dưới khóa. Đóng buổi khóa buổi rồi cập nhật trạm, chốt thời gian server sau khi giữ khóa. D11 tuần tự với giảm cấu hình tại lớp. PostgreSQL kiểm constraint và quyền theo [database schema](DATABASE_SCHEMA.md). Các đường app sử dụng mức cô lập PostgreSQL mặc định READ COMMITTED. Với client SQL bảo trì dùng REPEATABLE READ, cần khóa và kiểm tra nhất quán tập con trong giao dịch được duyệt riêng.
+
+D6 dùng [Teacher-approved Late Recovery](OFFLINE_RECOVERY.md). RPC review giữ khóa lớp → buổi → học viên → trạm → UUID, đối chiếu assessment và ghi kết quả + audit terminal trong cùng transaction. Mốc buổi terminal bất biến. App/Edge ghi thường vẫn yêu cầu buổi mở. Trình duyệt giữ hold và receipt ngoài queue nguồn.

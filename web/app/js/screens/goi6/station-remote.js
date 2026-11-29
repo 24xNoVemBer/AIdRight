@@ -14,6 +14,19 @@ const DEFAULT_QUEUE_KEY = "station_pending_queue_v1";
 const QUEUE_LOCK_NAME = "aidright:station-queue";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const SHA256_RE = /^[0-9a-f]{64}$/;
+const SERVER_MATCHES = new Set([
+  "server_record_match", "server_match_without_source_station",
+  "server_match_without_receiving_station", "server_match_other_receiving_station",
+]);
+
+function reviewReceiptMatches(receipt, id, fingerprint) {
+  if (receipt?.result_id !== id || receipt.fingerprint !== fingerprint || !SHA256_RE.test(fingerprint) ||
+      typeof receipt.reviewed_at !== "string" || !Number.isFinite(Date.parse(receipt.reviewed_at))) return false;
+  if (receipt.status === "confirmed_existing") return SERVER_MATCHES.has(receipt.verification);
+  return ["accepted_late", "rejected"].includes(receipt.status) && receipt.verification === "teacher_attested";
+}
+
 let inProcessQueueLockChain = Promise.resolve();
 
 function runWithQueueLock(taskFn) {
@@ -38,6 +51,21 @@ function runWithQueueLock(taskFn) {
 
 function cloneSafe(value) {
   return JSON.parse(JSON.stringify(value));
+}
+
+function canonicalEnvelope(raw) {
+  const item = {classId: raw?.classId, sessionId: raw?.sessionId ?? null, studentId: raw?.studentId ?? null,
+    ...(typeof raw?.stationId === "string" && UUID_RE.test(raw.stationId) ? {stationId: raw.stationId} : {}), result: raw?.result};
+  return JSON.stringify(item, function (key, value) {
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]])) : value;
+  });
+}
+
+async function envelopeDigest(item) {
+  if (!globalThis.crypto?.subtle) throw new Error("digest_unavailable");
+  const hash = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalEnvelope(item)));
+  return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
 }
 
 function normalizeBaseUrl(rawBaseUrl) {
@@ -170,6 +198,7 @@ export function createStationRemote(options = {}) {
   const publishableKey =
     options.publishableKey !== undefined ? options.publishableKey : getSupabasePublishableKey();
   const queueKey = options.queueKey || DEFAULT_QUEUE_KEY;
+  const reviewKey = `${queueKey}:reviews_v1`;
   const now = typeof options.now === "function" ? options.now : () => Date.now();
 
   let stationToken = "";
@@ -264,8 +293,19 @@ export function createStationRemote(options = {}) {
     return all.filter((item) => matchQueueFilter(item, { sessionId, classId }));
   }
 
-  async function getPendingCount({ sessionId = null, classId = null } = {}) {
-    const list = await getQueue({ sessionId, classId });
+  async function getPendingQueue({ sessionId = null, classId = null } = {}) {
+    return runWithQueueLock(async () => {
+      try {
+        const list = await readQueueFromStorage(storage, queueKey);
+        const markers = await readReviewMarkers();
+        const resolved = await resolvedIds(list, markers);
+        return list.filter(item => matchQueueFilter(item, {sessionId, classId}) && !resolved.has(item));
+      } catch { return null; }
+    });
+  }
+
+  async function getPendingCount(filter = {}) {
+    const list = await getPendingQueue(filter);
     return list === null ? null : list.length;
   }
 
@@ -277,6 +317,7 @@ export function createStationRemote(options = {}) {
     classId = null,
     meta = null,
     reconciliation = null,
+    sourceStationId = null,
   } = {}) {
     const id = ensureResultUuid(result?.id);
     const cleanResult = cloneSafe({ ...result, id });
@@ -284,8 +325,8 @@ export function createStationRemote(options = {}) {
     const effectiveClassId = classId || sessionContext?.class?.id || null;
 
     return runWithQueueLock(async () => {
-      let prevQueue;
-      try { prevQueue = await readQueueFromStorage(storage, queueKey); }
+      let prevQueue, markers;
+      try { prevQueue = await readQueueFromStorage(storage, queueKey); markers = await readReviewMarkers(); }
       catch { return { ok: false, queued: false, persisted: false, error: "storage_read_failed", id }; }
       const queue = cloneSafe(prevQueue);
       const existingIdx = queue.findIndex((item) => item?.result?.id === id);
@@ -295,11 +336,19 @@ export function createStationRemote(options = {}) {
         classId: effectiveClassId,
         studentId: String(studentId || ""),
         isTest: Boolean(isTest),
+        ...(sourceStationId ? { stationId: sourceStationId } : {}),
         result: cleanResult,
         ...(meta ? { meta: cloneSafe(meta) } : {}),
         ...(reconciliation ? { reconciliation: cloneSafe(reconciliation) } : {}),
         queuedAt: new Date().toISOString(),
       };
+
+      if (markers.some(marker => marker.id === id)) {
+        const originals = prevQueue.filter(item => String(item?.result?.id || "").toLowerCase() === id);
+        if (!originals.length) return {ok:false, queued:false, persisted:false, error:"source_missing", id};
+        const matches = originals.every(item => canonicalEnvelope(item) === canonicalEnvelope(entry));
+        return {ok:false, queued:matches, persisted:matches, error:matches ? "review_held" : "result_id_conflict", id};
+      }
 
       if (existingIdx >= 0) {
         const existing = queue[existingIdx];
@@ -435,6 +484,90 @@ export function createStationRemote(options = {}) {
     };
   }
 
+  async function readReviewMarkers() {
+    const markers = await readQueueFromStorage(storage, reviewKey);
+    const ids = new Set();
+    for (const marker of markers) {
+      if (!marker || typeof marker.id !== "string" || !UUID_RE.test(marker.id) ||
+          marker.id !== marker.id.toLowerCase() || typeof marker.fingerprint !== "string" || !marker.fingerprint ||
+          !["accept", "reject"].includes(marker.decision) || ids.has(marker.id)) throw new Error("invalid_review_markers");
+      ids.add(marker.id);
+    }
+    return markers;
+  }
+
+  async function resolvedIds(items, markers) {
+    const resolved = new Set();
+    for (const item of items) {
+      const id = String(item?.result?.id || "").toLowerCase();
+      const marker = markers.find(m => m.id === id);
+      const receipt = marker?.receipt;
+      if (!marker || !reviewReceiptMatches(receipt, id, marker.fingerprint) ||
+          !SHA256_RE.test(marker.envelopeDigest || "")) continue;
+      try { if (await envelopeDigest(item) === marker.envelopeDigest) resolved.add(item); } catch { /* remain pending */ }
+    }
+    return resolved;
+  }
+
+  // Review markers contain identifiers and disposition only, never the source payload or reason.
+  async function reviewRecovery({ item, fingerprint, decision, call }) {
+    const id = String(item?.result?.id || "").toLowerCase();
+    if (!UUID_RE.test(id) || typeof fingerprint !== "string" || !SHA256_RE.test(fingerprint) ||
+        !["accept", "reject"].includes(decision) || typeof call !== "function") return {ok:false, error:"invalid_review"};
+    const prepared = await runWithQueueLock(async () => {
+      try {
+        const copies = await storage.getDurableCopiesForExport(queueKey);
+        if (!copies?.ok || !Array.isArray(copies.copies) || copies.issues?.length) return {ok:false, error:"storage_read_failed"};
+        let found = false;
+        for (const copy of copies.copies) {
+          if (!Array.isArray(copy.value)) return {ok:false, error:"storage_read_failed"};
+          for (const raw of copy.value) if (String(raw?.result?.id || "").toLowerCase() === id) {
+            found = true;
+            if (canonicalEnvelope(raw) !== canonicalEnvelope(item)) return {ok:false, error:"result_id_conflict"};
+          }
+        }
+        if (!found) return {ok:false, error:"source_missing"};
+        const digest = await envelopeDigest(item);
+        const markers = await readReviewMarkers();
+        const previous = markers.find(m => m.id === id);
+        if (previous && (previous.fingerprint !== fingerprint || previous.decision !== decision || previous.envelopeDigest !== digest)) return {ok:false, error:"review_conflict"};
+        if (previous?.receipt) {
+          const resolved = await resolvedIds([item], [previous]);
+          return resolved.has(item) ? {ok:true, receipt:previous.receipt} : {ok:false, error:"invalid_receipt"};
+        }
+        if (!previous) {
+          markers.push({id, fingerprint, decision, envelopeDigest:digest});
+          if (!await writeQueueToStorage(storage, reviewKey, markers)) return {ok:false, error:"storage_write_failed"};
+        }
+        return {ready:true, digest};
+      } catch { return {ok:false, error:"storage_read_failed"}; }
+    });
+    if (!prepared.ready) return prepared;
+    let receipt;
+    try { receipt = await call(); } catch (error) {
+      const denials = ["review_window_expired", "review_not_eligible", "fingerprint_mismatch", "result_id_conflict", "assessment_required", "not_owner", "reason_required", "evidence_required"];
+      return {ok:false, error:denials.includes(error?.reviewDenial) ? error.reviewDenial : "ack_unknown"};
+    }
+    if (!reviewReceiptMatches(receipt, id, fingerprint)) return {ok:false, error:"invalid_ack"};
+    const clean = {result_id:id, fingerprint, status:receipt.status, verification:receipt.verification, reviewed_at:receipt.reviewed_at};
+    return runWithQueueLock(async () => {
+      try {
+        const markers = await readReviewMarkers();
+        const current = markers.find(m => m.id === id);
+        if (!current || current.fingerprint !== fingerprint || current.decision !== decision || current.envelopeDigest !== prepared.digest) {
+          return {ok:false, error:"review_conflict", serverAcknowledged:true};
+        }
+        if (current.receipt) {
+          const resolved = await resolvedIds([item], [current]);
+          return resolved.has(item) ? {ok:true, receipt:current.receipt} : {ok:false, error:"invalid_receipt", serverAcknowledged:true};
+        }
+        const next = markers.map(m => m.id === id ? {...m, receipt:clean} : m);
+        if (!await writeQueueToStorage(storage, reviewKey, next)) return {ok:false, error:"receipt_write_failed", serverAcknowledged:true};
+        return {ok:true, receipt:clean};
+      } catch { return {ok:false, error:"storage_read_failed", serverAcknowledged:true}; }
+    });
+  }
+
   async function sendResult({
     sessionId = null,
     studentId,
@@ -449,6 +582,9 @@ export function createStationRemote(options = {}) {
     const effectiveSessionId = sessionId || sessionContext?.session?.id || null;
     const effectiveClassId = classId || sessionContext?.class?.id || null;
 
+    const sourceStationId = effectiveSessionId === sessionContext?.session?.id
+      ? sessionContext.stationId : null;
+
     if (!stationToken) {
       const queuedRes = await enqueueResult({
         sessionId: effectiveSessionId,
@@ -457,6 +593,7 @@ export function createStationRemote(options = {}) {
         result: cleanResult,
         classId: effectiveClassId,
         meta,
+        sourceStationId,
       });
       return {
         ok: false,
@@ -470,53 +607,35 @@ export function createStationRemote(options = {}) {
       };
     }
 
-    const res = await requestEndpoint("POST", "/results", {
-      body: {
-        ...(effectiveSessionId ? { sessionId: effectiveSessionId } : {}),
-        studentId: String(studentId || ""),
-        result: cleanResult,
-        ...(captureMode === "live" ? { captureMode } : {}),
-      },
-      requireAuth: true,
-    });
-
-    const invalidAck = (res.status === 200 || res.status === 201) && !confirmsResult(res, id);
-    if (confirmsResult(res, id)) {
-      let pendingCount = null;
-      let queueError = null;
+    const attempt = await runWithQueueLock(async () => {
+      let markers;
+      try { markers = await readReviewMarkers(); }
+      catch { return {blocked: "storage_read_failed"}; }
+      if (markers.some(m => m.id === id.toLowerCase())) return {blocked: "review_held"};
+      const res = await requestEndpoint("POST", "/results", {
+        body: { ...(effectiveSessionId ? { sessionId: effectiveSessionId } : {}),
+          studentId: String(studentId || ""), result: cleanResult,
+          ...(captureMode === "live" ? { captureMode } : {}) }, requireAuth: true,
+      });
+      if (!confirmsResult(res, id)) return {res};
       try {
-        const cleanup = await runWithQueueLock(async () => {
-          const all = await readQueueFromStorage(storage, queueKey);
-          const filtered = all.filter((item) => !(
-            (item?.result?.id === id || item?.id === id) && item.sessionId === effectiveSessionId &&
-            item.studentId === String(studentId || "") && JSON.stringify(item.result) === JSON.stringify(cleanResult)
-          ));
-          const saved = filtered.length === all.length || await writeQueueToStorage(storage, queueKey, filtered);
-          const active = saved ? filtered : all;
-          return {
-            pendingCount: active.filter((item) => matchQueueFilter(item, {
-              sessionId: effectiveSessionId, classId: effectiveSessionId ? null : effectiveClassId,
-            })).length,
-            error: saved ? null : "storage_write_failed",
-          };
-        });
-        pendingCount = cleanup.pendingCount;
-        queueError = cleanup.error;
-      } catch {
-        queueError = "storage_read_failed";
-      }
-      return {
-        ok: true,
-        queued: false,
-        persisted: true,
-        duplicate: res.status === 200,
-        status: res.status,
-        id,
-        data: res.data,
-        pendingCount,
-        ...(queueError ? { queueError } : {}),
-      };
-    }
+        const all = await readQueueFromStorage(storage, queueKey);
+        const filtered = all.filter(item => !( (item?.result?.id === id || item?.id === id) &&
+          item.sessionId === effectiveSessionId && item.studentId === String(studentId || "") &&
+          JSON.stringify(item.result) === JSON.stringify(cleanResult)));
+        const saved = filtered.length === all.length || await writeQueueToStorage(storage, queueKey, filtered);
+        const active = saved ? filtered : all;
+        const resolved = await resolvedIds(active, markers);
+        return {res, pendingCount:active.filter(item => matchQueueFilter(item, {sessionId:effectiveSessionId,
+          classId:effectiveSessionId ? null : effectiveClassId}) && !resolved.has(item)).length, queueError:saved ? null : "storage_write_failed"};
+      } catch { return {res, queueError:"storage_read_failed"}; }
+    });
+    if (attempt.blocked) return {ok:false, queued:false, persisted:false, id, error:attempt.blocked};
+    const res = attempt.res;
+    const invalidAck = (res.status === 200 || res.status === 201) && !confirmsResult(res, id);
+    if (confirmsResult(res, id)) return {ok:true, queued:false, persisted:true, duplicate:res.status === 200,
+      status:res.status, id, data:res.data, pendingCount:attempt.pendingCount ?? null,
+      ...(attempt.queueError ? {queueError:attempt.queueError} : {})};
 
     const shouldQueue =
       invalidAck ||
@@ -535,6 +654,7 @@ export function createStationRemote(options = {}) {
         result: cleanResult,
         classId: effectiveClassId,
         meta,
+        sourceStationId,
         reconciliation: isPermanentResultError(res)
           ? { kind: "permanent", status: res.status, error: res.error }
           : null,
@@ -578,12 +698,15 @@ export function createStationRemote(options = {}) {
       let all;
       try { all = await readQueueFromStorage(storage, queueKey); }
       catch { return { ok: false, error: "storage_read_failed", sentCount: 0, remainingCount: null, pendingCount: null }; }
+      let markers;
+      try { markers = await readReviewMarkers(); }
+      catch { return { ok: false, error: "storage_read_failed", sentCount: 0, remainingCount: null, pendingCount: null }; }
       if (all.length === 0) {
         return { ok: true, sentCount: 0, remainingCount: 0, pendingCount: 0 };
       }
-
       if (!stationToken) {
-        const remainingForFilter = all.filter((item) => matchQueueFilter(item, filter)).length;
+        const resolved = await resolvedIds(all, markers);
+        const remainingForFilter = all.filter((item) => matchQueueFilter(item, filter) && !resolved.has(item)).length;
         return {
           ok: false,
           error: "station_closed",
@@ -599,7 +722,7 @@ export function createStationRemote(options = {}) {
       let lastError = null;
 
       for (const item of all) {
-        if (!matchQueueFilter(item, filter) || aborted || item.reconciliation?.kind === "permanent") {
+        if (!matchQueueFilter(item, filter) || aborted || item.reconciliation?.kind === "permanent" || markers.some(m => m.id === String(item?.result?.id || "").toLowerCase())) {
           remainingAll.push(item);
           continue;
         }
@@ -638,13 +761,15 @@ export function createStationRemote(options = {}) {
         }
       }
 
-      const persisted = await writeQueueToStorage(storage, queueKey, remainingAll);
+      const persisted = JSON.stringify(all) === JSON.stringify(remainingAll) || await writeQueueToStorage(storage, queueKey, remainingAll);
       const active = persisted ? remainingAll : all;
-      const remainingForFilter = active.filter((item) => matchQueueFilter(item, filter)).length;
-      const quarantinedCount = active.filter((item) => matchQueueFilter(item, filter) && item.reconciliation?.kind === "permanent").length;
+      const resolved = await resolvedIds(active, markers);
+      const remainingForFilter = active.filter((item) => matchQueueFilter(item, filter) && !resolved.has(item)).length;
+      const heldCount = active.filter(item => matchQueueFilter(item, filter) && !resolved.has(item) && markers.some(m => m.id === String(item?.result?.id || "").toLowerCase())).length;
+      const quarantinedCount = active.filter((item) => matchQueueFilter(item, filter) && !resolved.has(item) && item.reconciliation?.kind === "permanent").length;
       return {
-        ok: persisted && !aborted && quarantinedCount === 0,
-        ...(!persisted ? { error: "storage_write_failed" } : lastError ? { error: lastError } : {}),
+        ok: persisted && !aborted && quarantinedCount === 0 && heldCount === 0,
+        ...(!persisted ? { error: "storage_write_failed" } : lastError ? { error: lastError } : heldCount ? {error:"review_held"} : {}),
         sentCount,
         remainingCount: remainingForFilter,
         pendingCount: remainingForFilter,
@@ -699,22 +824,33 @@ export function createStationRemote(options = {}) {
           encoder.encode(JSON.stringify(result)).length <= 65536;
       }
       const copies = [];
+      const issues = Array.isArray(read.issues) ? [...read.issues] : [];
       for (const copy of read.copies) {
-        if (!["indexeddb", "localStorage"].includes(copy.source) || !Array.isArray(copy.value)) return { ok: false, error: "invalid_queue" };
+        if (!["indexeddb", "localStorage"].includes(copy.source)) return { ok: false, error: "invalid_queue" };
+        if (!Array.isArray(copy.value)) { issues.push({source: copy.source, error: "invalid_queue"}); continue; }
         const items = [];
         let excludedCount = 0;
         for (const item of copy.value) {
           if (!item || typeof item.classId !== "string" || !UUID_RE.test(item.classId)) { excludedCount++; continue; }
           if (item.classId.toLowerCase() !== classId.toLowerCase()) continue;
           if (!safeResult(item.result) || [item.sessionId, item.studentId].some(value => value != null && (typeof value !== "string" || !UUID_RE.test(value)))) { excludedCount++; continue; }
-          items.push({ classId: item.classId ?? null, sessionId: item.sessionId ?? null, studentId: item.studentId ?? null, result: cloneSafe(item.result) });
+          items.push({
+            classId: item.classId, sessionId: item.sessionId ?? null, studentId: item.studentId ?? null,
+            ...(typeof item.stationId === "string" && UUID_RE.test(item.stationId) ? { stationId: item.stationId } : {}),
+            result: cloneSafe(item.result),
+          });
         }
-        if (items.length > 100) return { ok: false, error: "export_too_large" };
         // Leave headroom for PostgreSQL JSONB's additional whitespace.
-        if (encoder.encode(JSON.stringify(items)).length > 524288) return { ok: false, error: "export_too_large" };
+        if (items.length > 100 || encoder.encode(JSON.stringify(items)).length > 524288) {
+          issues.push({ source: copy.source, error: "export_too_large" });
+          continue;
+        }
         copies.push({ source: copy.source, items, excludedCount });
       }
-      return { ok: true, copies };
+      if (!copies.length && issues.length === 1 && issues[0].error === "export_too_large") {
+        return { ok: false, error: "export_too_large", issues };
+      }
+      return { ok: true, copies, issues };
     });
   }
 
@@ -744,7 +880,10 @@ export function createStationRemote(options = {}) {
     flushQueue,
     close,
     getQueue,
+    getPendingQueue,
     exportReconciliation,
+    reviewRecovery,
+    getReviewMarkers: () => runWithQueueLock(readReviewMarkers),
     getPendingCount,
     getToken: () => stationToken,
     setToken: (nextToken) => {

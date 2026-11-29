@@ -135,3 +135,12 @@ Không gộp chung kiểm thử phần mềm với đánh giá chất lượng m
   - `NOT RUN` — Chưa chạy (nêu rõ lý do); **không được tính là acceptance criteria đã đạt nếu là test bắt buộc**.
   - `BLOCKED` — Không thể chạy do thiếu hạ tầng/phê duyệt môi trường; nêu rõ điểm chặn.
 - Mỗi dòng kết quả phải đi kèm: **lệnh chính xác**, **thư mục chạy (CWD)**, **trạng thái + số lượng**, và **commit / thời điểm**.
+
+
+## Kiểm chứng delta Post-Audit
+
+Chạy toàn bộ pgTAP, gồm `15_post_audit_invariants.test.sql` và `16_offline_recovery.test.sql` trên replay sạch. Chạy các script transaction hiện có, thêm `--check post-audit` cho `station_identity_transaction_checks.py` để chạy riêng interleaving mới. Dùng dữ liệu tổng hợp và loopback. Kiểm Edge/Auth/PostgREST thật, Chromium storage/D6, ZBar decode, checkout `core.autocrlf=true` trên Linux và CSV scatter/MVCC. Ghi Windows/thực địa và bằng chứng manual theo môi trường chạy thật. Số liệu tại [báo cáo candidate](../../POST_AUDIT_REMEDIATION_REPORT.md).
+
+## Regression F03 Teacher-approved Late Recovery
+
+Chạy `17_teacher_late_recovery.test.sql` cùng toàn bộ suite và `python supabase/tests/teacher_recovery_transaction_checks.py --dsn "$LOCAL_DB_DSN"`. Kiểm thử browser trên cùng origin/profile gồm thao tác D6, Auth, mất ACK, reload, tiếp tục receipt và logout. Fixture chỉ dùng dữ liệu tổng hợp. Kết quả ở [báo cáo closure](../../FINAL_BACKEND_CLOSURE_REPORT.md).

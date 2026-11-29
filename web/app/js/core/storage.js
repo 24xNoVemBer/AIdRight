@@ -49,6 +49,28 @@ function openIdb(idbFactory, dbName, storeName) {
   });
 }
 
+// Recovery inspection must never create or upgrade a database.
+function openIdbForExport(idbFactory, dbName) {
+  return new Promise((resolve) => {
+    try {
+      const req = idbFactory.open(dbName);
+      let settled = false, absent = false;
+      const finish = (result) => {
+        if (settled) { result.db?.close?.(); return; }
+        settled = true;
+        resolve(result);
+      };
+      req.onupgradeneeded = (event) => {
+        // oldVersion zero means the requested database did not exist before this read.
+        try { req.transaction.abort(); absent = event?.oldVersion === 0; } catch { finish({error:"storage_read_failed"}); }
+      };
+      req.onsuccess = () => finish(req.result ? {db:req.result} : {error:"storage_read_failed"});
+      req.onerror = () => finish(absent ? {absent:true} : {error:"storage_read_failed"});
+      req.onblocked = () => finish({error:"storage_read_failed"});
+    } catch { resolve({error:"storage_read_failed"}); }
+  });
+}
+
 function runIdbRequest(db, storeName, mode, executor) {
   return new Promise((resolve) => {
     try {
@@ -216,21 +238,31 @@ export function createStorage(options = {}) {
   return {
     // Chỉ đọc hai bản legacy riêng rẽ; tuyệt đối không sửa hoặc chọn bản thắng.
     async getDurableCopiesForExport(key) {
+      const copies = [];
+      const issues = [];
       try {
-        if (!localStore || typeof localStore.getItem !== "function") return { ok: false };
-        const raw = localStore.getItem(keyPrefix + key);
-        const db = await getDb();
-        if (idbFactory && !db) return { ok: false };
-        const copies = [];
-        if (db) {
-          const idb = await runIdbRequest(db, storeName, "readonly", (store) => store.get(key));
-          if (!idb.ok) return { ok: false };
-          // IndexedDB get đã trả structured clone. Để caller lọc từng mục trước khi tạo JSON.
-          if (idb.value !== undefined) copies.push({ source: "indexeddb", value: idb.value });
+        if (!localStore || typeof localStore.getItem !== "function") {
+          issues.push({ source: "localStorage", error: "storage_read_failed" });
+        } else {
+          const raw = localStore.getItem(keyPrefix + key);
+          if (raw !== null && raw !== undefined) {
+            try { copies.push({ source: "localStorage", value: JSON.parse(raw) }); }
+            catch { issues.push({ source: "localStorage", error: "invalid_queue" }); }
+          }
         }
-        if (raw !== null) copies.push({ source: "localStorage", value: JSON.parse(raw) });
-        return { ok: true, copies };
-      } catch { return { ok: false }; }
+      } catch { issues.push({ source: "localStorage", error: "storage_read_failed" }); }
+      try {
+        const opened = idbFactory ? await openIdbForExport(idbFactory, dbName) : {absent:true};
+        const db = opened.db;
+        if (opened.error) issues.push({ source: "indexeddb", error: "storage_read_failed" });
+        else if (db) {
+          const idb = await runIdbRequest(db, storeName, "readonly", (store) => store.get(key));
+          if (!idb.ok) issues.push({ source: "indexeddb", error: "storage_read_failed" });
+          else if (idb.value !== undefined) copies.unshift({ source: "indexeddb", value: idb.value });
+          db.close?.();
+        }
+      } catch { issues.push({ source: "indexeddb", error: "storage_read_failed" }); }
+      return { ok: true, copies, issues };
     },
 
     // Hàng đợi cần phân biệt đọc lỗi với không có dữ liệu và chỉ xác nhận khi transaction commit.

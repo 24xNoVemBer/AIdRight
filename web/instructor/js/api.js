@@ -572,7 +572,10 @@ export function createActiveInstructorApi({
   publishableKey = getSupabasePublishableKey(),
 } = {}) {
   if (mode === "live") {
-    const supabaseClient = client || createClient(url, publishableKey);
+    let sessionStorage = null;
+    try { sessionStorage = globalThis.sessionStorage || null; } catch { /* private mode: memory-only auth */ }
+    const auth = sessionStorage ? {storage:sessionStorage, autoRefreshToken:false} : {persistSession:false, autoRefreshToken:false};
+    const supabaseClient = client || createClient(url, publishableKey, {auth});
     return createSupabaseInstructorApi(supabaseClient);
   }
   return createInstructorApi();

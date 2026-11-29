@@ -1,20 +1,22 @@
 # AIdRight · Kiểm thử nghiệm thu thủ công cho Owner
 
-Bản này dùng cho baseline `backend/final-polish-20261129` HEAD `cd1f9c99bc84d340e8037887971ed958026e512a`, cùng với bản nghiệm thu cuối đã được Sol khóa bằng manifest sau khi hoàn tất batch. Migration ledger của snapshot phải đến `20261128001400` (01400). Chạy trên local thử nghiệm riêng; không dùng tài khoản, dữ liệu, ảnh hoặc video thật. Không công bố mật khẩu, QR, PIN hoặc token trong bằng chứng. Kết quả dưới đây để Owner tự điền; chưa có ca nào được coi là đã chạy. Nếu một thao tác không làm được, ghi **BLOCKED**, thông báo reviewer và giữ dữ liệu hiện trạng; không đoán PASS.
+Manual cho candidate `backend/final-polish-20261129 @ e2c3a8d` cộng manifest tại [Báo cáo Final Backend Closure](../../../FINAL_BACKEND_CLOSURE_REPORT.md). Local ledger đến `02050`. Ghi kết quả của Owner riêng sau kiểm thử.
 
 ## Chuẩn bị bản nguồn và môi trường
 
-Nhờ reviewer chuẩn bị bản nghiệm thu cuối đã được Sol khóa bằng manifest, trong bản sao repository **mới, sạch** trên baseline nêu trên. Không áp patch vào bản đang có công việc, stash hay backup. Nếu dùng gói snapshot, xác minh HEAD, diff và manifest theo thủ tục phát hành kèm gói; không dùng gói Final Polish lịch sử làm thay thế snapshot hiện tại. Reviewer cần ghi HEAD, nhánh, hash manifest và migration ledger đã kiểm tra trước khi chạy.
+Nhờ reviewer chuẩn bị candidate hoàn chỉnh được khóa bằng manifest trong bản sao repository **mới, sạch**. Không áp patch vào bản đang có công việc, stash hay backup. Nếu dùng gói snapshot, xác minh HEAD, diff và manifest; không dùng gói Final Polish lịch sử làm thay thế candidate. Reviewer ghi HEAD, branch, hash manifest, provenance/source list, untracked/modified files và migration ledger đã kiểm tra. Nếu manifest hoặc ledger không khớp, ghi BLOCKED và dừng.
+
+Chỉ sau khi reviewer cung cấp đường dẫn manifest đã ký/xác nhận, đặt biến task-specific `CANDIDATE_MANIFEST` đúng đường dẫn đó trong shell. Không dùng đường dẫn manifest lịch sử từ một gói khác.
 
 ```bash
 cd /workspace/aidright-review
 git rev-parse HEAD
 git status --short
 npx --offline supabase@3.4.0 migration list
-sha256sum -c /tmp/aidright-final-audit/source.manifest.sha256
+sha256sum -c "$CANDIDATE_MANIFEST"
 ```
 
-Chỉ tiếp tục nếu HEAD là baseline nêu trên, reviewer đối chiếu mọi thay đổi trong snapshot cuối với manifest và xác nhận ledger đến `01700`. Mọi dòng manifest phải `OK`; nếu lỗi hoặc thiếu file, dừng và xin snapshot đúng. SHA-256 kiểm tra file được liệt kê, không tự xác thực nguồn phát hành hay loại trừ file thừa: reviewer đối chiếu danh sách nguồn. Không commit, checkout, reset hay thay đổi Git history. Reviewer có thể xác minh và bàn giao môi trường đã khóa cho Owner.
+Chỉ tiếp tục khi reviewer đã tạo danh sách nguồn cụ thể cho candidate, tất cả file trong manifest khớp và các file thừa/thiếu được giải trình; SHA-256 tự nó không xác thực nguồn phát hành. Ghi ledger thực tế của đúng DB, không suy ledger từ tên file migration. Mốc candidate source có migrations đến `20261129002050`; Neon ledger được báo cáo chỉ đến `20261129001700`; nếu candidate không chứa đủ migration hoặc DB chưa replay, ghi BLOCKED. Không commit, checkout, reset hay thay đổi Git history. Reviewer có thể xác minh và bàn giao môi trường đã khóa cho Owner.
 
 **Stack local.** Cần Docker đang chạy, Node, Python 3, Supabase CLI `3.4.0` đã cài hoặc có sẵn trong cache, các image Supabase đã có sẵn. Nếu thiếu, nhờ reviewer chuẩn bị theo quy trình được phép; không tự tải dependency. Từ bản sao đã xác minh, reviewer có thể dùng các terminal riêng:
 
@@ -29,7 +31,7 @@ cd /workspace/aidright-review
 python3 -m http.server 8126 --bind 127.0.0.1
 ```
 
-Trước khi chạy `start`, reviewer xác nhận Docker thử nghiệm không có project `aidright-dev` đang chứa dữ liệu cần giữ và các cổng `54321`, `54322`, `8126` còn trống. Nếu xung đột, dùng Docker cô lập hoặc cấu hình project ID và cổng mới trong **bản sao riêng để chạy Supabase**. Source phục vụ web vẫn là bản đã kiểm manifest. Nếu thiếu CLI/cache/image, yêu cầu reviewer chuẩn bị theo quyền đã được cấp. `start` dựng stack local cùng migration. Đối với stack có sẵn, phải đối chiếu ledger đến `20261128001400` (`01400`). Tuyệt đối giữ các DB hiện hữu và kiểm Edge `station` hoạt động trước khi bắt đầu.
+Trước khi chạy `start`, reviewer xác nhận Docker thử nghiệm không có project `aidright-dev` đang chứa dữ liệu cần giữ và các cổng `54321`, `54322`, `8126` còn trống. Nếu xung đột, dùng Docker cô lập hoặc cấu hình project ID và cổng mới trong **bản sao riêng để chạy Supabase**. Source phục vụ web phải đúng candidate đã kiểm manifest. Nếu thiếu CLI/cache/image, yêu cầu reviewer chuẩn bị theo quyền đã được cấp. `start` dựng stack local cùng migration. Đối với stack có sẵn, ghi ledger thực tế; Neon ledger `01700` là số liệu historical được báo cáo, không chứng minh DB hiện tại hoặc candidate ledger. Tuyệt đối giữ các DB hiện hữu và kiểm Edge `station` hoạt động trước khi bắt đầu.
 
 Mở **`http://127.0.0.1:8126/web/instructor/?api=live`** cho giảng viên và **`http://127.0.0.1:8126/web/app/?api=live`** cho trạm. Mặc định Web dùng fixtures, nên reviewer xác nhận URL có `?api=live`. Trong DevTools → Application/Storage → Local Storage của đúng origin, reviewer đặt `aidright.supabaseUrl` thành API local đã xác minh và `aidright.supabasePublishableKey` thành publishable key của stack local, rồi tải lại ở từng profile. Có thể lấy thông tin local bằng `npx --offline supabase@3.4.0 status` trong thư mục cấu hình stack. Chỉ dùng publishable key cho trình duyệt. Với máy thứ hai, cần cấu hình mạng riêng và secure context cho camera. Reviewer người lớn đồng ý thử có thể mô phỏng trên đạo cụ để Vision nhận tín hiệu. Sử dụng hồ sơ giả, không quay học viên thật và không lưu hoặc đính kèm khung hình. Nếu camera hoặc mô hình chưa sẵn sàng, ghi BLOCKED cho ca cần hoàn thành lượt.
 
@@ -39,7 +41,7 @@ Reviewer chuẩn bị hai tài khoản local tổng hợp riêng `gv1@aidright.t
 
 Ghi ngày giờ, phiên bản trình duyệt, hệ điều hành, xác nhận URL live và snapshot, tình trạng stack, từng bước thực hiện và ảnh đã che QR/PIN/token vào bằng chứng. Khi so CSV, lưu bản tổng hợp ở nơi riêng và không đính kèm dữ liệu thật. PASS từng ca chỉ chứng minh quan sát giao diện trong điều kiện đó; dùng [bằng chứng kỹ thuật](BACKEND_ACCEPTANCE_EVIDENCE.md) và reviewer để quyết định toàn requirement. Không kiểm thử bypass, payload độc hại hoặc tái hiện khai thác.
 
-**Handoff QR D4 → C1.** D4 render QR mã hóa token hiện hành; Final Polish đã kiểm thử round-trip bằng Chromium/ZBar. M07 vẫn phải ghi riêng kết quả quét thủ công/camera. Nếu camera hoặc quét không hoạt động, ghi BLOCKED cho handoff bằng QR; reviewer có thể tiếp tục riêng kiểm backend bằng token local hợp lệ do RPC bắt đầu/đổi QR trả, nhập qua form C1 `/web/app/?api=live#/c1-mo-tram?forceManual=1`. Không ghi token vào tài liệu. M02–M04, M08–M11 phụ thuộc có trạm live.
+**Handoff QR D4 → C1.** ZBar đã giải mã QR của candidate. M07 vẫn dùng camera và áp dụng cho Owner manual. M07 ghi riêng kết quả quét bằng camera/thiết bị; nếu không thực hiện được, BLOCKED cho handoff. Reviewer có thể tiếp tục backend riêng bằng token local hợp lệ do RPC trả và form C1 `/web/app/?api=live#/c1-mo-tram?forceManual=1`; không ghi token. M02–M04, M08–M11 phụ thuộc có trạm live. M08 trong tài liệu này kiểm danh tính/hiển thị U18, không phải phê duyệt chính sách riêng tư toàn diện.
 
 ## Các ca kiểm thử
 
@@ -71,10 +73,10 @@ Trong local tổng hợp, gửi hai yêu cầu có cùng UUID và toàn bộ n�
 ### M04 — R04 · Phiếu đồng ý tổng hợp (tùy chọn)
 
 - **Mục tiêu.** tách hiệu lực rút khỏi lời bảo đảm giữ luyện tập. **Chuẩn bị.** lớp thí điểm mới chỉ có một học viên giả và một lượt duy nhất để nhận biết ngay khi mất dòng. **Dữ liệu.** `An Gia Lap` hoặc `HS-01`.
-- **Bước.** Vào `Phiếu đồng ý`, kiểm `Chưa nộp` và bấm `Đánh dấu đã nộp` trên đúng dòng. Với U18, chỉ đánh dấu sau khi đã giả lập đủ hai phiếu, rồi kiểm cả hai cột `Nhà trường` và `Phụ huynh`. Tạo một lượt kiểm tra trong lớp thí điểm. Lượt mới chỉ dùng luyện tập theo F06, kể cả khi đã nộp phiếu. Tải CSV luyện tập. Để thử rút quyền trên cờ đã lưu, reviewer dùng fixture có cờ lịch sử trong DB cô lập tổng hợp theo M12. Chỉ với dữ liệu giả, bấm `Rút đồng ý nghiên cứu`. Ghi lời hứa “Bản ghi luyện tập của lớp được giữ lại.” trong hộp thoại, xác nhận rồi tải lại CSV luyện tập. Reviewer kiểm lại snapshot nghiên cứu trên mẫu cô lập.
-- **Mong đợi/PASS.** tách hai kết quả. Nghiên cứu PASS khi fixture mang cờ lịch sử có trong snapshot trước rút và biến mất sau rút. Lời hứa luyện tập PASS khi CSV luyện tập giữ nguyên minh chứng của lượt. **FAIL.** còn lượt nghiên cứu, hoặc lượt luyện tập biến mất hay chuyển thành `Chưa tập` dù hộp thoại hứa giữ. **Bằng chứng.** ảnh lời hứa đã che thông tin, bốn CSV giả, giờ thao tác. Nếu chưa có lượt đủ điều kiện: BLOCKED.
+- **Bước.** Vào `Phiếu đồng ý`; reviewer xác minh behavior và text của candidate trước khi diễn giải kết quả. Nếu có phạm vi manual được duyệt, kiểm giao diện với dữ liệu tổng hợp và không giả lập consent thật. Tạo lượt kiểm thử theo hướng dẫn hiện hành, tải CSV luyện tập. Chỉ thử rút quyền trên fixture lịch sử ở DB cô lập sau khi Owner/reviewer duyệt thao tác. Lưu CSV trước/sau, sau đó reviewer so snapshot nghiên cứu trong môi trường test. Không bật gate nghiên cứu thật.
+- **Mong đợi/PASS.** chỉ ghi nhận hành vi thực sự quan sát được. D8/R04 có bằng chứng lịch sử về `submit_consent`, khóa và thu hồi cờ, nhưng chưa tạo ra quyết định chính sách/retention; không coi text trong hộp thoại là phê duyệt chính sách. Nghiên cứu PASS chỉ khi môi trường test được cấu hình riêng, snapshot đúng scope và dữ liệu đã rút bị loại; luyện tập PASS chỉ khi fixture lượt còn trong CSV. **FAIL.** bất kỳ quan sát nào trái tiêu chí được Owner duyệt. Nếu gate, fixture hoặc policy chưa được duyệt, ghi BLOCKED/KHÔNG THỬ, không bật nghiên cứu.
 - **Kết quả thực tế / PASS / FAIL / BLOCKED / KHÔNG THỬ:** ____________________
-- **Giới hạn.** Chính sách retention và CSV đã tải vẫn chờ Owner. Reviewer dùng ca hai kết nối R04 để xác minh hai thứ tự khóa.
+- **Giới hạn.** Cơ chế D8 không chốt retention, xóa/export, consent basis, quy trình cho người dưới 18 tuổi hay quyền tái-consent. Những quyết định đó chưa được phê duyệt/triển khai; xem [spec P5](../../specs/P5_PRIVACY_MEDICAL_SAFETY.md). Snapshot nghiên cứu production vẫn bị khóa mặc định.
 
 ### M05 — R05 · Tạo lớp, học viên và lịch
 
@@ -96,11 +98,13 @@ Trong cùng tab và tài khoản, ngắt phản hồi tạo lớp sau khi máy c
 
 - **Mục tiêu.** mở trạm đúng buổi và kết thúc. **Chuẩn bị.** lớp A đã có lịch, app live trên cùng máy và camera. **Dữ liệu.** lớp `OA-NguoiLon`.
 - **Bước.** mở chi tiết lớp, chọn `Bắt đầu buổi`. Trên app vào `Cá nhân` → `Mở chế độ trạm` → `Quét mã QR`. Dùng QR của đúng buổi hoặc nhập mã theo hướng dẫn, chọn số trạm, đặt PIN 4 chữ số và bấm `Bắt đầu căn chỉnh` để tới danh sách học viên. Thử đóng buổi trên Web bằng `Kết thúc buổi` sau khi đã ghi kết quả cần cho M03 và M08. Không lưu QR/PIN.
-- **Mong đợi/PASS.** Ghi riêng handoff thủ công và backend sau khi có token hợp lệ. Final Polish đã xác minh D4 QR round-trip với Chromium/ZBar; manual PASS cho handoff khi D4 QR được quét và C1 nhận token đúng. Backend PASS khi trạm vào đúng lớp/roster và sau đóng buổi không mở thêm. **FAIL.** QR giải mã sai, sai lớp hoặc mở được trạm mới sau đóng. Reviewer có thể tiếp tục backend bằng token tổng hợp theo chuẩn bị, giữ riêng kết quả handoff. **Bằng chứng.** ảnh che mã/PIN, trình duyệt, tên lớp và giờ mở/đóng. Camera không hoạt động thì ghi BLOCKED cho quan sát thiết bị và ghi riêng kết quả source/automated.
+- **Mong đợi/PASS.** Ghi riêng handoff thủ công và backend sau khi có token hợp lệ. Round-trip D4 QR đã có chạy ZBar trên candidate; Owner manual vẫn NOT RUN; chỉ ghi PASS sau khi quét và C1 nhận đúng token trong ca này. Backend PASS khi trạm vào đúng lớp/roster và sau đóng buổi không mở thêm. **FAIL.** QR giải mã sai, sai lớp hoặc mở được trạm mới sau đóng. Reviewer có thể tiếp tục backend bằng token tổng hợp theo chuẩn bị, giữ riêng kết quả handoff. **Bằng chứng.** ảnh che mã/PIN, trình duyệt, tên lớp và giờ mở/đóng. Camera không hoạt động thì ghi BLOCKED cho quan sát thiết bị và ghi riêng kết quả source/automated.
 - **Kết quả thực tế / PASS / FAIL / BLOCKED:** ____________________
 - **Giới hạn.** expiry và mở/đóng đồng thời cần automated R07; thiết bị camera hoặc quét không sẵn là BLOCKED.
 
 ### M08 — R08 · Danh tính và lớp dưới 18
+
+Chọn thêm học viên mới từ tên tạm ở D4. Xác nhận UUID và lượt cũ giữ nguyên. Reviewer kiểm PATCH `is_temp` bị từ chối và ghép hai hồ sơ chính thức trả lỗi. Lặp lại RPC xác nhận để kiểm retry.
 
 Ghép chỉ được giữa hồ sơ tạm chưa ghép và hồ sơ chính thức chưa ghép trong cùng lớp. Bỏ trống lý do phải bị từ chối. Kiểm tra UUID/nội dung/ngày lượt giữ nguyên, lý do và actor có trong audit. Thử giảng viên khác, khác lớp, nguồn/đích đã ghép và đổi đích cũ. Retry cùng UUID qua provenance chỉ được ACK khi nội dung gốc khớp; payload khác phải xung đột. Ở D2.1, lớp nháp chỉ xóa sau khi xác nhận. Lớp có buổi đang mở bị chặn. Lưu trữ lớp có kết quả rồi kiểm tra kết quả vẫn còn.
 
@@ -108,7 +112,7 @@ Ghép chỉ được giữa hồ sơ tạm chưa ghép và hồ sơ chính thứ
 - **Bước.** mở trạm người lớn, chọn An, hoàn thành một lượt và đối chiếu web; lặp với Binh. Tạo lớp U18 bằng công tắc `Lớp có học viên dưới 18 tuổi`, kiểm các mã có sẵn, mở trạm và kiểm danh sách, kết quả, CSV lớp.
 - **Mong đợi/PASS.** hai lượt gắn đúng từng người; U18 chỉ hiện/xuất mã, không có tên. **FAIL.** gắn nhầm người/buổi hoặc lộ tên U18. **Bằng chứng.** ảnh roster/kết quả và CSV giả.
 - **Kết quả thực tế / PASS / FAIL / BLOCKED:** ____________________
-- **Giới hạn.** UI không chứng minh `display_name IS NULL` tại DB hay bảo vệ các đường ghi đặc quyền. Reviewer kiểm R08 và dữ liệu DB tổng hợp. Heartbeat/import đặc quyền có thể còn tham chiếu nguồn đã ghép cùng lớp cho mục đích lịch sử; RPC lượt mới phải từ chối nguồn đó.
+- **Giới hạn.** UI không chứng minh `display_name IS NULL` tại DB hay bảo vệ các đường ghi đặc quyền. Reviewer kiểm R08 và dữ liệu DB tổng hợp. FK và trigger chặn heartbeat/import/ghi kết quả mới về hồ sơ nguồn đã ghép. Provenance lịch sử vẫn phục vụ đối chiếu.
 
 ### M09 — R09 · Mất mạng, thử lại và buổi đã đóng
 
@@ -125,6 +129,20 @@ Ghép chỉ được giữa hồ sơ tạm chưa ghép và hồ sơ chính thứ
 - **Mong đợi/PASS.** chủ lớp hợp lệ thấy từng bản riêng, nhận nhãn khớp/chờ/mâu thuẫn/không xác minh được; queue và `turn_results` giữ nguyên; audit ghi người thực hiện, lý do và trạng thái. Tài khoản khác bị từ chối trước khi storage được đọc. **FAIL.** đọc storage trước gate, hai mirror bị gộp, lượt bị tạo/sửa/xóa, hoặc lớp khác được đọc.
 - **Bằng chứng.** video/ảnh đã che dữ liệu định danh, UUID tổng hợp trước/sau, audit row tổng hợp và log trình duyệt không chứa token/PIN. **Kết quả thực tế / PASS / FAIL / BLOCKED:** ____________________
 - **Giới hạn.** Thiết bị thật và chuyển gói giữa hai thiết bị vẫn chờ. Dùng fixture đã xác minh khi thử import. Không xóa queue để dọn ca test.
+
+### M09c — F03 · Teacher-approved Late Recovery (Owner manual, NOT RUN)
+
+Dùng cùng thiết bị và profile chứa queue. Đăng nhập chủ lớp qua Auth. [Hợp đồng F03](../../architecture/OFFLINE_RECOVERY.md)
+
+1. Tạo fixture tổng hợp có một lượt đã ghi mất ACK, một lượt mới hoàn thành hợp lệ và một lượt thiếu bằng chứng. Giữ ảnh chụp số bản và UUID tổng hợp trước thử.
+2. Trong D6, đối soát từng bản. Đối chiếu mã học viên, loại buổi, thời gian thiết bị khai, giờ đóng server và hạn 24 giờ. Thử không chọn bằng chứng hoặc bỏ lý do. Accept cần xác nhận rõ trước khi gửi.
+3. Mô phỏng mất phản hồi sau server commit, tải lại và đối soát lại. RPC trả kết quả cũ, lưu receipt bền và không tạo thêm lượt. Kiểm lượt đã có từ trước không đổi lịch sử hoặc cờ.
+4. Từ chối lượt thiếu bằng chứng. Sau reload, UI hiện quyết định của giảng viên. Lượt ngoài cửa sổ hoặc quá 24 giờ không được chấp nhận. Thử 2 mirror khác nhau và profile ngoài quyền. Giữ nguyên nguồn.
+5. Đăng xuất trên thiết bị này và kiểm lại storage. Xác nhận accepted vừa tạo là training-only, audit có actor/reason/evidence, không có lượt mới cho reject.
+
+**Kết quả Owner / PASS / FAIL / BLOCKED / NOT RUN:** ____________________
+
+**F03 · Chuyển lượt chờ sang thiết bị khác.** Tạo file/import qua thiết bị khác tiếp tục **BLOCKED / NOT RUN**. `OFFLINE_RECOVERY.md` nói rõ không triển khai producer JSON cho thiết bị khác. Không tự tạo file hoặc đưa dữ liệu giữa thiết bị theo contract giả định.
 
 ### M10 — R10 · Dữ liệu chờ sau tải lại
 
@@ -148,7 +166,7 @@ Xác nhận nghiên cứu bị khóa mặc định. Dùng DB local tổng hợp 
 - **Mục tiêu.** đối chiếu nội dung xuất với lớp và phiếu giả. **Chuẩn bị.** các lượt M03/M08; dữ liệu tổng hợp. **Bước.** vào lớp → `Xuất`, bấm `Tải Excel cả lớp`, mở CSV bằng bảng tính và so học viên, ngày, kết quả; kiểm lớp U18 chỉ có mã. Nút nghiên cứu trên stack mặc định phải báo đang khóa. Reviewer đối chiếu snapshot bật trong transaction test với M04.
 - **Mong đợi/PASS.** file mở được, dữ liệu khớp lượt và phiếu, U18 không có tên. **FAIL.** thiếu/sai dòng quan sát được, sai lớp, hoặc lộ tên. **Bằng chứng.** CSV giả và ảnh màn hình tương ứng. Nếu chưa có lượt/phiếu phù hợp, ghi BLOCKED cho phần đó.
 - **Kết quả thực tế / PASS / FAIL / BLOCKED:** ____________________
-- **Giới hạn.** Reviewer đối chiếu kiểm thử 1.251 dòng và thay đổi đồng thời ở R12. Mỗi bản xuất mới lấy một snapshot. Lỗi request phải dừng tải file.
+- **Giới hạn.** Post-Audit ghi candidate evidence 1.251 dòng unique và snapshot/MVCC checks trên snapshot 40 tệp đến `01900`; reviewer xác minh lại source/ledger của candidate hiện hành trước khi dựa vào kết quả đó. Mỗi bản xuất mới lấy một snapshot. Lỗi request phải dừng tải file. Không dùng kết quả CSV để suy ra F03 migration `02000` đã kiểm thử.
 
 ### M13 — R13 · Điều kiện sẵn sàng và quyết định
 

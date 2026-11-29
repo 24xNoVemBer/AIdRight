@@ -1,6 +1,6 @@
 # Backlog kỹ thuật, Sản phẩm & Điều tra Rủi ro — AIdRight (`BACKLOG.md`)
 
-**Cập nhật lần cuối:** 2026-11-27  
+**Cập nhật lần cuối:** 2026-11-29
 **Căn cứ:** Audit baseline `668b7ce`, `docs/BAN-GIAO.md`, `docs/backend-d1-check.md`, `docs/review-notes-d1.md`, các báo cáo `REPORTED` từ Codex Cloud và kết quả review tài liệu Nhóm A/B.
 
 > Không tự triển khai bất kỳ hạng mục nào dưới đây khi chưa có Task Specification và phê duyệt của Owner. Không tự chuyển giả thuyết rủi ro (`SUSPECTED RISK`) thành bug đã xác nhận (`VERIFIED DEFECT`) khi chưa tái hiện bằng kiểm chứng thực tế.
@@ -8,9 +8,15 @@
 ---
 
 
+## Post-Audit Remediation và Neon Delta Review
+
+- BUG-01–06 và D07–D11 theo [báo cáo candidate](../POST_AUDIT_REMEDIATION_REPORT.md). Neon cần chạy Windows thật cho BUG-05. RPC CSV phân trang được duy trì để tương thích, browser đã dùng snapshot.
+- F03 Teacher-approved Late Recovery đã kiểm chứng local tới `02050`. Đ6 còn Owner manual và kiểm thử trên thiết bị dùng chung. Cross-device tiếp tục BLOCKED. [Báo cáo closure](../FINAL_BACKEND_CLOSURE_REPORT.md)
+- POL-01/MED-01 có [đặc tả review](specs/P5_PRIVACY_MEDICAL_SAFETY.md); cần Owner, nhóm nghiên cứu và cố vấn y tế duyệt trước Pilot. Giữ research gate tắt và nghiệm thu Đ6 riêng.
+
 ## Final Acceptance Audit
 
-F02 đồng bộ hồ sơ, F04 giữ queue legacy trong phạm vi lớp, F05 bảo vệ tham chiếu và provenance, F06 tách marker khỏi eligibility, F08 snapshot luyện tập. F03 còn cần producer và kênh chuyển dữ liệu được duyệt. Giữ các cổng Đ6 và POL-01. [Bằng chứng và các quyết định còn chờ](../FINAL_ACCEPTANCE_AUDIT_REPORT.md)
+F02 đồng bộ hồ sơ, F04 giữ queue legacy trong phạm vi lớp, F05 bảo vệ tham chiếu và provenance, F06 tách marker khỏi eligibility, F08 snapshot luyện tập. F03 local late recovery có thiết kế F0 và implementation `02000` còn WIP; cross-device vẫn cần producer/kênh chuyển dữ liệu được duyệt. Giữ các cổng Đ6 và POL-01. [Bằng chứng audit lịch sử](../FINAL_ACCEPTANCE_AUDIT_REPORT.md)
 
 ## Tiến độ Final Backend Polish
 

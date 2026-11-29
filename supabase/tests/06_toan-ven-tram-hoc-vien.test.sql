@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, aud, role, email)
 values ('a6a6a6a6-a6a6-46a6-86a6-000000000011', 'authenticated', 'authenticated', 'test-d3b@aidright.test');
@@ -9,7 +9,7 @@ values ('a6a6a6a6-a6a6-46a6-86a6-000000000001', 'Đơn vị kiểm thử Đ3B');
 insert into public.instructors (id, org_id, display_name)
 values ('a6a6a6a6-a6a6-46a6-86a6-000000000011', 'a6a6a6a6-a6a6-46a6-86a6-000000000001', 'Giảng viên kiểm thử Đ3B');
 insert into public.classes (id, instructor_id, name, under18, station_count)
-values ('a6a6a6a6-a6a6-46a6-86a6-000000000021', 'a6a6a6a6-a6a6-46a6-86a6-000000000011', 'Lớp kiểm thử Đ3B', true, 1);
+values ('a6a6a6a6-a6a6-46a6-86a6-000000000021', 'a6a6a6a6-a6a6-46a6-86a6-000000000011', 'Lớp kiểm thử Đ3B', true, 2);
 
 insert into public.class_sessions (id, class_id, kind, status, qr_token_hash, qr_expires_at)
 values
@@ -28,7 +28,7 @@ create temp table _open_station_result (result jsonb);
 grant select, insert on _open_station_result to service_role;
 
 select ok(
-  (select not p.prosecdef and p.proconfig @> array['search_path=public, pg_temp']
+  (select not p.prosecdef and p.proconfig @> array['search_path=""']
    from pg_catalog.pg_proc p where p.oid = to_regprocedure('public.open_station_atomic(text,integer,text)')),
   'mở trạm dùng chữ ký đã thống nhất, SECURITY INVOKER và search_path cố định'
 );
@@ -43,8 +43,8 @@ select ok(
 set local role service_role;
 
 select lives_ok(
-  $$insert into _open_station_result select public.open_station_atomic('fixture-qr-d3b-live', 6, 'fixture-station-d3b-six')$$,
-  'số trạm 6 hợp lệ ngay cả khi lớp cấu hình station_count bằng 1'
+  $$insert into _open_station_result select public.open_station_atomic('fixture-qr-d3b-live', 2, 'fixture-station-d3b-two')$$,
+  'trạm 2 hợp lệ với lớp cấu hình hai trạm'
 );
 
 select ok(
@@ -56,14 +56,19 @@ select ok(
 );
 
 select ok(
-  (select s.number = 6 and s.closed_at is null and s.last_seen_at is not null
+  (select s.number = 2 and s.closed_at is null and s.last_seen_at is not null
    from _open_station_result r join public.stations s on s.id = (r.result->>'station_id')::uuid),
   'station_id trỏ đến trạm hoạt động vừa được mở'
 );
 
 select throws_ok(
-  $$select public.open_station_atomic('fixture-qr-d3b-live', 6, 'fixture-station-duplicate')$$,
+  $$select public.open_station_atomic('fixture-qr-d3b-live', 2, 'fixture-station-duplicate')$$,
   '23505', 'station_taken', 'số trạm đang mở đã dùng bị từ chối'
+);
+
+select throws_ok(
+  $$select public.open_station_atomic('fixture-qr-d3b-live', 6, 'fixture-station-exceeds-count')$$,
+  'P0001', 'invalid_station_number', 'số hợp lệ trong 1–6 vẫn phải nằm trong cấu hình lớp'
 );
 
 select throws_ok(

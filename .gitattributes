@@ -1,0 +1,7 @@
+# Keep precached text assets byte-stable across Git checkout platforms.
+/web/app/**/*.html text eol=lf
+/web/app/**/*.css text eol=lf
+/web/app/**/*.js text eol=lf
+/web/app/**/*.svg text eol=lf
+/web/app/**/*.json text eol=lf
+/web/app/**/*.webmanifest text eol=lf

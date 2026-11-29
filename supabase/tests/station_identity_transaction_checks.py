@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -21,6 +22,10 @@ from station_transaction_checks import (
 
 OPEN = "select public.open_station_atomic($1, 2, $2)"
 END = "select public.end_class_session($1::uuid)"
+REFRESH = "select qr_expires_at from public.refresh_session_qr($1::uuid)"
+PROMOTE = "select public.promote_temp_student($1::uuid)"
+CAP_ONE = "update public.classes set station_count = 1 where id = $1::uuid returning station_count"
+ASSESS = "select public.assess_offline_recovery($1::uuid, $2::jsonb, 'Synthetic transaction check')"
 MERGE = "select public.resolve_temp_student($1::uuid, $2::uuid, $3::text)"
 HEARTBEAT = "select public.station_heartbeat_atomic($1::uuid, $2::uuid, $3::uuid, 2)"
 RECORD = """select public.record_station_result(
@@ -44,7 +49,7 @@ def make_fixture(observer: PgClientWrapper, instructor_id: str) -> Fixture:
     fixture = Fixture(*(str(uuid4()) for _ in range(6)))
     observer.execute(
         """
-        insert into public.classes (id, instructor_id, name) values ($1, $2, 'Lớp kiểm thử Đ3B');
+        insert into public.classes (id, instructor_id, name, station_count) values ($1, $2, 'Lớp kiểm thử Đ3B', 2);
         insert into public.class_sessions (id, class_id, kind, status, qr_token_hash, qr_expires_at)
         values ($3, $1, 'tap', 'dang-dien-ra', $4, now() + interval '5 minutes');
         insert into public.stations (id, class_session_id, number, token_hash) values ($5, $3, 1, $5);
@@ -210,6 +215,78 @@ def check_under18(observer, first, second, owner: str) -> None:
     print(f"[PASS] Ghi tên trước từ chối chuyển lớp dưới 18 (pg_blocking_pids={blockers})")
 
 
+def check_post_audit(observer, first, second, owner: str) -> None:
+    fixture = make_fixture(observer, owner)
+    _, result, blockers = check_overlap(observer, first, second,
+        (owner, END, [fixture.session_id]), (owner, REFRESH, [fixture.session_id]))
+    expect_error(result, "22023", "session_not_active")
+    print(f"[PASS] Đóng buổi trước chặn refresh QR (pg_blocking_pids={blockers})")
+
+    fixture = make_fixture(observer, owner)
+    _, result, blockers = check_overlap(observer, first, second,
+        (owner, REFRESH, [fixture.session_id]), (owner, END, [fixture.session_id]))
+    assert_true(not isinstance(result, PgError) and observer.scalar(
+        "select qr_token_hash is null from public.class_sessions where id=$1::uuid", [fixture.session_id]),
+        "đóng buổi sau refresh xóa QR")
+    print(f"[PASS] Refresh trước đóng buổi vẫn xóa QR (pg_blocking_pids={blockers})")
+
+    fixture = make_fixture(observer, owner)
+    _, result, blockers = check_overlap(observer, first, second,
+        (owner, CAP_ONE, [fixture.class_id]), (None, OPEN, [fixture.qr_hash, str(uuid4())]))
+    expect_error(result, "P0001", "invalid_station_number")
+    print(f"[PASS] Giảm cấu hình trước chặn vượt giới hạn (pg_blocking_pids={blockers})")
+
+    fixture = make_fixture(observer, owner)
+    _, result, blockers = check_overlap(observer, first, second,
+        (None, OPEN, [fixture.qr_hash, str(uuid4())]), (owner, CAP_ONE, [fixture.class_id]))
+    expect_error(result, "22023", "station_count_in_use")
+    print(f"[PASS] Mở trạm trước bảo toàn trạm đang hoạt động (pg_blocking_pids={blockers})")
+
+    fixture = make_fixture(observer, owner)
+    merge_args = [fixture.temp_id, fixture.target_id, "Synthetic transaction check"]
+    _, result, blockers = check_overlap(observer, first, second,
+        (owner, PROMOTE, [fixture.temp_id]), (owner, MERGE, merge_args))
+    expect_error(result, "22023", "invalid_merge")
+    print(f"[PASS] Promote trước chặn ghép hai học viên chính thức (pg_blocking_pids={blockers})")
+
+    fixture = make_fixture(observer, owner)
+    _, result, blockers = check_overlap(observer, first, second,
+        (owner, MERGE, [fixture.temp_id, fixture.target_id, "Synthetic transaction check"]),
+        (owner, PROMOTE, [fixture.temp_id]))
+    expect_error(result, "22023", "invalid_temp_student")
+    print(f"[PASS] Ghép trước chặn promote nguồn cũ (pg_blocking_pids={blockers})")
+
+    fixture = make_fixture(observer, owner)
+    result_id = str(uuid4())
+    observer.execute("""
+      insert into public.turn_results
+        (id,class_session_id,station_id,student_id,module,level,outcome,recorded_at,payload)
+      values ($1::uuid,$2::uuid,$3::uuid,$4::uuid,'cpr',1,'pass','2026-11-29T09:45:00Z','{"durationSec":10}')
+    """, [result_id, fixture.session_id, fixture.station_id, fixture.temp_id])
+    attempt = [fixture.class_id, json.dumps([{
+        "classId": fixture.class_id, "sessionId": fixture.session_id,
+        "studentId": fixture.temp_id, "stationId": fixture.station_id,
+        "result": {"id": result_id, "module": "cpr", "level": 1, "outcome": "pass",
+                   "timestamp": "2026-11-29T09:45:00Z", "durationSec": 10},
+    }])]
+    begin_as(first, owner)
+    try:
+        first.scalar(MERGE, [fixture.temp_id, fixture.target_id, "Synthetic transaction check"])
+        before = committed_statement(second, owner, ASSESS, attempt)
+        assert_true(before["results"][0]["status"] == "confirmed_existing", "đối soát khi ghép chưa commit")
+    finally:
+        first.execute("commit")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(committed_statement, connection, owner, ASSESS, attempt)
+                   for connection in (first, second)]
+        for future in futures:
+            result = future.result(timeout=10)
+            assert_true(result["results"][0]["status"] == "confirmed_existing", "đối soát concurrent sau ghép")
+    assert_true(observer.scalar("select count(*) from public.turn_results where id=$1::uuid", [result_id]) == 1,
+        "đối soát và ghép bảo toàn một UUID")
+    print("[PASS] Hai lần đối soát đồng thời và giao dịch ghép nhận cùng UUID, không tạo kết quả")
+
+
 def run_checks(dsn: str, check: str) -> None:
     owner, org = str(uuid4()), str(uuid4())
     with (
@@ -227,7 +304,7 @@ def run_checks(dsn: str, check: str) -> None:
                 """,
                 [owner, org],
             )
-            for mode, runner in (("open", check_open), ("merge", check_merge), ("under18", check_under18)):
+            for mode, runner in (("open", check_open), ("merge", check_merge), ("under18", check_under18), ("post-audit", check_post_audit)):
                 if check in ("all", mode):
                     runner(observer, first, second, owner)
         finally:
@@ -239,6 +316,8 @@ def run_checks(dsn: str, check: str) -> None:
                 where a.class_id = c.id and c.instructor_id = $1::uuid;
                 delete from public.consents co using public.students s, public.classes c
                 where co.student_id = s.id and s.class_id = c.id and c.instructor_id = $1::uuid;
+                delete from private.reconciliation_audit a using public.classes c
+                where a.class_id = c.id and c.instructor_id = $1::uuid;
                 delete from public.classes where instructor_id = $1::uuid;
                 delete from auth.users where id = $1::uuid;
                 delete from public.orgs where id = $2::uuid;
@@ -250,7 +329,7 @@ def run_checks(dsn: str, check: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dsn", default=os.environ.get("DATABASE_URL"))
-    parser.add_argument("--check", choices=("all", "open", "merge", "under18"), default="all")
+    parser.add_argument("--check", choices=("all", "open", "merge", "under18", "post-audit"), default="all")
     args = parser.parse_args()
     if not args.dsn:
         parser.error("cần --dsn của PostgreSQL local cô lập hoặc DATABASE_URL")

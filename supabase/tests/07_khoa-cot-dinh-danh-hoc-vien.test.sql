@@ -21,7 +21,7 @@ select is(
   (select array_agg(a.attname::text order by a.attname) from pg_catalog.pg_attribute a
    where a.attrelid = 'public.students'::regclass and a.attnum > 0 and not a.attisdropped
      and has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE')),
-  array['code','display_name','is_temp'], 'giảng viên chỉ sửa mã, tên và trạng thái tạm'
+  array['code','display_name'], 'giảng viên chỉ sửa trực tiếp mã và tên'
 );
 
 select is(
@@ -39,7 +39,7 @@ select ok(
   and (select array_agg(a.attname::text order by a.attname) from pg_catalog.pg_attribute a
        where a.attrelid = 'public.students'::regclass and a.attnum > 0 and not a.attisdropped
          and has_column_privilege('service_role', a.attrelid, a.attnum, 'UPDATE'))
-    = array['class_id','code','display_name','id','is_temp']
+    = array['class_id','code','display_name','id']
   and has_table_privilege('service_role', 'public.students', 'DELETE')
   and has_table_privilege('authenticated', 'public.students', 'DELETE'),
   'service_role giữ quyền ghi roster theo cột, liên kết ghép chỉ ghi qua RPC'
@@ -50,7 +50,7 @@ set local request.jwt.claims = '{"sub":"a7a7a7a7-a7a7-47a7-87a7-000000000011","r
 set local role authenticated;
 
 select lives_ok(
-  $$update public.students set is_temp = false where id = 'a7a7a7a7-a7a7-47a7-87a7-000000000041'$$,
+  $$select public.promote_temp_student('a7a7a7a7-a7a7-47a7-87a7-000000000041')$$,
   'giảng viên vẫn xác nhận học viên tạm thành học viên chính thức'
 );
 

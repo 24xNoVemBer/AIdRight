@@ -2,18 +2,18 @@ begin;
 
 select plan(8);
 
-insert into public.classes (id, instructor_id, name, under18)
-values ('ad600000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'Roster mẫu', true);
+insert into public.classes (id, instructor_id, name, under18, station_count)
+values ('ad600000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 'Roster mẫu', true, 2);
 
 insert into public.class_sessions (id, class_id, kind, status)
 values ('ad600000-0000-4000-8000-000000000002', 'ad600000-0000-4000-8000-000000000001', 'tap', 'dang-dien-ra');
 
-insert into public.students (class_id, code)
-select 'ad600000-0000-4000-8000-000000000001', 'HS-' || lpad(n::text, 4, '0')
+insert into public.students (class_id, code, is_temp)
+select 'ad600000-0000-4000-8000-000000000001', 'HS-' || lpad(n::text, 4, '0'), n = 1251
 from generate_series(1, 1251) n;
 
 update public.students s
-set merged_into = target.id, is_temp = true
+set merged_into = target.id
 from public.students target
 where s.class_id = 'ad600000-0000-4000-8000-000000000001' and s.code = 'HS-1251'
   and target.class_id = s.class_id and target.code = 'HS-0001';

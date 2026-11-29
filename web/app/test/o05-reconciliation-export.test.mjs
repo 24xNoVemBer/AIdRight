@@ -23,7 +23,6 @@ test('export fails closed on unreadable, oversized or unsafe copies', async () =
   for (const read of [
     {ok:false},
     {ok:true,copies:[{source:'indexeddb',value:Array(101).fill(row)}]},
-    {ok:true,copies:[{source:'indexeddb',value:[row]},{source:'localStorage',value:'bad'}]},
   ]) {
     const remote=createStationRemote({storage:{getDurableCopiesForExport:async()=>read}});
     const out=await remote.exportReconciliation({classId:row.classId});
@@ -146,4 +145,86 @@ test('C5 keeps original learner when server acknowledgement is ambiguous', async
     assert.equal(await reassignLastTurnLearner(store,{id:'second',label:'Synthetic'}),null);
     assert.deepEqual(queue,before); assert.equal(queue[0].studentId,'first');
   } finally {setStationRemote(null);globalThis.location=old;}
+});
+
+
+test('malformed mirrors are reported independently and readable copies remain available', async () => {
+  const {createStorage} = await import('../js/core/storage.js');
+  for (const [idbValue, raw, expectedSource, issueSource] of [
+    [[row], '{bad json', 'indexeddb', 'localStorage'],
+    ['not an array', JSON.stringify([row]), 'localStorage', 'indexeddb'],
+  ]) {
+    let writes = 0;
+    const localStorage = {getItem: () => raw, setItem: () => writes++, removeItem: () => writes++};
+    const indexedDB = {open() {const req={result:{transaction(){return {objectStore(){return {get(){const op={result:idbValue}; queueMicrotask(()=>op.onsuccess());return op;}};}};}}};queueMicrotask(()=>req.onsuccess());return req;}};
+    const out = await createStationRemote({storage:createStorage({indexedDB,localStorage})}).exportReconciliation({classId:row.classId});
+    assert.equal(out.ok, true);
+    assert.deepEqual(out.copies.map(c => c.source), [expectedSource]);
+    assert.deepEqual(out.issues, [{source:issueSource,error:'invalid_queue'}]);
+    assert.equal(out.copies[0].items.length,1);
+    assert.equal(writes,0);
+  }
+});
+
+test('recovery read aborts an IndexedDB upgrade rather than creating storage', async () => {
+  const {createStorage} = await import('../js/core/storage.js');
+  let aborted = false, creates = 0;
+  const indexedDB = {open() {
+    const req={result:{objectStoreNames:{contains:()=>false},createObjectStore(){creates++;}},transaction:{abort(){aborted=true;}}};
+    queueMicrotask(()=>{req.onupgradeneeded({oldVersion:0}); req.onerror();});
+    return req;
+  }};
+  const localStorage={getItem:()=>JSON.stringify([row])};
+  const out=await createStationRemote({storage:createStorage({indexedDB,localStorage})}).exportReconciliation({classId:row.classId});
+  assert.equal(aborted,true); assert.equal(creates,0);
+  assert.equal(out.copies[0].source,'localStorage');
+  assert.deepEqual(out.issues,[]);
+});
+
+test("limits isolate the oversized mirror and preserve the readable sibling", async () => {
+  const storage = {getDurableCopiesForExport: async () => ({ok: true, copies: [
+    {source: "indexeddb", value: Array(101).fill(row)},
+    {source: "localStorage", value: [row]},
+  ]})};
+  const outcome = await createStationRemote({storage}).exportReconciliation({classId: row.classId});
+  assert.equal(outcome.ok, true);
+  assert.deepEqual(outcome.issues, [{source: "indexeddb", error: "export_too_large"}]);
+  assert.equal(outcome.copies[0].source, "localStorage");
+  assert.equal(outcome.copies[0].items.length, 1);
+});
+
+test("offline record retains the captured station without exporting queue metadata", async () => {
+  const {createStore} = await import("../js/core/store.js");
+  const {createStorage} = await import("../js/core/storage.js");
+  const {setStationRemote, verifyStationQr, openStationSession, recordStationTurnResult} =
+    await import("../js/screens/goi6/station-api.js");
+  const oldLocation = globalThis.location;
+  globalThis.location = {search: "?api=live", hash: ""};
+  const stationId = "e0500000-0000-4000-8000-000000000051";
+  let queue = [];
+  const storage = {
+    getDurable: async () => ({ok: true, value: queue}),
+    setDurable: async (_, value) => { queue = structuredClone(value); return true; },
+    getDurableCopiesForExport: async () => ({ok: true, copies: [{source: "indexeddb", value: queue}]}),
+  };
+  const remote = createStationRemote({storage, fetchImpl: async () => ({
+    ok: true, status: 200, text: async () => JSON.stringify({stationToken: "synthetic", stationId,
+      class: {id: row.classId, name: "Synthetic", kind: "thuong"},
+      session: {id: row.sessionId, kind: "tap"}, assignment: {module: "cpr", level: 1}}),
+  })});
+  setStationRemote(remote);
+  try {
+    const store = createStore({storage: createStorage({indexedDB: null, localStorage: null})});
+    const qr = await verifyStationQr("synthetic");
+    await openStationSession(store, {classKey: qr.classKey, stationNumber: 1, pin: "2468"});
+    await recordStationTurnResult(store, {learner: {id: row.studentId, label: "Synthetic"}, result}, {online: false});
+    const exported = await remote.exportReconciliation({classId: row.classId});
+    assert.equal(queue[0].stationId, stationId);
+    assert.equal(exported.copies[0].items[0].stationId, stationId);
+    assert.equal(exported.copies[0].items[0].result.id, result.id);
+    assert.equal(Object.hasOwn(exported.copies[0].items[0], "meta"), false);
+  } finally {
+    setStationRemote(null);
+    globalThis.location = oldLocation;
+  }
 });

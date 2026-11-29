@@ -8,9 +8,9 @@ insert into public.orgs (id, name)
 values ('a8a8a8a8-a8a8-48a8-88a8-000000000001', 'Đơn vị kiểm thử');
 insert into public.instructors (id, org_id, display_name)
 values ('a8a8a8a8-a8a8-48a8-88a8-000000000011', 'a8a8a8a8-a8a8-48a8-88a8-000000000001', 'Giảng viên kiểm thử');
-insert into public.classes (id, instructor_id, name) values
-  ('a8a8a8a8-a8a8-48a8-88a8-000000000021', 'a8a8a8a8-a8a8-48a8-88a8-000000000011', 'Lớp A'),
-  ('a8a8a8a8-a8a8-48a8-88a8-000000000022', 'a8a8a8a8-a8a8-48a8-88a8-000000000011', 'Lớp B');
+insert into public.classes (id, instructor_id, name, station_count) values
+  ('a8a8a8a8-a8a8-48a8-88a8-000000000021', 'a8a8a8a8-a8a8-48a8-88a8-000000000011', 'Lớp A', 2),
+  ('a8a8a8a8-a8a8-48a8-88a8-000000000022', 'a8a8a8a8-a8a8-48a8-88a8-000000000011', 'Lớp B', 1);
 insert into public.class_sessions (id, class_id, kind) values
   ('a8a8a8a8-a8a8-48a8-88a8-000000000031', 'a8a8a8a8-a8a8-48a8-88a8-000000000021', 'tap'),
   ('a8a8a8a8-a8a8-48a8-88a8-000000000032', 'a8a8a8a8-a8a8-48a8-88a8-000000000021', 'tap'),

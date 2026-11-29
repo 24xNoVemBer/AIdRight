@@ -1156,6 +1156,7 @@ export async function recordStationTurnResult(store, turnPayload = {}, options =
     if (!online) {
       const qRes = await remote.enqueueResult({
         sessionId: effectiveSessionId,
+        sourceStationId: effectiveSessionId === session.sessionId ? session.stationId : null,
         classId: classInfo.classKey,
         studentId: learner.id,
         isTest: isAssessment,
@@ -1352,7 +1353,8 @@ export async function getPendingStationResults(store, classKey = null, options =
       (activeSession?.sessionId && (!classKey || classKey === activeSession.classKey)
         ? activeSession.sessionId
         : null);
-    const queued = await remote.getQueue({
+    const getPending = typeof remote.getPendingQueue === "function" ? remote.getPendingQueue.bind(remote) : remote.getQueue.bind(remote);
+    const queued = await getPending({
       sessionId: effectiveSessionId,
       classId: effectiveSessionId ? null : effectiveKey,
     });

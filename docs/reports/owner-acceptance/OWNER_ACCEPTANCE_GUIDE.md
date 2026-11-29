@@ -1,15 +1,10 @@
 # AIdRight · Hướng dẫn Owner Acceptance
 
-**Hồ sơ cập nhật 29/11/2026 · baseline `backend/final-polish-20261129` · `cd1f9c99bc84d340e8037887971ed958026e512a`**
+**Hồ sơ rà soát lại 29/11/2026 · baseline Git `backend/final-polish-20261129` · HEAD `e2c3a8d30add6303a21689698c70dc3b8266202f`**
 
-Đối tượng nghiệm thu là HEAD cộng working tree được khóa bằng `source.manifest.sha256` trong gói bàn giao. P0 đã được Owner nghiệm thu trước đó. Hồ sơ dùng cho quyết định kỹ thuật trên bản local và xác định điều kiện trước Staging/Pilot. Các quyết định mới vẫn do Owner ghi.
+P0 đã được Owner nghiệm thu. Candidate Final Backend Closure của nhánh này là `e2c3a8d` cộng working tree đến migration `02050`. [Báo cáo Final Backend Closure](../../../FINAL_BACKEND_CLOSURE_REPORT.md) ghi manifest và evidence. Dùng manifest đúng snapshot để chạy manual.
 
-**Các cập nhật kỹ thuật cần xem trước khi chọn nghiệm thu.** O01 giữ lượt luyện tập khi rút consent bằng cách hạ cờ nghiên cứu. D4 mã hóa token QR thật; round-trip đã được kiểm tra bằng Chromium/ZBar và kiểm tra camera trên thiết bị thật vẫn còn. Retry R03 hiện so sánh toàn bộ nội dung lượt. R08 có migration 01150 để giới hạn ghép hồ sơ tạm và giữ audit/provenance. R12 có snapshot nghiên cứu nhất quán tại migration 01400; xuất nghiên cứu thật vẫn bị khóa.
-
-
-Bản Final Backend Polish có migration đến `01400`. [Checkpoint](../2026-11-28-final-backend-polish-checkpoint.md) là bằng chứng lịch sử của đợt kiểm tra local ngày 28/11; [bằng chứng](BACKEND_ACCEPTANCE_EVIDENCE.md) ghi rõ phần nào được bổ sung từ Final Polish và phần nào chỉ là kết quả baseline trước đó. Ma trận và hướng dẫn manual dùng cổng nghiên cứu mặc định tắt. Owner điền kết quả và quyết định sau khi tự kiểm tra.
-
-Audit hiện hành dùng baseline `cd1f9c9` cộng working tree, ledger local đến `01700`. Xem [báo cáo audit](../../../FINAL_ACCEPTANCE_AUDIT_REPORT.md) cho bằng chứng mới và F03 còn BLOCKED.
+D8 giữ hồ sơ luyện tập và gỡ cờ nghiên cứu khi rút phiếu. M04/POL-01 vẫn cần kiểm tra. R07 có Edge live và QR ZBar. R08 có pgTAP và tranh khóa danh tính. R12 có snapshot 1.251 dòng và MVCC local. D6 xác nhận existing ACK, duyệt hoặc từ chối lượt muộn trên thiết bị gốc. M09c đánh giá luồng này riêng. Cross-device vẫn BLOCKED, research export tắt và kết quả Owner để trống.
 
 ## Cách dùng hồ sơ
 
@@ -65,7 +60,7 @@ Khi đính kèm bốn Markdown cho ChatGPT, có thể dùng yêu cầu sau.
 - **Kiến thức cần biết.** Foreign key riêng lẻ xác nhận ID tồn tại. Quan hệ chéo còn đòi hỏi các ID thuộc cùng lớp và đúng buổi. ACL cột giới hạn thao tác từ trình duyệt. Các khóa phối hợp bảo vệ những đường ghi dùng chung quy tắc.
 - **Giải pháp và lý do.** `open_station_atomic` kiểm buổi dưới khóa và lấy thời gian sau khi chờ. RPC ghi kết quả đọc `merged_into` dưới khóa học viên. Trigger dùng khóa lớp để bảo vệ tên dưới 18. Migration `01050` là baseline về ACL cột; migrations `01100` và `01150` bổ sung ràng buộc quan hệ ghi và RPC ghép có audit/provenance. Ghép chỉ nhận hồ sơ tạm chưa ghép sang hồ sơ chính thức chưa ghép cùng lớp; lưu UUID, nội dung và thời điểm lượt.
 - **Tiêu chí.** Đóng trước tạo 0 trạm, mở trước thì trạm đó sẽ đóng khi buổi kết thúc. Ca đã đặc tả phải ngăn địa chỉ học viên lệch lớp, lượt mới ghi vào hồ sơ đã ghép và lưu tên lớp dưới 18. Heartbeat và import chỉ tham chiếu học viên chưa ghép cùng lớp. Định danh gốc chỉ dùng cho provenance và xác minh retry. Từ chối nếu lỗi này xuất hiện trên đường đã test.
-- **Bằng chứng và cách làm lại.** Baseline R07–R08 có các ca hai kết nối, pgTAP quyền cột và test Edge. Final Polish bổ sung 01100/01150 và kiểm tra ghép, audit, provenance, preflight dữ liệu cũ và FK quan hệ. D4 mã hóa token hiện hành vào QR; Chromium/ZBar round-trip đã đạt. Kiểm tra camera trên thiết bị thật vẫn cần chạy. Chi tiết và phân biệt evidence theo thời điểm ở [R07–R08](BACKEND_ACCEPTANCE_EVIDENCE.md#r07).
+- **Bằng chứng và cách làm lại.** Báo cáo Post-Audit ghi evidence local candidate cho R07–R08, gồm live Edge/Auth, test invariant và tranh khóa trong candidate 40 tệp tới `01900`. Các con số đó là snapshot lịch sử, không phải regression F03 hiện tại; candidate mới cần được reviewer khóa lại. D4 QR decode đã có trong báo cáo; quét camera thiết bị thật vẫn cần chạy. P5 không đổi. Xem [R07–R08](BACKEND_ACCEPTANCE_EVIDENCE.md#r07).
 - **Giới hạn và câu hỏi Owner.** Hiệu chỉnh giữa hai hồ sơ chính thức và ghép legacy thiếu provenance cần quy trình riêng. 01550 kiểm dữ liệu cũ trước khi thêm ràng buộc. 01700 bảo vệ đích và buổi của lượt đã có provenance. Số trạm hiện kiểm 1–6. Quy tắc xóa hồ sơ được nêu tại O02/O03 trong [ma trận](OWNER_ACCEPTANCE_DECISION_MATRIX.md).
 
 ## Đ4 · Offline Reliability — R09, R10
@@ -74,7 +69,7 @@ Khi đính kèm bốn Markdown cho ChatGPT, có thể dùng yêu cầu sau.
 - **Kiến thức cần biết.** ACK là phản hồi xác nhận của server. IndexedDB có transaction, thành công của từng lệnh chưa xác nhận commit. Backoff quy định khoảng chờ thử lại. Cách ly giữ lượt lỗi cho bước đối soát.
 - **Giải pháp và lý do.** Chỉ loại mục khi ACK đúng UUID và ghi lại queue thành công. Lỗi riêng của mục gắn metadata trên mục gốc, lỗi toàn phiên dừng gửi, lỗi mạng và lỗi dịch vụ tạm thời có backoff. Khâu lưu chờ commit. Hai bản legacy khác nhau được giữ để tránh chọn nhầm. Với bản giống nhau, commit bản gốc trước khi dọn bản sao.
 - **Tiêu chí.** Sau mất mạng vẫn còn đúng định danh. Retry trong đúng buổi và chỉ loại mục sau ACK. Lỗi một mục không cản mục sau. Lỗi đọc, commit hoặc ACK sai giữ dữ liệu gốc và báo trạng thái tương ứng. Từ chối nếu mất, đổi hoặc gửi nhầm lượt.
-- **Bằng chứng và cách làm lại.** R09–R10 có mock mạng, lỗi đọc, abort IndexedDB, ACK sai và phục hồi mirror. O05 D6 gọi RPC kiểm chủ lớp trước khi đọc storage; RPC chỉ ghi audit và không đổi lượt. Focused test O05 đạt 6/6. Manual M09b kiểm đường này trên thiết bị tổng hợp trước khi chấp nhận quy trình. Bằng chứng còn thiếu cho eviction, nhiều tab thiếu Web Locks, token mất và buổi đã đóng.
+- **Bằng chứng và cách làm lại.** R09–R10 có PWA tests và Chromium với Auth/PostgREST thật, gồm mất ACK, reload, mirror và logout. Owner chạy M09c riêng.
 - **Câu hỏi Owner.** Ai đối soát lượt cách ly, đã đóng hoặc có ACK mơ hồ? Với hai bản legacy, ai xác minh bản đúng? Thiết bị và tình huống nào bắt buộc trước Pilot? [R09–R10](BACKEND_ACCEPTANCE_EVIDENCE.md#r09)
 
 ## Đ5 · Performance và Scalability — R11, R12
@@ -83,7 +78,7 @@ Khi đính kèm bốn Markdown cho ChatGPT, có thể dùng yêu cầu sau.
 - **Kiến thức cần biết.** N+1 là đọc danh sách rồi gọi thêm theo từng dòng. RPC gộp giảm số lượt đi-về đến DB. Phân trang đọc theo nhiều yêu cầu. Mỗi trang có thể thấy snapshot khác khi dữ liệu đang thay đổi.
 - **Giải pháp và lý do.** `station_roster_view` trả JSON aggregate sau khi kiểm token và cập nhật heartbeat. Từ 01650, luyện tập dùng một RPC snapshot cho metadata lớp và toàn bộ dòng. D6 xác nhận phản hồi rồi mới tải. Migration `01400` cung cấp snapshot nghiên cứu có timestamp UTC, scope, quyền chủ lớp và consent; cổng xuất thật mặc định tắt.
 - **Tiêu chí.** Fixture 1.250 học viên trả đủ qua một RPC và giữ ý nghĩa các cờ, thứ tự, quyền và tên dưới 18. CSV luyện tập phải đủ hơn 1.000 dòng, mã học viên duy nhất và đúng thứ tự. Tài khoản khác bị từ chối. Lỗi RPC hoặc phản hồi sai cấu trúc dừng xuất file.
-- **Bằng chứng và cách làm lại.** Evidence R11/R12 phía dưới còn có đoạn baseline lịch sử; phần bổ sung Final Polish ghi rõ 28 ca pgTAP snapshot, 1.004 dòng trong cùng snapshot và ca hai kết nối, cùng lỗi trang hai không tải file một phần. Benchmark local tuần tự không phải tải đồng thời. Audit F08 tái hiện trùng dòng giữa hai trang cũ và kiểm snapshot mới qua PostgREST với 1.251 dòng duy nhất. Ca MVCC kiểm merge, thêm học viên và lưu trữ lớp.
+- **Bằng chứng và cách làm lại.** R12 evidence Post-Audit ghi local verification trên candidate 40 tệp: snapshot CSV 1,251 dòng duy nhất qua Auth/PostgREST, pgTAP/MVCC evidence, research gate tắt; R11/R12 historical benchmark không phải tải đồng thời. Evidence này áp dụng candidate tới `01900`, không chứng minh F03 `02000`. Reviewer phải xác nhận candidate source/ledger mới trước khi dùng làm nghiệm thu. Study export vẫn tắt theo chính sách; P5 không đổi.
 - **Câu hỏi Owner.** Snapshot và quyền đã có kiểm thử local; nghiên cứu thật vẫn khóa do chính sách chưa chốt. Ngưỡng tải và thời gian phản hồi nào bắt buộc trước Pilot? [R11–R12](BACKEND_ACCEPTANCE_EVIDENCE.md#r11)
 
 ## Điều kiện chuyển sang Đ6 — R13
