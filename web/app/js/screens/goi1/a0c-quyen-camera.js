@@ -56,6 +56,10 @@ export const a0cQuyenCameraScreen = {
   render(ctx = {}) {
     const activeState = resolveCameraScreenState(ctx);
     const nextScreenId = ctx?.params?.next || "home";
+    const promptCopy = A0C_CAMERA_CONTENT["xin-quyen"];
+    const nextParams = Object.fromEntries(
+      Object.entries(ctx?.params || {}).filter(([key]) => !["next", "state"].includes(key))
+    );
     let busy = false;
 
     const handleAllowOrRetry = async () => {
@@ -73,7 +77,7 @@ export const a0cQuyenCameraScreen = {
             });
           }
           if (typeof ctx.go === "function") {
-            await ctx.go(nextScreenId);
+            await ctx.go(nextScreenId, nextParams);
           }
           return;
         }
@@ -85,7 +89,7 @@ export const a0cQuyenCameraScreen = {
         }
         const deniedState = detectCameraDeniedState(resolveUserAgent(ctx));
         if (typeof ctx.go === "function") {
-          await ctx.go("a0c-quyen-camera", { state: deniedState });
+          await ctx.go("a0c-quyen-camera", { ...ctx.params, state: deniedState });
         }
       } finally {
         busy = false;
@@ -100,7 +104,7 @@ export const a0cQuyenCameraScreen = {
         });
       }
       if (typeof ctx.go === "function") {
-        await ctx.go(nextScreenId);
+        await ctx.go(nextScreenId, nextParams);
       }
     };
 
@@ -145,13 +149,18 @@ export const a0cQuyenCameraScreen = {
                 size: "lg",
                 onClick: handleAllowOrRetry,
               }),
+              createButton({
+                label: promptCopy.skipLabel,
+                kind: "text",
+                size: "md",
+                onClick: handleSkip,
+              }),
             ]),
           ]),
         ]
       );
     }
 
-    const promptCopy = A0C_CAMERA_CONTENT["xin-quyen"];
     return el(
       "div",
       {

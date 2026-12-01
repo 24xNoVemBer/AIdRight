@@ -17,7 +17,7 @@ export const a0AnToanScreen = {
         });
       }
       if (typeof ctx.go === "function") {
-        await ctx.go("a0c-quyen-camera");
+        await ctx.go("a0c-quyen-camera", ctx.params || {});
       }
     };
 
