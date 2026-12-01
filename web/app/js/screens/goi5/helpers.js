@@ -323,6 +323,7 @@ export function buildB7NavigationTargets(result) {
     level: result.level,
     ...(result.variant ? { variant: result.variant } : {}),
     ...(result.skillId ? { skill: result.skillId } : {}),
+    ...(result.scenario ? { scenario: result.scenario } : {}),
   };
   const moduleParams = {
     state: modState,
