@@ -19,7 +19,7 @@ import { createSessionProgress } from "./session-progress.js";
  * 5. Lỗi nguy hiểm: phủ đỏ toàn màn; trạng thái "resolved" ("đã sửa") chỉ được phép sau danger.
  */
 /** Cấp phiên: ưu tiên prop `level`, dự phòng đọc "Cấp N" trong contextText của engine. */
-function resolveLevel(level, contextText) {
+export function resolveLevel(level, contextText) {
   const n = Number(level);
   if (n === 1 || n === 2 || n === 3) {
     return n;

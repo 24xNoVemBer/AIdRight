@@ -13,14 +13,45 @@
 
 import { el, tnum } from "../../components/dom.js";
 import { createButton } from "../../components/button.js";
-import { createSessionHud } from "../../components/session-hud.js";
+import { createSessionHud, resolveLevel } from "../../components/session-hud.js";
 import { getGoi4Fixture } from "../../fixtures/goi4.js";
 import {
   createSessionEngine,
   createFakeVision,
   resolveScenarioMeta,
   createSessionAudio,
+  SESSION_COPY,
 } from "../../session/index.js";
+
+// Trạng thái an toàn / vòng đời giữ nguyên ở Cấp 3 (I-OWN-4)
+const L3_KEPT_STATES = new Set(["mat-khung", "da-dung", "gian-doan", "may-nong"]);
+
+/** Cấp 3: chiếu mọi pha tập thường về một vỏ trung tính, không gợi ý, không phản hồi kỹ thuật. */
+function presentViewState(viewState) {
+  const level = resolveLevel(viewState.level, viewState.contextText);
+  if (
+    level !== 3 ||
+    viewState.status === "danger" ||
+    L3_KEPT_STATES.has(viewState.stateKey)
+  ) {
+    return { ...viewState, level };
+  }
+  const isNeutralPhase = ["cham", "nhanh", "dung-nhip", "tay-roi-nguc"].includes(
+    viewState.stateKey
+  );
+  return {
+    ...viewState,
+    level,
+    stateKey: isNeutralPhase ? "dang-do" : viewState.stateKey,
+    status: "measuring",
+    prompt: SESSION_COPY.level3SilentPrompt,
+    note: "",
+    countdownParts: null,
+    rateRing: null,
+    holdTimer: null,
+    warning: null,
+  };
+}
 
 function computeRenderSignature(viewState, audioPlaying) {
   const segKey = Array.isArray(viewState.progress?.segments)
@@ -30,6 +61,7 @@ function computeRenderSignature(viewState, audioPlaying) {
     ? viewState.actions.map((a) => `${a.id}:${a.label}`).join("|")
     : "";
   return [
+    viewState.level,
     viewState.stateKey,
     viewState.hudMode,
     viewState.status,
@@ -62,6 +94,7 @@ function buildHudProps(viewState, { audioPlaying = false, showCameraScene = true
     (viewState.status === "danger" || viewState.holdTimer?.state === "lifted");
 
   return {
+    level: viewState.level,
     mode: viewState.hudMode || "cpr",
     status: viewState.status || "ok",
     holdState: isBleedLifted ? "lifted" : viewState.holdTimer?.state || "ok",
@@ -73,7 +106,7 @@ function buildHudProps(viewState, { audioPlaying = false, showCameraScene = true
     bpm: viewState.rateRing?.visible ? viewState.rateRing.bpm : null,
     rateZone: viewState.rateRing?.visible ? viewState.rateRing.state : null,
     holdElapsedText: viewState.holdTimer?.elapsedText || "0:00",
-    holdTargetText: viewState.holdTimer?.targetText || "",
+    holdTargetText: "", // MED-01: chưa duyệt mốc giữ ép, chỉ đếm xuôi
     promptText: isDanger ? "" : viewState.prompt,
     warningLabel: viewState.warning?.label || "",
     dangerCommand: viewState.danger?.command || "",
@@ -145,7 +178,8 @@ export function createB6HudRenderer(initialViewState, options = {}) {
   let currentAudioPlaying = Boolean(options.audioPlaying);
   let lastSignature = "";
 
-  const initialProps = buildHudProps(initialViewState, {
+  const initialView = presentViewState(initialViewState);
+  const initialProps = buildHudProps(initialView, {
     audioPlaying: currentAudioPlaying,
     showCameraScene,
     onPause,
@@ -153,7 +187,8 @@ export function createB6HudRenderer(initialViewState, options = {}) {
 
   const hud = createSessionHud(initialProps);
 
-  function applyState(viewState, audioPlaying = currentAudioPlaying) {
+  function applyState(rawViewState, audioPlaying = currentAudioPlaying) {
+    const viewState = presentViewState(rawViewState);
     currentAudioPlaying = Boolean(audioPlaying);
     const sig = computeRenderSignature(viewState, currentAudioPlaying);
     if (sig === lastSignature) {
@@ -173,8 +208,8 @@ export function createB6HudRenderer(initialViewState, options = {}) {
   }
 
   // Khởi tạo trang trí lần đầu
-  lastSignature = computeRenderSignature(initialViewState, currentAudioPlaying);
-  decorateHudDom(hud, initialViewState, { onAction, doc });
+  lastSignature = computeRenderSignature(initialView, currentAudioPlaying);
+  decorateHudDom(hud, initialView, { onAction, doc });
 
   return {
     hud,
@@ -236,7 +271,7 @@ function navigateToB7(ctx, result) {
   });
 }
 
-function drawPoseSkeleton(canvas, msg) {
+function drawPoseSkeleton(canvas, msg, colorVar) {
   if (!canvas || typeof canvas.getContext !== "function" || !msg?.person_found) {
     return;
   }
@@ -257,7 +292,7 @@ function drawPoseSkeleton(canvas, msg) {
   let strokeColor = "";
   if (typeof getComputedStyle === "function" && typeof document !== "undefined") {
     strokeColor = getComputedStyle(document.documentElement)
-      .getPropertyValue("--color-status-correct")
+      .getPropertyValue(colorVar)
       .trim();
   }
   if (!strokeColor) {
@@ -556,7 +591,11 @@ export async function mountSessionScreen(ctx, screenCfg) {
       return;
     }
     if (skeletonCanvas && settings.skeletonEnabled) {
-      drawPoseSkeleton(skeletonCanvas, msg);
+      drawPoseSkeleton(
+        skeletonCanvas,
+        msg,
+        level === 3 ? "--color-session-text-secondary" : "--color-status-correct"
+      );
     }
     const nextState = engine.onFrame(msg);
     audio.syncState(nextState);

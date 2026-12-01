@@ -10,6 +10,9 @@
 const METRONOME_BPM = 110;
 const METRONOME_INTERVAL_MS = Math.round((60 * 1000) / METRONOME_BPM);
 
+// Cấp 3 chỉ còn âm thanh an toàn / vòng đời: lỗi nguy hiểm và các trạng thái này
+const L3_AUDIBLE_STATES = new Set(["mat-khung", "da-dung", "gian-doan", "may-nong"]);
+
 function resolveAudioContextClass(customClass) {
   if (typeof customClass === "function") {
     return customClass;
@@ -270,6 +273,19 @@ export function createSessionAudio(options = {}) {
       return;
     }
     const atMs = typeof customNowMs === "number" ? customNowMs : nowFn();
+
+    // Cấp 3: không nhịp, không lời nhắc huấn luyện (I-OWN-4)
+    if (
+      viewState.level === 3 &&
+      viewState.status !== "danger" &&
+      !L3_AUDIBLE_STATES.has(viewState.stateKey)
+    ) {
+      stopMetronome();
+      rateWarnCode = null;
+      rateWarnSinceMs = null;
+      lastStateIdentity = ""; // lỗi nguy hiểm lặp lại vẫn phải đọc
+      return;
+    }
 
     // 1. Điều phối tiếng bíp 110 lần/phút
     if (viewState.metronomeActive && metronomeEnabled) {

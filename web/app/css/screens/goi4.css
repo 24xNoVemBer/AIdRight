@@ -225,7 +225,7 @@
 
 .session-frame[data-v2-mode="practice"] .session-prompt__text {
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.25; /* 1.1 cắt chân chữ g, p, dấu nặng */
   letter-spacing: -0.02em;
   color: var(--v2-text-primary);
   overflow-wrap: anywhere;

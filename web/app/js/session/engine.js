@@ -957,6 +957,10 @@ export function createSessionEngine(rawOptions = {}) {
   }
 
   function getState() {
+    return { ...buildViewState(), level: protocol.level };
+  }
+
+  function buildViewState() {
     const step = currentStep();
     const progress = computeProgressState();
     const fpsSnap = fpsMonitor.getSnapshot();
