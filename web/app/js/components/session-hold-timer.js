@@ -21,7 +21,7 @@ export function createSessionHoldTimer(props = {}) {
   const ringStroke =
     normalizedState === "lifted"
       ? "var(--color-status-danger)"
-      : "var(--color-status-correct)";
+      : "var(--v2-text-brand)";
 
   const unitChildren = [];
   if (targetText) {

@@ -44,10 +44,14 @@ export function createSessionProgress(props = {}) {
     label = "Tiến độ phiên tập",
     valueText = "",
     staticPosition = false,
+    neutral = false,
   } = props;
 
   let segStates;
-  if (Array.isArray(segments) && segments.length > 0) {
+  if (neutral) {
+    // Cấp 3: viền tĩnh 6 px / 5 đoạn trung tính, không lộ bước (I-OWN-4)
+    segStates = Array.from({ length: 5 }, () => "todo");
+  } else if (Array.isArray(segments) && segments.length > 0) {
     segStates = segments;
   } else {
     const count = total > 0 ? total : 5;
@@ -64,14 +68,23 @@ export function createSessionProgress(props = {}) {
     });
   }
 
-  const classes = staticPosition
-    ? "session-progress session-progress--static"
-    : "session-progress";
+  const classes = ["session-progress"];
+  if (staticPosition) {
+    classes.push("session-progress--static");
+  }
+  if (neutral) {
+    classes.push("session-progress--neutral");
+    return el(
+      "div",
+      { className: classes.join(" "), "aria-hidden": "true" },
+      segStates.map((st) => createSessionProgressSeg({ state: st }))
+    );
+  }
 
   return el(
     "div",
     {
-      className: classes,
+      className: classes.join(" "),
       role: "progressbar",
       "aria-label": label,
       "aria-valuenow": current,

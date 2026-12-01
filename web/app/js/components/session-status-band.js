@@ -23,6 +23,7 @@ export function createSessionStatusBand(props = {}) {
     audioPlaying = false,
     staticPosition = false,
     allowNonWarn = false,
+    neutral = false,
   } = props;
 
   const isVisible = allowNonWarn
@@ -32,6 +33,10 @@ export function createSessionStatusBand(props = {}) {
   const classes = ["session-warning-band"];
   if (staticPosition) {
     classes.push("session-warning-band--static");
+  }
+  if (neutral) {
+    // Cấp 3: thông báo an toàn trên vỏ trung tính, không hổ phách
+    classes.push("session-warning-band--neutral");
   }
   if (allowNonWarn && state !== "warn") {
     classes.push(`session-warning-band--${state}`);

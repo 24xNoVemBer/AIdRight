@@ -18,6 +18,28 @@ import { createSessionProgress } from "./session-progress.js";
  *    KHÔNG có trạng thái "đã sửa" sau cảnh báo.
  * 5. Lỗi nguy hiểm: phủ đỏ toàn màn; trạng thái "resolved" ("đã sửa") chỉ được phép sau danger.
  */
+/** Cấp phiên: ưu tiên prop `level`, dự phòng đọc "Cấp N" trong contextText của engine. */
+function resolveLevel(level, contextText) {
+  const n = Number(level);
+  if (n === 1 || n === 2 || n === 3) {
+    return n;
+  }
+  const m = /Cấp\s*([123])/.exec(String(contextText || ""));
+  return m ? Number(m[1]) : null;
+}
+
+/** R-HUD-TYPE: lời nhắc ngắn 56, vừa 44, dài 28 (tối đa 2 dòng). */
+export function promptSizeClass(text, { mediumMax = 26 } = {}) {
+  const len = String(text || "").trim().length;
+  if (len <= 14) {
+    return "v2-hud-prompt--l";
+  }
+  if (len <= mediumMax) {
+    return "v2-hud-prompt--m";
+  }
+  return "v2-hud-prompt--s";
+}
+
 export function createSessionHud(initialProps = {}) {
   const isInitialBleedLifted =
     initialProps.mode === "bleed" &&
@@ -25,7 +47,10 @@ export function createSessionHud(initialProps = {}) {
   let hadDangerBeforeResolve =
     initialProps.status === "danger" || isInitialBleedLifted;
 
-  const frame = el("div", { className: "session-frame" });
+  const frame = el("div", {
+    className: "session-frame",
+    "data-v2-mode": "practice",
+  });
 
   function render(props) {
     const {
@@ -56,7 +81,12 @@ export function createSessionHud(initialProps = {}) {
       showCameraScene = true,
       headingTag = "h1",
       onPause = null,
+      level = null,
     } = props;
+
+    const resolvedLevel = resolveLevel(level, contextText);
+    // Cấp 3: vỏ trung tính, không gợi ý kỹ thuật (I-OWN-4)
+    const isL3 = resolvedLevel === 3;
 
     // Cầm máu nhấc tay bắt buộc là LỖI NGUY HIỂM (Figma 80:384), không bao giờ là cảnh báo vàng
     const isBleedLifted =
@@ -76,6 +106,13 @@ export function createSessionHud(initialProps = {}) {
 
     const isDanger = effectiveStatus === "danger";
     const isWarn = effectiveStatus === "warn" && !isBleedLifted;
+    // B15: dấu ✓ chỉ sau trạng thái "correct" (CPR, BPM hữu hạn, vùng nhịp ok) ở Cấp 1/2
+    const isCorrect =
+      !isL3 &&
+      mode === "cpr" &&
+      effectiveStatus === "ok" &&
+      Number.isFinite(bpm) &&
+      rateZone === "ok";
 
     const cameraLayer = showCameraScene
       ? el("div", { className: "session-camera", "aria-hidden": "true" }, [
@@ -102,9 +139,15 @@ export function createSessionHud(initialProps = {}) {
       headingTag,
       onPause,
     });
+    if (isDanger) {
+      // Lỗi nguy hiểm: điều khiển bất hoạt dưới lớp phủ đỏ
+      topBar.setAttribute("inert", "");
+    }
 
     let gaugeNode = null;
-    if (!isDanger && mode === "cpr") {
+    if (isL3) {
+      gaugeNode = null;
+    } else if (!isDanger && mode === "cpr") {
       let ringState = "ok";
       if (effectiveStatus === "measuring" || bpm === null || bpm === undefined) {
         ringState = "measuring";
@@ -124,8 +167,10 @@ export function createSessionHud(initialProps = {}) {
     }
 
     let promptBadge = null;
-    if (effectiveStatus === "ok" || effectiveStatus === "resolved") {
+    if (isCorrect) {
       promptBadge = createSessionStatusIcon({ state: "ok" });
+    } else if (requestedStatus === "resolved" && !isL3) {
+      promptBadge = createSessionStatusIcon({ state: "resolved" });
     } else if (effectiveStatus === "paused") {
       promptBadge = createSessionStatusIcon({ state: "paused" });
     }
@@ -135,7 +180,13 @@ export function createSessionHud(initialProps = {}) {
           gaugeNode,
           el("div", { className: "session-prompt" }, [
             promptBadge,
-            el("p", { className: "session-prompt__text" }, promptText),
+            el(
+              "p",
+              {
+                className: `session-prompt__text ${promptSizeClass(promptText)}`,
+              },
+              promptText
+            ),
           ]),
         ])
       : null;
@@ -144,6 +195,7 @@ export function createSessionHud(initialProps = {}) {
       state: isWarn ? "warn" : "ok",
       label: isWarn ? warningLabel : "",
       audioPlaying,
+      neutral: isL3,
     });
 
     // Nguyên văn Figma 80:384 khi Cầm máu nhấc tay mà chưa truyền đè câu lệnh
@@ -171,9 +223,15 @@ export function createSessionHud(initialProps = {}) {
       total: progressTotal,
       current: progressCurrent,
       valueText: progressValueText,
+      neutral: isL3,
     });
 
     frame.setAttribute("data-status", effectiveStatus);
+    if (resolvedLevel) {
+      frame.setAttribute("data-level", String(resolvedLevel));
+    } else {
+      frame.removeAttribute("data-level");
+    }
     frame.replaceChildren(
       ...[
         cameraLayer,

@@ -82,6 +82,7 @@ export function render(ctx) {
 
   const frame = el("section", {
     className: "session-frame goi3-session",
+    "data-v2-mode": "practice",
     dataset: {
       screen: "b4-can-chinh",
       state: initialFixtureKey,

@@ -9,6 +9,7 @@
 
 import { el, tnum } from "../../components/dom.js";
 import { createSessionTopBar } from "../../components/session-topbar.js";
+import { promptSizeClass } from "../../components/session-hud.js";
 import { B5_MUC_TIEU_FIXTURES, LIVE_B5_PRESETS } from "../../fixtures/goi3.js";
 import {
   createSessionCameraBackdrop,
@@ -71,6 +72,7 @@ export function render(ctx) {
 
   const frame = el("section", {
     className: "session-frame goi3-session",
+    "data-v2-mode": "practice",
     dataset: {
       screen: "b5-muc-tieu",
       state: initialStateKey,
@@ -138,7 +140,7 @@ export function render(ctx) {
     mainStageEl.replaceChildren(
       el("div", { className: "goi3-b5-content" }, [
         el("p", { className: "goi3-b5-label" }, introSpec.label),
-        el("p", { className: "goi3-b5-prompt" }, introSpec.prompt),
+        el("p", { className: `goi3-b5-prompt ${promptSizeClass(introSpec.prompt, { mediumMax: 56 })}` }, introSpec.prompt),
         subLineNode,
       ])
     );

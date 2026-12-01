@@ -554,3 +554,76 @@
   line-height: 1.45;
   color: var(--color-text-secondary);
 }
+
+/* ==========================================================================
+   M23 — Kết quả / Lịch sử: phân cấp V2 (B24/B25, R01–R08, P04/P05).
+   Chỉ CSS, dùng tên lớp sẵn có; một Primary cho mỗi nhóm CTA; số dùng tabular-nums.
+   ========================================================================== */
+.goi5-page-title,
+.result-header__title {
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: 0;
+}
+
+.goi5-date-group__heading,
+.goi5-empty-title {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+}
+
+.result-header__meta,
+.history-row__meta,
+.goi5-local-note,
+.goi5-muted-copy,
+.result-disclaimer {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--v2-text-secondary);
+}
+
+.history-row__title {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.history-row__meta,
+.history-row__end,
+.result-header__meta,
+.goi5-slider-card__value,
+.goi5-timeline__time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chú giải nguồn dữ liệu (provenance): chip nhỏ, glyph + chữ, không chỉ dựa vào màu */
+.goi5-local-note,
+.goi5-interrupted-chip {
+  border-radius: var(--v2-radius-8);
+}
+
+/* Nhóm CTA: một Primary, phần còn lại Secondary/Text, mỗi nút cao tối thiểu 48 */
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space-12);
+}
+
+.result-actions .btn {
+  min-height: var(--v2-size-button);
+}
+
+.goi5-filter-pill,
+.goi5-back-btn,
+.goi5-row-btn {
+  min-height: var(--v2-size-touch-min);
+}
+
+.goi5-row-btn,
+.goi5-info-card,
+.goi5-slider-card,
+.goi5-empty-box {
+  border-color: var(--v2-border-default);
+  border-radius: var(--v2-radius-16);
+}

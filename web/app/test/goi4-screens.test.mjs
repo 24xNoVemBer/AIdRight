@@ -75,7 +75,7 @@ const EXPECTED_STATE_SPEC = {
   },
   "b6-cpr:da-sua": {
     prompt: "Tốt. Tiếp tục ép tim",
-    badge: "ok",
+    badge: "ok", // IC-23r3 "Đã sửa" (glyph rỗng, data-glyph=resolved), không phải ✓
     band: null,
     danger: false,
     ringText: null,
@@ -96,7 +96,7 @@ const EXPECTED_STATE_SPEC = {
   },
   "b6-cam-mau:dang-giu": {
     prompt: "Giữ chặt, đừng mở khăn",
-    badge: "ok",
+    badge: null, // V2: Cầm máu giữ ép không hiện ✓ (không màu "đạt", chỉ đồng hồ đếm lên trung tính)
     band: null,
     danger: false,
     ringText: "0:42",

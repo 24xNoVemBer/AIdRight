@@ -46,7 +46,9 @@ test("tokens.css khớp 100% biến màu, chữ, khoảng cách, bo góc với b
   const hifiVars = parseCssVariables(fs.readFileSync(hifiTokensPath, "utf8"));
   const appVars = parseCssVariables(fs.readFileSync(appTokensPath, "utf8"));
 
-  assert.equal(appVars.size, hifiVars.size);
+  // M23: khối --v2-* (AIdRight V2) là phần bổ sung; các biến cũ vẫn phải khớp 1:1.
+  const legacyApp = [...appVars.keys()].filter((k) => !k.startsWith("--v2-"));
+  assert.equal(legacyApp.length, hifiVars.size);
   for (const [k, v] of hifiVars.entries()) {
     assert.equal(appVars.get(k), v, `Lệch giá trị biến ${k}`);
   }

@@ -245,12 +245,12 @@ a[aria-disabled="true"] {
   justify-content: center;
   gap: var(--space-8);
   width: 100%;
-  min-height: 48px;
-  padding: 0 var(--space-20);
-  border-radius: var(--radius-12);
-  font-size: var(--font-size-app-label);
+  min-height: var(--v2-size-button);
+  padding: 0 var(--v2-space-20);
+  border-radius: var(--v2-radius-12);
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 20px;
   text-decoration: none;
   border: 1px solid transparent;
   transition: background-color var(--duration-fast) var(--ease-out),
@@ -259,9 +259,9 @@ a[aria-disabled="true"] {
 }
 
 .btn--lg {
-  min-height: 56px;
-  padding: 0 var(--space-24);
-  font-size: var(--font-size-app-heading);
+  min-height: var(--v2-size-button-practice);
+  padding: 0 var(--v2-space-24);
+  font-size: 14px; /* nhãn nút 14 px toàn cục (Terra-06) */
 }
 
 .btn--inline {
@@ -273,8 +273,8 @@ a[aria-disabled="true"] {
 }
 
 .btn--primary {
-  background-color: var(--color-brand-cobalt);
-  color: var(--color-on-brand);
+  background-color: var(--v2-bg-brand);
+  color: var(--v2-text-on-brand);
 }
 
 .btn--primary:hover {
@@ -296,13 +296,47 @@ a[aria-disabled="true"] {
 }
 
 .btn--secondary {
-  background-color: var(--color-bg-card);
-  color: var(--color-text-primary);
-  border-color: var(--color-border-strong);
+  background-color: var(--v2-bg-surface);
+  color: var(--v2-text-primary);
+  border-color: var(--v2-border-button-secondary);
 }
 
 .btn--secondary:hover {
   background-color: var(--color-bg-subtle);
+}
+
+[data-v2-mode="practice"] .btn--secondary:hover {
+  background-color: var(--v2-bg-brand-soft);
+}
+
+/* Loading / Disabled (V2/Button 640:92). Disabled kèm lý do hiển thị bằng văn bản liền kề. */
+.btn[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  background-color: var(--v2-bg-disabled);
+  border-color: transparent;
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+[data-v2-mode="practice"] .btn:disabled,
+[data-v2-mode="practice"] .btn[aria-disabled="true"] {
+  color: var(--v2-status-neutral-ink);
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--v2-border-focus);
+  outline-offset: 2px;
+}
+
+/* Hit target >= 44 cho nút văn bản / nội tuyến */
+.btn--text,
+.btn--inline {
+  min-height: var(--v2-size-touch-min);
 }
 
 .btn--text {
@@ -484,7 +518,7 @@ a[aria-disabled="true"] {
 }
 
 .level-step--current .level-step__dot {
-  background-color: var(--color-brand-cobalt);
+  background-color: var(--v2-bg-brand);
   color: var(--color-on-brand);
 }
 
@@ -521,7 +555,7 @@ a[aria-disabled="true"] {
 }
 
 .level-step--current .level-step__status {
-  color: var(--color-brand-cobalt);
+  color: var(--v2-text-brand);
   font-weight: 600;
 }
 
@@ -533,10 +567,11 @@ a[aria-disabled="true"] {
   width: 100%;
   height: 64px;
   flex-shrink: 0;
-  background-color: var(--color-bg-card);
+  background-color: var(--v2-bg-surface);
   border-top: 1px solid var(--color-border-default);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 120px)); /* 390 và 360 = 3 x 120 (CR-B3-2) */
+  justify-content: center;
   z-index: 10;
 }
 
@@ -564,7 +599,7 @@ a[aria-disabled="true"] {
 }
 
 .tab-bar__item--active {
-  color: var(--color-brand-cobalt);
+  color: var(--v2-text-brand);
   font-weight: 600;
 }
 
@@ -1123,9 +1158,9 @@ a[aria-disabled="true"] {
   width: 44px;
   height: 44px;
   border-radius: var(--radius-12);
-  background-color: var(--color-status-correct-subtle);
+  background-color: var(--v2-status-success-bg);
   border: 1px solid var(--color-status-correct-border);
-  color: var(--color-status-correct-ink);
+  color: var(--v2-status-success-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1214,8 +1249,8 @@ a[aria-disabled="true"] {
   align-items: center;
   gap: var(--space-6);
   min-height: 28px;
-  padding: var(--space-4) var(--space-10);
-  border-radius: var(--radius-full);
+  padding: var(--v2-space-4) var(--space-10);
+  border-radius: var(--v2-radius-full);
   font-size: var(--font-size-app-caption);
   font-weight: 600;
   line-height: 1.15;
@@ -1230,23 +1265,23 @@ a[aria-disabled="true"] {
 }
 
 .status-chip--warn {
-  background-color: var(--color-status-warning);
-  border: 1px solid var(--color-text-secondary);
-  color: var(--color-text-primary);
+  background-color: var(--v2-status-warning-bg);
+  border: 1px solid var(--v2-status-warning-ink);
+  color: var(--v2-status-warning-ink);
 }
 
 .status-chip--danger {
-  background-color: var(--color-session-danger-subtle);
-  border: 1px solid var(--color-status-danger-solid);
-  color: var(--color-status-danger-solid);
+  background-color: var(--v2-status-danger-bg);
+  border: 1px solid var(--v2-status-danger-ink);
+  color: var(--v2-status-danger-ink);
 }
 
 .status-chip--unscored,
 .status-chip--unseen,
 .status-chip--interrupted {
-  background-color: var(--color-bg-subtle);
-  border: 1px solid var(--color-border-default);
-  color: var(--color-text-secondary);
+  background-color: var(--v2-status-neutral-bg);
+  border: 1px dashed var(--color-border-default); /* nét đứt: chưa chấm / chưa có dữ liệu, không chỉ dựa vào màu */
+  color: var(--v2-status-neutral-ink);
 }
 
 /* ListRow/History (74:134) */
@@ -1919,4 +1954,79 @@ a[aria-disabled="true"] {
   .fab-115:active {
     transform: none;
   }
+}
+
+/* ==========================================================================
+   M23 — Learning fidelity (H01/H02, L01, S-series): thẻ hero soft, nút chính cobalt,
+   thẻ module viền mềm, tiêu đề V2. Chỉ CSS, giữ nguyên tên lớp.
+   ========================================================================== */
+.ready-panel {
+  background-color: var(--v2-bg-brand-soft);
+  color: var(--v2-text-brand);
+  border-radius: var(--v2-radius-16);
+  box-shadow: none;
+}
+
+.ready-panel__title {
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--v2-text-brand);
+}
+
+.ready-panel__meta,
+.ready-panel__progress-label,
+.ready-panel__prev,
+.ready-panel__prev-icon {
+  color: var(--v2-text-brand);
+}
+
+.ready-panel__prev {
+  border-top-color: var(--v2-border-default);
+}
+
+.ready-panel .progress-track {
+  background-color: var(--v2-bg-surface);
+  box-shadow: inset 0 0 0 1px var(--v2-border-default);
+}
+
+.ready-panel .progress-track__fill {
+  background-color: var(--v2-bg-brand);
+}
+
+.ready-panel .btn--inverse {
+  background-color: var(--v2-bg-brand);
+  color: var(--v2-text-on-brand);
+}
+
+.ready-panel .btn--inverse:hover {
+  background-color: var(--color-brand-cobalt-hover);
+}
+
+.ready-panel .btn--inverse:focus-visible {
+  outline-color: var(--v2-border-focus);
+}
+
+.home-header__title,
+.screen-title {
+  font-size: 32px;
+  line-height: 40px;
+}
+
+.module-item,
+.history-row {
+  border-color: var(--v2-border-default);
+  border-radius: var(--v2-radius-16);
+}
+
+.module-item:hover {
+  border-color: var(--color-brand-cobalt-border);
+}
+
+.module-item__title {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.module-item__meta {
+  color: var(--v2-text-secondary);
 }

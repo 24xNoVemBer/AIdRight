@@ -430,3 +430,169 @@
   letter-spacing: -0.03em;
   color: var(--color-session-text);
 }
+
+/* ==========================================================================
+   M23-SON-B · Practice V2 cho B4/B5 (data-v2-mode="practice")
+   Co giãn 844×390 → 640×360 → 568×320, không cắt, hit >= 44.
+   ========================================================================== */
+
+.goi3-session[data-v2-mode="practice"] {
+  --hud-k: 1;
+  height: min(390px, 100vh);
+  height: min(390px, 100dvh);
+  background-color: var(--v2-bg-app);
+}
+
+@media (max-height: 379px) {
+  .goi3-session[data-v2-mode="practice"] { --hud-k: 0.92; }
+}
+
+@media (max-height: 339px) {
+  .goi3-session[data-v2-mode="practice"] { --hud-k: 0.8; }
+}
+
+.goi3-session[data-v2-mode="practice"] .session-topbar {
+  height: 52px;
+  background-color: var(--v2-bg-app);
+  border-bottom: 1px solid var(--v2-border-default);
+}
+
+.goi3-session[data-v2-mode="practice"] .session-pause-btn {
+  border: 1.5px solid var(--v2-border-button-secondary);
+  background-color: transparent;
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b4-main {
+  min-height: 0;
+  padding: var(--v2-space-8, 8px) var(--v2-space-24, 24px);
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  gap: var(--v2-space-24, 24px);
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-align-box {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  min-height: 0;
+  padding: var(--v2-space-8, 8px);
+  gap: var(--v2-space-8, 8px);
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-align-target {
+  width: min(260px, 100%);
+  height: auto;
+  aspect-ratio: 260 / 164;
+  max-height: calc(100vh - 190px);
+  background-color: var(--v2-bg-surface);
+  border-color: var(--v2-text-brand);
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-align-target--locked {
+  border: 2px solid var(--v2-status-success-ink);
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-align-target__label,
+.goi3-session[data-v2-mode="practice"] .goi3-align-box__caption {
+  font-size: 14px;
+  color: var(--v2-text-secondary);
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-align-panel {
+  gap: var(--v2-space-8, 8px);
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-condition-list {
+  gap: var(--v2-space-4, 4px);
+  max-width: 100%;
+}
+
+/* hit >= 44 cho từng điều kiện bấm được */
+.goi3-session[data-v2-mode="practice"] .goi3-condition-btn {
+  min-height: var(--v2-size-touch-min, 44px);
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+}
+
+.goi3-session[data-v2-mode="practice"] .setup-condition {
+  min-height: 44px;
+  max-width: 100%;
+  background-color: var(--v2-bg-surface);
+  color: var(--v2-text-primary);
+  font-size: 16px;
+  font-weight: 600;
+  border-width: 2px;
+  border-color: var(--v2-status-warning-ink);
+}
+
+.goi3-session[data-v2-mode="practice"] .setup-condition--met {
+  border-color: var(--v2-status-success-ink);
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-align-prompt {
+  font-size: 18px;
+  color: var(--v2-text-primary);
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-align-prompt__check {
+  color: var(--v2-status-success-ink);
+}
+
+@media (max-width: 720px) {
+  .goi3-session[data-v2-mode="practice"] .goi3-b4-main {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: var(--v2-space-12, 12px);
+    padding: var(--v2-space-8, 8px) var(--v2-space-16, 16px);
+  }
+
+  .goi3-session[data-v2-mode="practice"] .setup-condition {
+    padding: var(--v2-space-4, 4px) var(--v2-space-8, 8px);
+    font-size: 15px;
+  }
+
+  .goi3-session[data-v2-mode="practice"] .goi3-align-prompt {
+    font-size: 16px;
+  }
+}
+
+/* B5: lời dẫn, tình huống, đếm ngược theo R-HUD-TYPE 56/44/28 */
+.goi3-session[data-v2-mode="practice"] .goi3-b5-main {
+  padding: var(--v2-space-8, 8px) var(--v2-space-24, 24px);
+  min-height: 0;
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-prompt {
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-prompt.v2-hud-prompt--l {
+  font-size: calc(56px * var(--hud-k));
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-prompt.v2-hud-prompt--m {
+  font-size: calc(44px * var(--hud-k));
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-prompt.v2-hud-prompt--s {
+  font-size: calc(28px * var(--hud-k));
+  line-height: 1.2;
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-label,
+.goi3-session[data-v2-mode="practice"] .goi3-b5-sub {
+  font-size: max(16px, calc(20px * var(--hud-k)));
+  color: var(--v2-text-secondary);
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-countdown {
+  font-size: calc(200px * var(--hud-k));
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goi3-session[data-v2-mode="practice"] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

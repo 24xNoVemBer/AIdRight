@@ -131,3 +131,97 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 160ms;
 }
+
+/* ==========================================================================
+   AIdRight V2 (M23) — Figma collections: V2/Primitives · V2/Color (Learning|Practice) · V2/Layout
+   Tên: slash -> dash, tiền tố --v2-. Learning trên :root; Practice ghi đè bằng [data-v2-mode="practice"].
+   ========================================================================== */
+:root {
+  /* Color — Learning */
+  --v2-bg-app: #F8F7F4;
+  --v2-bg-surface: #FFFFFF;
+  --v2-bg-brand: #1F5FD1;
+  --v2-bg-brand-soft: #E3ECFB;
+  --v2-bg-disabled: #E9E7E2;
+  --v2-text-primary: #1F2933;
+  --v2-text-secondary: #5B636D;
+  --v2-text-brand: #16449A;
+  --v2-text-on-brand: #FFFFFF;
+  --v2-border-default: #E1DED7;
+  --v2-border-focus: #1F5FD1;
+  --v2-border-button-secondary: #E1DED7;
+  --v2-status-success-bg: #DCFCE7;
+  --v2-status-success-ink: #166534;
+  --v2-status-warning-bg: #FEF3C7;
+  --v2-status-warning-ink: #92400E;
+  --v2-status-danger-bg: #FEE2E2;
+  --v2-status-danger-ink: #B91C1C;
+  --v2-status-info-bg: #E3ECFB;
+  --v2-status-info-ink: #16449A;
+  --v2-status-neutral-bg: #E9E7E2;
+  --v2-status-neutral-ink: #5B636D;
+  --v2-illustration-ink: #16449A;
+  --v2-illustration-fill: #E3ECFB;
+  --v2-illustration-focal: #1F5FD1;
+
+  /* Layout */
+  --v2-space-4: 4px;
+  --v2-space-8: 8px;
+  --v2-space-12: 12px;
+  --v2-space-16: 16px;
+  --v2-space-20: 20px;
+  --v2-space-24: 24px;
+  --v2-space-32: 32px;
+  --v2-radius-8: 8px;
+  --v2-radius-12: 12px;
+  --v2-radius-16: 16px;
+  --v2-radius-22: 22px;
+  --v2-radius-full: 999px;
+  --v2-size-touch-min: 44px;
+  --v2-size-button: 48px;
+  --v2-size-button-practice: 56px;
+  --v2-motion-duration-fast: 150ms;
+  --v2-motion-duration-base: 250ms;
+  --v2-motion-duration-slow: 450ms;
+}
+
+[data-v2-mode="practice"] {
+  --v2-bg-app: #12171D;
+  --v2-bg-surface: #222B36;
+  --v2-bg-brand: #1F5FD1;
+  --v2-bg-brand-soft: #222B36;
+  --v2-bg-disabled: #435163;
+  --v2-text-primary: #FFFFFF;
+  --v2-text-secondary: #AEB6C2;
+  --v2-text-brand: #93C5FD;
+  --v2-text-on-brand: #FFFFFF;
+  --v2-border-default: #435163; /* chỉ trang trí, không dùng cho thông tin (AC-G1) */
+  --v2-border-focus: #93C5FD;
+  --v2-border-button-secondary: #93C5FD;
+  --v2-status-success-bg: #14351F;
+  --v2-status-success-ink: #BBF7D0;
+  --v2-status-warning-bg: #78350F;
+  --v2-status-warning-ink: #FDE68A;
+  --v2-status-danger-bg: #7F1D1D;
+  --v2-status-danger-ink: #FECACA;
+  --v2-status-info-bg: #1B2F4D;
+  --v2-status-info-ink: #93C5FD;
+  --v2-status-neutral-bg: #435163;
+  --v2-status-neutral-ink: #FFFFFF;
+  --v2-illustration-ink: #93C5FD;
+  --v2-illustration-fill: #222B36;
+  --v2-illustration-focal: #1F5FD1;
+}
+
+/* Type utilities (Be Vietnam Pro) */
+.v2-display { font: 700 32px/40px var(--font-sans); }
+.v2-title { font: 700 24px/32px var(--font-sans); }
+.v2-heading { font: 600 18px/26px var(--font-sans); }
+.v2-body { font: 400 16px/24px var(--font-sans); }
+.v2-label { font: 600 14px/20px var(--font-sans); }
+.v2-caption { font: 400 13px/20px var(--font-sans); }
+.v2-hud-prompt--l { font: 700 56px/1.1 var(--font-sans); }
+.v2-hud-prompt--m { font: 700 44px/1.1 var(--font-sans); }
+.v2-hud-prompt--s { font: 700 28px/1.15 var(--font-sans); }
+.v2-hud-metric { font: 700 64px/72px var(--font-sans); font-variant-numeric: tabular-nums; }
+.tnum { font-variant-numeric: tabular-nums; }
