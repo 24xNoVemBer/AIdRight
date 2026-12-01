@@ -188,20 +188,25 @@ export function render(ctx = {}) {
     onClick: async () => {
       let chosenVariant = selectedOptionId;
       if (moduleId === "cpr" && selectedOptionId === "ngau-nhien") {
-        const customRng = store?.getRuntime?.("randomScenarioPicker", null);
-        if (typeof customRng === "function") {
-          chosenVariant = normalizeVariantId("cpr", customRng(RANDOM_CPR_VARIANTS));
-        } else {
-          const randIdx = Math.floor(Math.random() * RANDOM_CPR_VARIANTS.length);
-          chosenVariant = RANDOM_CPR_VARIANTS[randIdx];
+        const eligible = RANDOM_CPR_VARIANTS.filter(
+          (variant) => evaluateVariantProgress(store, "cpr", variant).levels[3].unlocked
+        );
+        if (eligible.length === 0) {
+          return;
         }
+        const customRng = store?.getRuntime?.("randomScenarioPicker", null);
+        const pick = typeof customRng === "function"
+          ? customRng([...eligible])
+          : eligible[Math.floor(Math.random() * eligible.length)];
+        chosenVariant = eligible.includes(pick) ? pick : eligible[0];
       }
 
       await startPracticeFromGoi2(ctx, {
         module: moduleId,
         cap: 3,
         variant: chosenVariant,
-        skill: null,
+        skill: params.skillId || params.skill,
+        scenario: chosenVariant,
       });
     },
   });

@@ -539,12 +539,16 @@ export async function confirmSelfSkillInStore(
  */
 export async function startPracticeFromGoi2(
   ctx,
-  { module, cap, variant, skill = null }
+  { module, cap, variant, skill = null, scenario = null }
 ) {
   const mod = normalizeModuleId(module);
   const vKey = normalizeVariantId(mod, variant);
   const capNum = cap === 3 ? 3 : cap === 2 ? 2 : 1;
-  const skillVal = capNum === 1 && skill ? String(skill) : null;
+  if (capNum === 3 && !evaluateVariantProgress(ctx?.store, mod, vKey).levels[3].unlocked) {
+    return null;
+  }
+  const skillVal = capNum !== 2 && skill ? String(skill) : null;
+  const scenarioParam = capNum === 3 && scenario ? { scenario } : {};
 
   if (ctx?.store) {
     if (typeof ctx.store.setProgress === "function") {
@@ -556,6 +560,7 @@ export async function startPracticeFromGoi2(
         variant: vKey,
         level: capNum,
         skillId: skillVal,
+        ...scenarioParam,
       });
     }
   }
@@ -566,6 +571,7 @@ export async function startPracticeFromGoi2(
       cap: capNum,
       variant: vKey,
       skill: skillVal,
+      ...scenarioParam,
     });
   }
   return null;
