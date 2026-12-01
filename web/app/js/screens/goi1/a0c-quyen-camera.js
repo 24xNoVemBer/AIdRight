@@ -23,8 +23,11 @@ function resolveUserAgent(ctx) {
 
 function resolveMediaDevices(ctx) {
   if (ctx?.store && typeof ctx.store.getRuntime === "function") {
-    const runtimeDevices = ctx.store.getRuntime("cameraMediaDevices", undefined);
-    if (runtimeDevices !== undefined) {
+    // Sentinel: store.getRuntime(key, undefined) falls back to null (default param), which
+    // looked like "no camera" and skipped getUserMedia on real devices (QA-04 P1).
+    const NOT_SET = {};
+    const runtimeDevices = ctx.store.getRuntime("cameraMediaDevices", NOT_SET);
+    if (runtimeDevices !== NOT_SET) {
       return runtimeDevices;
     }
   }
