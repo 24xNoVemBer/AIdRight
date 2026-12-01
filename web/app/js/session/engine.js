@@ -357,7 +357,8 @@ export function createSessionEngine(rawOptions = {}) {
       const steps = protocol.steps.map((s) => ({
         id: s.id,
         label: s.label,
-        status: stepOutcomes.get(s.id)?.status || "unscored",
+        status: "unscored",
+        ...stepOutcomes.get(s.id),
       }));
       return normalizeSessionResult({
         module: protocol.module,
@@ -1153,8 +1154,8 @@ export function createSessionEngine(rawOptions = {}) {
           kind: step.kind,
           phase: "paused",
         },
-        prompt: SESSION_COPY.outOfFramePrompt,
-        note: SESSION_COPY.outOfFrameNote,
+        prompt: manualPaused ? SESSION_COPY.timerPausedPrefix : SESSION_COPY.outOfFramePrompt,
+        note: manualPaused ? "" : SESSION_COPY.outOfFrameNote,
         countdownParts: null,
         rateRing: { visible: false, state: "measuring", bpm: null },
         holdTimer: { visible: false, state: "ok", elapsedText: "", targetText: "" },
@@ -1165,9 +1166,12 @@ export function createSessionEngine(rawOptions = {}) {
         stopped: false,
         interrupted: false,
         completed,
-        actions: [],
+        actions: manualPaused ? [
+          { id: "resume-manual", label: "Tiếp tục", kind: "primary" },
+          { id: "end", label: "Kết thúc", kind: "secondary" },
+        ] : [],
         metronomeActive: false,
-        speechText: SESSION_COPY.outOfFramePrompt,
+        speechText: manualPaused ? "" : SESSION_COPY.outOfFramePrompt,
       };
     }
 
@@ -1393,7 +1397,7 @@ export function createSessionEngine(rawOptions = {}) {
         stopped: false,
         interrupted: false,
         completed,
-        actions: [],
+        actions: [{ id: "end", label: "Kết thúc", kind: "secondary" }],
         metronomeActive: false,
         speechText: protocol.silentPrompts ? "" : promptText,
       };

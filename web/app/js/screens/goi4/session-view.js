@@ -99,10 +99,6 @@ function decorateHudDom(hud, viewState, { onAction = null, doc } = {}) {
     stage.setAttribute("role", "main");
     if (viewState.hudMode === "step") {
       stage.classList.add("session-stage--step");
-      if (Array.isArray(viewState.actions) && viewState.actions.length > 0) {
-        stage.classList.add("session-stage--with-actions");
-      }
-
       if (viewState.note) {
         const noteChildren = viewState.countdownParts
           ? [
@@ -116,24 +112,21 @@ function decorateHudDom(hud, viewState, { onAction = null, doc } = {}) {
         );
       }
 
-      if (Array.isArray(viewState.actions) && viewState.actions.length > 0) {
-        const actionButtons = viewState.actions.map((act) =>
-          createButton({
-            label: act.label,
-            kind: act.kind || "secondary",
-            size: "lg",
-            fullWidth: false,
-            onClick: () => {
-              if (typeof onAction === "function") {
-                onAction(act.id, viewState);
-              }
-            },
-          })
-        );
-        stage.appendChild(
-          el("div", { className: "b6-stage-actions" }, actionButtons, doc)
-        );
-      }
+    }
+    if (Array.isArray(viewState.actions) && viewState.actions.length > 0) {
+      stage.classList.add("session-stage--with-actions");
+      const actionButtons = viewState.actions.map((act) =>
+        createButton({
+          label: act.label,
+          kind: act.kind || "secondary",
+          size: "lg",
+          fullWidth: false,
+          onClick: () => onAction?.(act.id, viewState),
+        })
+      );
+      stage.appendChild(
+        el("div", { className: "b6-stage-actions" }, actionButtons, doc)
+      );
     }
   }
 }
@@ -408,7 +401,8 @@ export async function mountSessionScreen(ctx, screenCfg) {
     lvl3Progress?.state === "current" || lvl3Progress?.state === "done";
 
   let destroyed = false;
-  let resultPersisted = false;
+  let resultSave = null;
+  let endRequested = false;
   let activeVisionRef = null;
   let ownsCameraStream = false;
   let mediaStream = null;
@@ -428,16 +422,17 @@ export async function mountSessionScreen(ctx, screenCfg) {
   });
 
   async function persistAndFinish(result) {
-    if (resultPersisted) {
+    if (resultSave) {
       return;
     }
-    resultPersisted = true;
     audio.stopMetronome();
 
-    if (store && typeof store.addSessionResult === "function") {
-      await store.addSessionResult(result);
-      await updateLevel1StreakInStore(store, result);
-    }
+    resultSave = (async () => {
+      const savedResult = await store?.addSessionResult?.(result) || result;
+      await updateLevel1StreakInStore(store, savedResult);
+      return savedResult;
+    })();
+    const savedResult = await resultSave;
 
     if (destroyed) {
       return;
@@ -445,14 +440,14 @@ export async function mountSessionScreen(ctx, screenCfg) {
 
     // Nếu bị gián đoạn (cuộc gọi đến / thoát nền), giữ trên màn B6x gián đoạn (Figma 80:392)
     // để người tập thấy rõ thông báo và chọn "Tập lại từ đầu" hoặc "Thoát".
-    if (result.outcome === "interrupted") {
+    if (savedResult.outcome === "interrupted" && !endRequested) {
       if (renderer && engine) {
         renderer.applyState(engine.getState(), audio.isSpeaking());
       }
       return;
     }
 
-    navigateToB7(ctx, result);
+    navigateToB7(ctx, savedResult);
   }
 
   // Tính bước bắt đầu: nếu chạy kịch bản fake chuyên biệt (chậm, nhanh, tay rời ngực...) và không truyền ?full=1
@@ -497,12 +492,20 @@ export async function mountSessionScreen(ctx, screenCfg) {
     renderer.applyState(next, audio.isSpeaking());
   };
 
-  const handleLiveAction = (actionId) => {
+  const handleLiveAction = async (actionId) => {
     audio.unlock();
-    if (actionId === "resume") {
-      const next = engine.resumeFromStopped();
+    if (actionId === "resume" || actionId === "resume-manual") {
+      const next = actionId === "resume" ? engine.resumeFromStopped() : engine.resume();
       audio.syncState(next);
       renderer.applyState(next, audio.isSpeaking());
+      return;
+    }
+    if (actionId === "end") {
+      if (!engine.getState().actions.some(({ id }) => id === "end")) {
+        return;
+      }
+      endRequested = true;
+      engine.interrupt("Người tập chọn kết thúc");
       return;
     }
     if (actionId === "restart") {
@@ -518,7 +521,10 @@ export async function mountSessionScreen(ctx, screenCfg) {
       return;
     }
     if (actionId === "exit") {
-      const result = engine.getResult();
+      const result = await resultSave;
+      if (destroyed) {
+        return;
+      }
       if (result && result.outcome === "interrupted") {
         navigateToB7(ctx, result);
       } else {
