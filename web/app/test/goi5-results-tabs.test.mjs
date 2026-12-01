@@ -135,7 +135,7 @@ test("B7: lỗi nguy hiểm luôn đặt lên đầu, 'So với lần trước' 
   });
 
   // Mở B7 Tóm tắt ngang không truyền ?state= -> đọc kết quả mới nhất từ store
-  await router.go("b7-tom-tat");
+  await router.go("b7-tom-tat", { id: "latest-danger-session" });
   assert.equal(root.textContent.includes("Có 1 lỗi nguy hiểm: nhấc nạn nhân lên"), true);
   assert.equal(root.textContent.includes("CHƯA ĐẠT"), true);
   // Bấm "Xem chi tiết" chuyển sang B7 chi tiết dọc của cùng phiên
@@ -193,7 +193,7 @@ test("B7: lỗi nguy hiểm luôn đặt lên đầu, 'So với lần trước' 
     id: "pass-cap2-unlock",
     unlockedLevel: null, // kiểm tra logic tự mở khoá cấp 3 theo spec
   });
-  await router.go("b7-ket-qua");
+  await router.go("b7-ket-qua", { id: "pass-cap2-unlock" });
 
   const unlockCard = root.querySelector('[data-section="unlock"]');
   assert.notEqual(unlockCard, null);
@@ -224,7 +224,7 @@ test("B7: lỗi nguy hiểm luôn đặt lên đầu, 'So với lần trước' 
     id: "bleed-cap1-complete",
     unlockedLevel: null,
   });
-  await router.go("b7-ket-qua");
+  await router.go("b7-ket-qua", { id: "bleed-cap1-complete" });
   const bleedUnlock = root.querySelector('[data-section="unlock"]');
   assert.notEqual(bleedUnlock, null);
   assert.equal(bleedUnlock.textContent.includes("Đã mở cấp 2"), true);
@@ -256,7 +256,7 @@ test("B7 & A2: phiên bị gián đoạn không tính là chưa đạt và khôn
   assert.equal(store.getProgress("cpr", "duoi-nuoc", 2).pct, 60);
   assert.equal(store.getResults({ includeInterrupted: false }).length, 0);
 
-  await router.go("b7-ket-qua");
+  await router.go("b7-ket-qua", { id: "interrupted-call-1" });
   assert.equal(root.querySelector(".result-header__title").textContent, "Gián đoạn");
   assert.equal(
     root.textContent.includes("Nó không tính là chưa đạt và không tính vào tiến độ."),

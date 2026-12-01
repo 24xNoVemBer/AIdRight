@@ -515,7 +515,7 @@ export function createRouter(options) {
     root.setAttribute("data-route-ready", `${id}:${params.state || ""}`);
   }
 
-  async function renderHash(rawHash, { pushHistory = true } = {}) {
+  async function renderHash(rawHash, { pushHistory = true, backParams } = {}) {
     const seq = ++navSeq;
     const pageSearch = win?.location?.search || "";
     const parsed = parseHash(rawHash, pageSearch);
@@ -536,7 +536,10 @@ export function createRouter(options) {
     cleanupActiveScreen();
 
     if (pushHistory && currentHash && currentHash !== normalizedHash) {
-      historyStack.push(currentHash);
+      const caller = parseHash(currentHash);
+      historyStack.push(backParams
+        ? buildHash(caller.id, { ...caller.params, ...backParams })
+        : currentHash);
     }
     currentHash = normalizedHash;
 
@@ -549,6 +552,7 @@ export function createRouter(options) {
       id,
       entry,
       params: { ...params },
+      fixturePreview: new URLSearchParams(pageSearch).get("preview") === "fixtures",
       store,
       go,
       back,
@@ -622,10 +626,10 @@ export function createRouter(options) {
    * @param {string} id
    * @param {Record<string, any>} [params]
    */
-  async function go(id, params = {}) {
+  async function go(id, params = {}, { backParams } = {}) {
     const nextHash = buildHash(id, params);
     updateBrowserHash(nextHash);
-    return renderHash(nextHash, { pushHistory: true });
+    return renderHash(nextHash, { pushHistory: true, backParams });
   }
 
   /**

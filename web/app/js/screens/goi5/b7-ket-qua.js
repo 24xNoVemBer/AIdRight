@@ -10,11 +10,14 @@ import {
   createButton,
   createStatusChip,
 } from "../../components/index.js";
+import { getVariantSkillDefs } from "../goi2/progress-logic.js";
 import {
   formatMmSs,
   lowerFirstChar,
   buildB7MetaLine,
   resolveSessionResult,
+  renderResultNotFound,
+  createBackNav,
   resolveComparisonText,
   resolveUnlockedLevel,
   buildB7NavigationTargets,
@@ -339,8 +342,13 @@ function buildRecommendedSkillCallout(recommendedSkill) {
 }
 
 export function render(ctx) {
-  const { result, fromStore } = resolveSessionResult(ctx, "dat");
+  const { result, fromStore } = resolveSessionResult(ctx);
+  if (!result) {
+    return renderResultNotFound(ctx);
+  }
   const { retryParams, moduleParams } = buildB7NavigationTargets(result);
+  const backNav = createBackNav("Quay lại", () => ctx.back());
+  const sampleLabel = fromStore ? null : el("p", { className: "result-header__meta" }, "Mẫu");
 
   // 1. Trạng thái phiên bị gián đoạn (Figma 79:311 — không tính chưa đạt, không trừ tiến độ)
   if (result.outcome === "interrupted") {
@@ -348,12 +356,14 @@ export function render(ctx) {
     const descSentence = `Lần tập này bị ngắt giữa chừng vì ${reasonText}. Nó không tính là chưa đạt và không tính vào tiến độ.`;
 
     const mainEl = el("main", { className: "result-scroll", id: "main-content" }, [
+      backNav,
       el("header", { className: "result-header" }, [
         createInterruptedHeaderBadge(),
         el("div", {}, [
           el("h1", { className: "result-header__title" }, "Gián đoạn"),
         ]),
       ]),
+      sampleLabel,
       el("div", { className: "goi5-interrupted-chip" }, [
         createStatusChip({ status: "interrupted", label: "Gián đoạn" }),
       ]),
@@ -390,8 +400,8 @@ export function render(ctx) {
     Array.isArray(result.timeline) &&
     result.timeline.some((ev) => ev.severity === "danger" || ev.severity === "warn");
 
-  const comparisonText = resolveComparisonText(ctx.store, result);
-  const unlockedLevel = resolveUnlockedLevel(ctx.store, result, fromStore);
+  const comparisonText = fromStore ? resolveComparisonText(ctx.store, result) : null;
+  const unlockedLevel = resolveUnlockedLevel(fromStore ? ctx.store : null, result, fromStore);
   const isBleedLevel1Pass =
     isPass && result.module === "cam-mau" && result.level === 1;
 
@@ -403,6 +413,7 @@ export function render(ctx) {
         : "Chưa đạt";
 
   const sections = [
+    backNav,
     el("header", { className: "result-header" }, [
       isPass ? createPassHeaderBadge() : createFailHeaderBadge(),
       el("div", {}, [
@@ -410,6 +421,7 @@ export function render(ctx) {
         el("p", { className: "result-header__meta" }, buildB7MetaLine(result)),
       ]),
     ]),
+    sampleLabel,
   ];
 
   // Quy tắc bắt buộc: Lỗi nguy hiểm luôn đặt lên đầu tiên ngay dưới header
@@ -451,74 +463,49 @@ export function render(ctx) {
     sections.push(buildUnlockCallout(unlockedLevel));
   }
 
-  if (!isPass && result.recommendedSkill && result.recommendedSkill.label) {
-    sections.push(buildRecommendedSkillCallout(result.recommendedSkill));
+  const recommended = result.outcome === "fail" && fromStore ? result.recommendedSkill : null;
+  const skill = recommended && (!recommended.module || recommended.module === result.module)
+    ? getVariantSkillDefs(result.module, result.variant).find(({ id }) => id === recommended.skillId)
+    : null;
+  if (recommended?.label && skill) {
+    sections.push(buildRecommendedSkillCallout(recommended));
   }
 
-  const actionButtons = [];
-  if (!isPass && result.recommendedSkill && result.recommendedSkill.skillId) {
-    actionButtons.push(
-      createButton({
-        label: "Tập lại kỹ năng này",
-        kind: "primary",
-        onClick: () =>
-          ctx.go("a1-2-the-ky-nang", {
-            state: result.recommendedSkill.skillId,
-            module: result.recommendedSkill.module || result.module,
-            skill: result.recommendedSkill.skillId,
-          }),
+  const moduleButton = createButton({
+    label: "Về module",
+    kind: isPass ? "primary" : "secondary",
+    onClick: () => ctx.go("a1-module", moduleParams),
+  });
+  const retryButton = createButton({
+    label: "Tập lại",
+    kind: isPass ? "secondary" : "primary",
+    onClick: () => ctx.go("b1-dao-cu", retryParams),
+  });
+  const actionButtons = isPass ? [moduleButton, retryButton] : [retryButton, moduleButton];
+  if (skill && result.variant) {
+    actionButtons.push(createButton({
+      label: "Tập lại kỹ năng này",
+      kind: "secondary",
+      onClick: () => ctx.go("a1-2-the-ky-nang", {
+        state: skill.id,
+        module: result.module,
+        variant: result.variant,
+        skill: skill.id,
       }),
-      createButton({
-        label: "Tập lại",
+    }));
+  }
+  if (unlockedLevel === 3 && fromStore) {
+    const level3 = ctx.store?.getProgress?.(result.module, result.variant, 3);
+    if (level3 && level3.state !== "locked") {
+      actionButtons.push(createButton({
+        label: "Tiếp cấp 3",
         kind: "secondary",
-        onClick: () => ctx.go("b1-dao-cu", retryParams),
-      }),
-      createButton({
-        label: "Về module",
-        kind: "secondary",
-        onClick: () => ctx.go("a1-module", moduleParams),
-      })
-    );
-  } else if (isBleedLevel1Pass) {
-    actionButtons.push(
-      createButton({
-        label: "Tập lần nữa",
-        kind: "primary",
-        onClick: () => ctx.go("b1-dao-cu", retryParams),
-      }),
-      createButton({
-        label: "Về module",
-        kind: "secondary",
-        onClick: () => ctx.go("a1-module", moduleParams),
-      })
-    );
-  } else if (isPass) {
-    actionButtons.push(
-      createButton({
-        label: "Về module",
-        kind: "primary",
-        icon: "arrow-right",
-        onClick: () => ctx.go("a1-module", moduleParams),
-      }),
-      createButton({
-        label: "Tập lại",
-        kind: "secondary",
-        onClick: () => ctx.go("b1-dao-cu", retryParams),
-      })
-    );
-  } else {
-    actionButtons.push(
-      createButton({
-        label: "Tập lại",
-        kind: "primary",
-        onClick: () => ctx.go("b1-dao-cu", retryParams),
-      }),
-      createButton({
-        label: "Về module",
-        kind: "secondary",
-        onClick: () => ctx.go("a1-module", moduleParams),
-      })
-    );
+        onClick: () => ctx.go("a1-3-cap-3", {
+          module: result.module,
+          variant: result.variant,
+        }),
+      }));
+    }
   }
 
   const actionsClass = isBleedLevel1Pass

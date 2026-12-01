@@ -230,15 +230,16 @@ function navigateToB7(ctx, result) {
     return;
   }
   if (result.outcome === "interrupted") {
-    ctx.go("b7-ket-qua", { state: "gian-doan" });
+    ctx.go("b7-ket-qua", { state: "gian-doan", id: result.id });
     return;
   }
   if (result.module === "cam-mau" && result.outcome === "pass") {
-    ctx.go("b7-ket-qua", { state: "cam-mau" });
+    ctx.go("b7-ket-qua", { state: "cam-mau", id: result.id });
     return;
   }
   ctx.go("b7-tom-tat", {
     state: result.outcome === "pass" ? "dat" : "chua-dat",
+    id: result.id,
   });
 }
 

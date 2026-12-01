@@ -1,6 +1,6 @@
 // Các hàm dùng chung cho Gói 5 (B7 Tóm tắt & Chi tiết, A2 Tiến độ, A3 Cá nhân & Cài đặt)
 
-import { el, svgEl, tnum, createTabBar } from "../../components/index.js";
+import { el, svgEl, tnum, createTabBar, createButton } from "../../components/index.js";
 import {
   getB7FixtureByState,
   findGoi5FixtureResultById,
@@ -144,66 +144,46 @@ export function buildB7SummaryHeadline(result) {
   return "Chưa đạt ngưỡng nhịp yêu cầu";
 }
 
-function doesResultMatchState(result, state) {
-  if (!result || !state) {
-    return false;
+export function resolveSessionResult({ params = {}, store, fixturePreview } = {}) {
+  if (params.id) {
+    const saved = store?.getResults?.().find((result) => result.id === params.id);
+    if (saved) {
+      return { result: saved, fromStore: true };
+    }
   }
-  if (state === "gian-doan") {
-    return result.outcome === "interrupted";
-  }
-  if (state === "cam-mau") {
-    return result.module === "cam-mau" && result.outcome !== "interrupted";
-  }
-  if (state === "dat") {
-    return result.outcome === "pass" && result.module === "cpr";
-  }
-  if (state === "chua-dat") {
-    return result.outcome === "fail";
-  }
-  return false;
+  const fixture = fixturePreview
+    ? params.id
+      ? findGoi5FixtureResultById(params.id)
+      : params.state && getB7FixtureByState(params.state)
+    : null;
+  return { result: fixture || null, fromStore: false };
 }
 
-/**
- * Lấy SessionResult cho B7 từ id cụ thể, store mới nhất hoặc dữ liệu mẫu ?state=.
- * @param {{ params?: Record<string, string>, store?: any }} ctx
- * @param {string} [defaultState]
- * @returns {{ result: import("../../core/store.js").SessionResult, fromStore: boolean }}
- */
-export function resolveSessionResult(ctx, defaultState = "dat") {
-  const params = ctx?.params || {};
-  const store = ctx?.store || null;
-
-  if (params.id) {
-    if (store && typeof store.getResults === "function") {
-      const matched = store.getResults().find((r) => r.id === params.id);
-      if (matched) {
-        return { result: matched, fromStore: true };
-      }
-    }
-    const fixtureById = findGoi5FixtureResultById(params.id);
-    if (fixtureById) {
-      return { result: fixtureById, fromStore: false };
-    }
-  }
-
-  const requestedState = params.state || "";
-  const latest =
-    store && typeof store.getLatestResult === "function"
-      ? store.getLatestResult()
-      : null;
-
-  if (!requestedState) {
-    if (latest) {
-      return { result: latest, fromStore: true };
-    }
-    return { result: getB7FixtureByState(defaultState), fromStore: false };
-  }
-
-  if (latest && doesResultMatchState(latest, requestedState)) {
-    return { result: latest, fromStore: true };
-  }
-
-  return { result: getB7FixtureByState(requestedState), fromStore: false };
+export function renderResultNotFound(ctx, { landscape = false } = {}) {
+  return el("div", {
+    className: landscape ? "session-frame b7-summary" : "app-frame--scroll",
+    dataset: { state: "not-found" },
+  }, [
+    el("main", {
+      className: landscape ? "b7-summary__stage" : "result-scroll",
+      id: "main-content",
+    }, [
+      el("header", { className: "result-header" }, [
+        createBackNav("Quay lại", () => ctx.back()),
+        el("h1", { className: "result-header__title" }, "Kết quả bài tập"),
+      ]),
+      el("p", { className: "goi5-empty-desc" }, "Không tìm thấy kết quả này."),
+      el("p", { className: "result-disclaimer" },
+        "Đây là bản ghi luyện tập, không phải giấy xác nhận trình độ."),
+      el("div", { className: "result-actions" }, [
+        createButton({
+          label: "Lịch sử",
+          kind: "primary",
+          onClick: () => ctx.go("a2-tien-do"),
+        }),
+      ]),
+    ]),
+  ]);
 }
 
 /**

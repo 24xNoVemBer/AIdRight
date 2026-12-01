@@ -21,7 +21,7 @@ const MODULE_FILTERS = Object.freeze([
 
 function resolveA2Results(ctx) {
   const stateParam = ctx?.params?.state || "";
-  if (stateParam === "trong") {
+  if (ctx.fixturePreview && stateParam === "trong") {
     return [];
   }
   const storeResults =
@@ -32,7 +32,7 @@ function resolveA2Results(ctx) {
   if (storeResults.length > 0) {
     return storeResults;
   }
-  if (stateParam === "co-lich-su") {
+  if (ctx.fixturePreview && stateParam === "co-lich-su") {
     return createA2FixtureResults();
   }
   return [];
@@ -65,7 +65,11 @@ function buildEmptyContent(ctx) {
 
 export function render(ctx) {
   const allResults = resolveA2Results(ctx);
-  let activeFilter = "all";
+  const fromFixture = ctx.fixturePreview && !ctx.store?.getResults?.().length;
+  const requestedFilter = ctx.params?.filter;
+  let activeFilter = MODULE_FILTERS.some(({ id }) => id === requestedFilter)
+    ? requestedFilter
+    : "all";
 
   if (allResults.length === 0) {
     const emptyMain = el(
@@ -132,7 +136,9 @@ export function render(ctx) {
             meta: rowModel.meta,
             chipStatus: rowModel.chipStatus,
             chipLabel: rowModel.chipLabel,
-            onClick: () => ctx.go("b7-ket-qua", { id: rowModel.id }),
+            onClick: () => ctx.go("b7-ket-qua", { id: rowModel.id }, {
+              backParams: { filter: activeFilter === "all" ? null : activeFilter },
+            }),
           }),
         ]);
       });
@@ -161,7 +167,7 @@ export function render(ctx) {
     [
       el("h1", { className: "goi5-page-title" }, "Tiến độ"),
       filterBar,
-      el("p", { className: "goi5-local-note" }, "Lịch sử chỉ lưu trên máy này"),
+      el("p", { className: "goi5-local-note" }, fromFixture ? "Mẫu" : "Lịch sử chỉ lưu trên máy này"),
       groupsHost,
     ]
   );
