@@ -81,14 +81,42 @@ export function createCameraRecoveryStage({ retry, back, doc }) {
       }
     },
   });
-  return el("main", { className: "session-stage session-stage--step session-stage--with-actions" }, [
-    el("div", { className: "session-prompt", role: "status" }, [
-      el("p", { className: "session-prompt__text v2-hud-prompt--s" }, "Camera chưa khả dụng", doc),
-      el("p", { className: "b6-stage-note goi3-align-prompt" }, "Kiểm tra quyền camera và thiết bị.", doc),
+  return el("main", {
+    className: "session-stage",
+    style: {
+      flex: "1",
+      flexDirection: "column",
+      alignItems: "flex-start",
+      gap: "var(--space-8)",
+      marginBottom: "0",
+      padding: "var(--space-12) var(--space-32)",
+      backgroundColor: "var(--v2-status-warning-bg)",
+      color: "var(--v2-status-warning-ink)",
+    },
+  }, [
+    el("div", { role: "status" }, [
+      el("h2", {
+        className: "goi3-b5-prompt session-prompt__text",
+        style: {
+          color: "inherit",
+          fontSize: "clamp(28px, 5.25vw, 44px)",
+          lineHeight: "1.1",
+        },
+      }, "Camera chưa khả dụng", doc),
+      el("p", {}, "Kiểm tra quyền camera và thiết bị.", doc),
     ], doc),
-    el("div", { className: "b6-stage-actions" }, [
+    el("div", {
+      className: "goi3-actions",
+      style: {
+        display: "grid",
+        gap: "var(--space-16)",
+        width: "min(240px, 100%)",
+        marginTop: "0",
+        paddingTop: "0",
+      },
+    }, [
       retryButton,
-      createButton({ label: "Quay lại", kind: "secondary", size: "lg", onClick: back }),
+      createButton({ label: "Quay lại", kind: "secondary", onClick: back }),
     ], doc),
   ], doc);
 }
