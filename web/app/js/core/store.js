@@ -636,7 +636,7 @@ export function createStore(options = {}) {
     async clearAll() {
       state = createInitialState();
       runtime.clear();
-      await storage.clear();
+      await storage.remove(STATE_STORAGE_KEY);
       notify();
       return store.getState();
     },
