@@ -317,6 +317,7 @@ export function deriveHomeViewModel(stateSnapshot) {
     hero: {
       type: "continue",
       module: heroModuleId,
+      variant: state.progress?.[heroModuleId]?.activeVariant || MODULE_META[heroModuleId].defaultVariant,
       cap,
       title: `${heroMeta.shortTitle} · Cấp ${cap}`,
       meta: `Tiếp tục · khoảng ${estMinutes} phút`,
@@ -377,6 +378,9 @@ export const homeScreen = {
         if (typeof ctx.go === "function") {
           ctx.go("b1-dao-cu", {
             module: vm.hero.module,
+            ...(vm.hero.type === "continue" && vm.hero.variant !== MODULE_META[vm.hero.module].defaultVariant
+              ? { variant: vm.hero.variant }
+              : {}),
             cap: vm.hero.cap,
           });
         }
