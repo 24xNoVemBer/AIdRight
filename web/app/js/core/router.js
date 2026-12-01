@@ -7,6 +7,21 @@
 import { el } from "../components/dom.js";
 import { createButton } from "../components/button.js";
 import { SCREEN_MANIFEST, getScreenEntry } from "../screens/manifest.js";
+import {
+  evaluateVariantProgress,
+  normalizeModuleId,
+  normalizeVariantId,
+} from "../screens/goi2/progress-logic.js";
+
+const PRACTICE_FLOW_IDS = new Set([
+  "b1-dao-cu",
+  "b2-dat-may",
+  "b3-xoay-ngang",
+  "b4-can-chinh",
+  "b5-muc-tieu",
+  "b6-cpr",
+  "b6-cam-mau",
+]);
 
 /**
  * Tách chuỗi hash dạng `#/<id>?state=...` thành `{ id, params }`.
@@ -392,6 +407,31 @@ export function renderPlaceholderScreen({ id, params, entry, go, doc }) {
   );
 }
 
+/**
+ * Chặn deep link vào Cấp 2/3 còn khoá. Trả về hash màn module để chuyển tới, hoặc null nếu được đi tiếp.
+ * Thứ tự suy ra module / biến thể / cấp bám theo B6 (goi4/session-view.js).
+ */
+function lockedLevelRedirect(id, params, store) {
+  const rawLevel = params.cap || params.level;
+  if (!PRACTICE_FLOW_IDS.has(id) || !rawLevel || Number(rawLevel) === 1) {
+    return null;
+  }
+  const level = Number(rawLevel) === 3 ? 3 : 2;
+  const session = store?.getRuntime?.("sessionConfig", null);
+  const module = normalizeModuleId(
+    params.state === "cam-mau"
+      ? "cam-mau"
+      : params.module || session?.module || (id === "b6-cam-mau" ? "cam-mau" : "cpr")
+  );
+  const rawVariant =
+    params.variant || session?.variant || store?.getProgress?.(module)?.activeVariant;
+  const variant = normalizeVariantId(module, rawVariant);
+  if (evaluateVariantProgress(store, module, variant).levels[level].unlocked) {
+    return null;
+  }
+  return buildHash("a1-module", { module, variant });
+}
+
 function normalizeLoadedModule(mod) {
   if (!mod || typeof mod !== "object") {
     return null;
@@ -523,6 +563,18 @@ export function createRouter(options) {
     const params = parsed.params;
     const normalizedHash = buildHash(id, params);
 
+    const fixturePreview = new URLSearchParams(pageSearch).get("preview") === "fixtures";
+    const redirectHash = fixturePreview ? null : lockedLevelRedirect(id, params, store);
+    if (redirectHash) {
+      // Thay mục lịch sử trình duyệt để nút Back không quay lại link bị khoá.
+      if (win?.history?.replaceState) {
+        win.history.replaceState(null, "", redirectHash);
+      } else {
+        updateBrowserHash(redirectHash);
+      }
+      return renderHash(redirectHash, { pushHistory, backParams });
+    }
+
     const entry = getScreenEntry(id, manifest);
     if (entry?.goi) {
       await ensurePackageStylesheet(doc, entry.goi);
@@ -552,7 +604,7 @@ export function createRouter(options) {
       id,
       entry,
       params: { ...params },
-      fixturePreview: new URLSearchParams(pageSearch).get("preview") === "fixtures",
+      fixturePreview,
       store,
       go,
       back,

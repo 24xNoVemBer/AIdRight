@@ -23,6 +23,7 @@ for (const module of ["cpr", "cam-mau"]) {
     const variant = module === "cpr" ? "nguoi-lon" : "mac-dinh";
     const route = module === "cpr" ? "b6-cpr" : "b6-cam-mau";
     const savedOlder = await store.addSessionResult({ id: "older", module, variant, level: 2, outcome: "fail" });
+    await store.setProgress(module, variant, 1, { state: "done", pct: 100 }); // seed: đạt Cấp 1 -> mở Cấp 2
     const progressBefore = store.getProgress(module, variant, 2);
     assert.equal(store.getProgress(module, variant, 3).state, "locked");
 

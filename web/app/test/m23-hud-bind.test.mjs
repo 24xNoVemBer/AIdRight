@@ -85,6 +85,7 @@ async function startLive(t, { route, module, variant, cap }) {
     },
     stop() {},
   });
+  await store.setProgress(module, variant, cap - 1, { state: "done", pct: 100 }); // seed: đạt cấp trước -> mở cấp đang thử
   await router.go(route, { module, variant, cap });
   let clock = 0;
   const feed = (seconds, patch, inspect) => {

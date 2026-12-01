@@ -117,6 +117,8 @@ test("Mọi màn × trạng thái Gói 5 trong manifest.js đều dựng thành 
 test("B7: lỗi nguy hiểm luôn đặt lên đầu, 'So với lần trước' là thẻ riêng, mở khoá cấp mới theo spec, điều hướng đúng B1 và A1", async () => {
   const { root, store, router } = createTestEnv();
 
+  await store.setProgress("cpr", "duoi-nuoc", 1, { state: "done", pct: 100 }); // seed: đạt Cấp 1 -> mở Cấp 2
+
   // 1. Ghi phiên trước (71%) rồi ghi phiên chưa đạt có lỗi nguy hiểm (58%) vào store
   await store.addSessionResult({
     id: "prev-session",

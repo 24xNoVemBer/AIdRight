@@ -437,6 +437,8 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
   const win = createFakeWin();
   const router = createGoi3Router({ doc, root, store, win });
 
+  await store.setProgress("cpr", "duoi-nuoc", 1, { state: "done", pct: 100 }); // seed: đạt Cấp 1 -> mở Cấp 2
+
   // 1. B1: chọn "Búp bê tập CPR", lưu vào store và chuyển sang B2
   await router.go("b1-dao-cu", { module: "cpr", cap: "2", fake: "1" });
   const bupBeBtn = root.querySelector('[data-prop-id="bup-be"]');

@@ -521,6 +521,7 @@ test("Gói 2 · Bắt đầu tập từ A1.2, A1.3 Cấp 2 và A1.3 Cấp 3 truy
   );
 
   // 3. A1.3 Cấp 2 CPR biến thể Người lớn -> b1-dao-cu nhận module="cpr", cap=2, variant="nguoi-lon"
+  await store.setProgress("cpr", "nguoi-lon", 1, { state: "done", pct: 100 }); // seed: đạt Cấp 1 -> mở Cấp 2
   await router.go("a1-3-cap-2", {
     module: "cpr",
     variant: "nguoi-lon",
