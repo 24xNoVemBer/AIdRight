@@ -15,6 +15,7 @@ import { el, tnum } from "../../components/dom.js";
 import { createButton } from "../../components/button.js";
 import { createSessionHud, resolveLevel } from "../../components/session-hud.js";
 import { getGoi4Fixture } from "../../fixtures/goi4.js";
+import { createCameraRecoveryStage, openPracticeCamera, routeCameraDenial } from "../goi3/b4-can-chinh.js";
 import {
   createSessionEngine,
   createFakeVision,
@@ -439,7 +440,6 @@ export async function mountSessionScreen(ctx, screenCfg) {
   let resultSave = null;
   let endRequested = false;
   let activeVisionRef = null;
-  let ownsCameraStream = false;
   let mediaStream = null;
   let wakeLockSentinel = null;
   let engine = null;
@@ -569,15 +569,11 @@ export async function mountSessionScreen(ctx, screenCfg) {
   };
 
   // Xác định có mở camera thật hay dùng cảnh phòng sáng trung tính (fake / không có camera)
-  const sharedVision = !isFakeMode ? store?.getActiveVision?.() || null : null;
-  const canTryRealCamera =
-    !isFakeMode &&
-    (Boolean(sharedVision) ||
-      (typeof navigator !== "undefined" &&
-        Boolean(navigator.mediaDevices?.getUserMedia)));
+  let sharedVision = !isFakeMode ? store?.getActiveVision?.() || null : null;
+  let cameraReady = isFakeMode;
 
   renderer = createB6HudRenderer(engine.getState(), {
-    showCameraScene: !canTryRealCamera,
+    showCameraScene: isFakeMode,
     onPause: handleLivePause,
     onAction: handleLiveAction,
     doc,
@@ -603,7 +599,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
   }
 
   function triggerBackgroundInterruption() {
-    if (destroyed || engine.getState().completed) {
+    if (destroyed || !cameraReady || engine.getState().completed) {
       return;
     }
     activeVisionRef?.stop?.();
@@ -651,7 +647,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
     activeVisionRef = fakeVision;
     audio.syncState(engine.getState());
     fakeVision.start();
-  } else if (canTryRealCamera) {
+  } else {
     const videoEl =
       sharedVision?.video ||
       el(
@@ -693,68 +689,111 @@ export async function mountSessionScreen(ctx, screenCfg) {
       doc
     );
 
-    (async () => {
+    async function startCamera() {
+      const reusedCamera = Boolean(sharedVision);
+      try {
+        if (sharedVision?.video) {
+          await videoEl.play?.();
+        } else if (!sharedVision) {
+          const stream = await openPracticeCamera(videoEl, 480);
+          if (destroyed) {
+            stream.getTracks().forEach((track) => track.stop());
+            return;
+          }
+          mediaStream = stream;
+        }
+      } catch (error) {
+        if (destroyed) {
+          return;
+        }
+        if (sharedVision) {
+          sharedVision.close?.();
+          if (store?.getActiveVision?.() === sharedVision) {
+            store.clearActiveVision();
+          }
+          sharedVision = null;
+          videoEl.srcObject = null;
+        }
+        if ((!reusedCamera && await routeCameraDenial(error, ctx, () => destroyed)) || destroyed) {
+          return;
+        }
+        rootNode.classList.remove("b6-screen-host--live");
+        rootNode.replaceChildren(el("section", {
+          className: "session-frame",
+          "data-v2-mode": "practice",
+          "data-screen-state": "camera-error",
+        }, [
+          el("header", { className: "session-topbar" }, [
+            el("h1", { className: "session-topbar__context" }, engine.getState().contextText, doc),
+          ], doc),
+          createCameraRecoveryStage({ retry: startCamera, back: ctx.back, doc }),
+        ], doc));
+        return;
+      }
+      if (destroyed) {
+        return;
+      }
+
       try {
         if (sharedVision) {
-          // Dùng lại đối tượng vision & camera đã mở từ B4/B5, KHÔNG gọi getUserMedia lần hai
           const visionInstance = sharedVision.vision || sharedVision;
           activeVisionRef = visionInstance;
-          if (typeof sharedVision.setFrameHandler === "function") {
+          if (typeof sharedVision.setOnFrame === "function") {
+            sharedVision.setOnFrame(onVisionFrame);
+          } else if (typeof sharedVision.setFrameHandler === "function") {
             sharedVision.setFrameHandler(onVisionFrame);
           } else if ("onFrame" in sharedVision) {
             sharedVision.onFrame = onVisionFrame;
           } else if ("onFrame" in visionInstance) {
             visionInstance.onFrame = onVisionFrame;
           }
-          if (sharedVision.video && typeof videoEl.play === "function") {
-            await videoEl.play().catch(() => {});
-          }
-          audio.syncState(engine.getState());
         } else {
-          ownsCameraStream = true;
-          mediaStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-            audio: false,
-          });
-          if (destroyed) {
-            for (const track of mediaStream.getTracks()) {
-              track.stop();
-            }
-            return;
-          }
-          videoEl.srcObject = mediaStream;
-          if (typeof videoEl.play === "function") {
-            await videoEl.play().catch(() => {});
-          }
-          const { createVision } = await import("../../../vision/pose.js");
+          const { createVision } = await import("../../../../vision/pose.js");
           if (destroyed) {
             return;
           }
           const visionInstance = await createVision({ onFrame: onVisionFrame });
+          if (destroyed) {
+            visionInstance.close();
+            return;
+          }
           activeVisionRef = visionInstance;
           await visionInstance.attach(videoEl);
-          audio.syncState(engine.getState());
         }
+        if (destroyed) {
+          return;
+        }
+        cameraReady = true;
+        rootNode.classList.add("b6-screen-host--live");
+        rootNode.replaceChildren(liveCameraLayer, renderer.hud);
+        audio.syncState(engine.getState());
       } catch {
-        // Nếu không mở được camera hoặc mất mạng chưa cache model, lùi an toàn về nền trung tính
+        // Lỗi model giữ nhánh dự phòng hiện có, tách khỏi lỗi mở camera.
         if (!destroyed) {
-          const fallbackHud = createB6HudRenderer(engine.getState(), {
+          releaseCamera();
+          renderer = createB6HudRenderer(engine.getState(), {
             showCameraScene: true,
             onPause: handleLivePause,
             onAction: handleLiveAction,
             doc,
           });
-          renderer = fallbackHud;
-          if (rootNode.classList?.contains("b6-screen-host")) {
-            rootNode.classList.remove("b6-screen-host--live");
-            rootNode.replaceChildren(fallbackHud.hud);
-          }
+          rootNode.classList.remove("b6-screen-host--live");
+          rootNode.replaceChildren(renderer.hud);
         }
       }
-    })();
-  } else {
-    // Không có camera trong môi trường kiểm thử không truyền ?state -> hiển thị trạng thái đầu phiên an toàn
-    audio.syncState(engine.getState());
+    }
+    startCamera();
+  }
+
+  function releaseCamera() {
+    if (mediaStream) {
+      activeVisionRef?.close?.();
+      mediaStream.getTracks().forEach((track) => track.stop());
+      mediaStream = null;
+    } else {
+      activeVisionRef?.stop?.();
+    }
+    activeVisionRef = null;
   }
 
   function cleanup() {
@@ -771,16 +810,8 @@ export async function mountSessionScreen(ctx, screenCfg) {
     }
     if (isFakeMode) {
       activeVisionRef?.close?.();
-    } else if (ownsCameraStream) {
-      activeVisionRef?.close?.();
-      if (mediaStream) {
-        for (const track of mediaStream.getTracks()) {
-          track.stop();
-        }
-        mediaStream = null;
-      }
     } else {
-      activeVisionRef?.stop?.();
+      releaseCamera();
     }
     audio.destroy();
   }

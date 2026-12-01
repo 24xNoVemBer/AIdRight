@@ -15,6 +15,7 @@ import { createIcon } from "../../components/icons.js";
 import { createSessionTopBar } from "../../components/session-topbar.js";
 import { createSetupCondition } from "../../components/setup-condition.js";
 import { B4_CAN_CHINH_FIXTURES } from "../../fixtures/goi3.js";
+import { detectCameraDeniedState } from "../goi1/onboarding-shared.js";
 import {
   createSessionCameraBackdrop,
   isStaticStatePreview,
@@ -31,6 +32,66 @@ import {
 } from "./alignment-logic.js";
 
 const VALID_STATES = ["chua-dat", "dang-khoa", "cam-mau"];
+
+export async function openPracticeCamera(video, height) {
+  const stream = await globalThis.navigator?.mediaDevices?.getUserMedia?.({
+    video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: height } },
+    audio: false,
+  });
+  if (!stream) {
+    throw new Error("Thiết bị không hỗ trợ camera trên trình duyệt.");
+  }
+  try {
+    video.srcObject = stream;
+    video.muted = true;
+    video.playsInline = true;
+    await video.play?.();
+    return stream;
+  } catch (error) {
+    stream.getTracks().forEach((track) => track.stop());
+    video.srcObject = null;
+    throw new Error("Camera playback failed", { cause: error });
+  }
+}
+
+export async function routeCameraDenial(error, { store, go }, isDestroyed) {
+  if (error?.name !== "NotAllowedError" && error?.name !== "PermissionDeniedError") {
+    return false;
+  }
+  await store?.updateProfile?.({ cameraPermission: "denied" });
+  if (!isDestroyed()) {
+    await go("a0c-quyen-camera", {
+      state: detectCameraDeniedState(globalThis.navigator?.userAgent),
+    });
+  }
+  return true;
+}
+
+export function createCameraRecoveryStage({ retry, back, doc }) {
+  let retrying = false;
+  const retryButton = createButton({
+    label: "Thử lại",
+    kind: "primary",
+    size: "lg",
+    onClick: () => {
+      if (!retrying) {
+        retrying = true;
+        retryButton.disabled = true;
+        retry();
+      }
+    },
+  });
+  return el("main", { className: "session-stage session-stage--step session-stage--with-actions" }, [
+    el("div", { className: "session-prompt", role: "status" }, [
+      el("p", { className: "session-prompt__text v2-hud-prompt--s" }, "Camera chưa khả dụng", doc),
+      el("p", { className: "b6-stage-note goi3-align-prompt" }, "Kiểm tra quyền camera và thiết bị.", doc),
+    ], doc),
+    el("div", { className: "b6-stage-actions" }, [
+      retryButton,
+      createButton({ label: "Quay lại", kind: "secondary", size: "lg", onClick: back }),
+    ], doc),
+  ], doc);
+}
 
 export function render(ctx) {
   const { params = {}, store, go, back } = ctx;
@@ -91,7 +152,7 @@ export function render(ctx) {
     "aria-labelledby": "b4-topbar-heading",
   });
 
-  let backdropNode = createSessionCameraBackdrop();
+  const backdropNode = createSessionCameraBackdrop();
   const topBarNode = createSessionTopBar({
     contextText: viewState.contextText,
     timerText: viewState.timerText,
@@ -162,7 +223,7 @@ export function render(ctx) {
   }
 
   function confirmBleedAndAdvance() {
-    if (destroyed || viewState.locked) {
+    if (destroyed || viewState.locked || (!isStatic && !ownedVisionHandle)) {
       return;
     }
     viewState = {
@@ -258,8 +319,7 @@ export function render(ctx) {
 
   function mountVideoBackdrop(videoEl) {
     const nextBackdrop = createSessionCameraBackdrop({ videoEl });
-    frame.replaceChild(nextBackdrop, backdropNode);
-    backdropNode = nextBackdrop;
+    frame.replaceChildren(nextBackdrop, topBarNode, mainStageEl);
   }
 
   async function startLiveOrFakeAlignment() {
@@ -267,7 +327,37 @@ export function render(ctx) {
       return;
     }
 
-    // 1. Luồng Cầm máu: tự xác nhận (mở camera nền nếu có, hoặc nền phòng trung tính khi fake có giá trị)
+    let videoEl = null;
+    let stream = null;
+    if (!isFake) {
+      videoEl = globalThis.document.createElement("video");
+      try {
+        stream = await openPracticeCamera(videoEl, 360);
+      } catch (error) {
+        if (destroyed) {
+          return;
+        }
+        if (await routeCameraDenial(error, ctx, () => destroyed) || destroyed) {
+          return;
+        }
+        frame.setAttribute("data-state", "camera-error");
+        frame.replaceChildren(topBarNode, createCameraRecoveryStage({
+          retry: startLiveOrFakeAlignment,
+          back,
+        }));
+        return;
+      }
+      if (destroyed) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      if (frame.getAttribute("data-state") === "camera-error") {
+        frame.setAttribute("data-state", initialFixtureKey);
+      }
+      mountVideoBackdrop(videoEl);
+    }
+
+    // 1. Luồng Cầm máu: tự xác nhận
     if (moduleKey === "cam-mau") {
       if (isFake) {
         const existing = store?.getActiveVision?.();
@@ -283,44 +373,23 @@ export function render(ctx) {
         return;
       }
 
-      if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 360 } },
-            audio: false,
-          });
-          if (destroyed) {
-            stream.getTracks().forEach((t) => t.stop());
-            return;
-          }
-          const videoEl = globalThis.document.createElement("video");
-          videoEl.srcObject = stream;
-          videoEl.muted = true;
-          videoEl.playsInline = true;
-          await videoEl.play().catch(() => {});
-          mountVideoBackdrop(videoEl);
-
-          const camOnlyHandle = wrapSharedVisionHandle({
-            rawVision: {
-              meter: { reset() {}, resetCount() {} },
-              process() {
-                return null;
-              },
-              async restart() {},
-              async attach() {},
-              stop() {},
-              close() {},
-            },
-            video: videoEl,
-            stream,
-            isFake: false,
-          });
-          ownedVisionHandle = camOnlyHandle;
-          store?.setActiveVision?.(camOnlyHandle);
-        } catch {
-          // Giữ nền phòng sáng trung tính nếu máy tính không có webcam
-        }
-      }
+      const camOnlyHandle = wrapSharedVisionHandle({
+        rawVision: {
+          meter: { reset() {}, resetCount() {} },
+          process() {
+            return null;
+          },
+          async restart() {},
+          async attach() {},
+          stop() {},
+          close() {},
+        },
+        video: videoEl,
+        stream,
+        isFake: false,
+      });
+      ownedVisionHandle = camOnlyHandle;
+      store?.setActiveVision?.(camOnlyHandle);
       return;
     }
 
@@ -387,38 +456,12 @@ export function render(ctx) {
 
     // Mở camera trước + khởi chạy MediaPipe Pose thật từ web/vision/pose.js
     try {
-      if (!navigator?.mediaDevices?.getUserMedia) {
-        throw new Error("Thiết bị không hỗ trợ camera trên trình duyệt.");
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "user",
-          width: { ideal: 640 },
-          height: { ideal: 360 },
-        },
-        audio: false,
-      });
-
-      if (destroyed) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-
       await store?.updateProfile?.({ cameraPermission: "granted" });
 
-      const videoEl = globalThis.document.createElement("video");
-      videoEl.srcObject = stream;
-      videoEl.muted = true;
-      videoEl.playsInline = true;
-      await videoEl.play();
-
       if (destroyed) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
-
-      mountVideoBackdrop(videoEl);
 
       const measureBrightness = createVideoBrightnessMeter();
       const { createVision } = await import("../../../../vision/pose.js");
@@ -467,18 +510,16 @@ export function render(ctx) {
       });
 
       await sharedHandle.attach(videoEl);
-    } catch (err) {
+    } catch {
       if (destroyed) {
         return;
       }
-      if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
-        await store?.updateProfile?.({ cameraPermission: "denied" });
-        const ua = String(globalThis.navigator?.userAgent || "");
-        const deniedState = /iPhone|iPad|iPod/i.test(ua)
-          ? "tu-choi-ios"
-          : "tu-choi-android";
-        go("a0c-quyen-camera", { state: deniedState });
-        return;
+      if (ownedVisionHandle) {
+        ownedVisionHandle.close();
+        store?.clearActiveVision?.();
+        ownedVisionHandle = null;
+      } else {
+        stream.getTracks().forEach((track) => track.stop());
       }
       viewState = {
         ...viewState,
