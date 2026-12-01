@@ -415,9 +415,8 @@ export async function mountSessionScreen(ctx, screenCfg) {
     activeProg?.activeVariant ||
     (moduleId === "cam-mau" ? "mac-dinh" : "duoi-nuoc");
 
-  const levelRaw = Number(
-    params.cap || params.level || fakeMeta?.level || sessionConfigFromStore?.level || 2
-  );
+  const defaultLevel = ctx.fixturePreview ? fakeMeta?.level || sessionConfigFromStore?.level || 2 : 1;
+  const levelRaw = Number(params.cap || params.level || defaultLevel);
   const level = levelRaw === 1 || levelRaw === 3 ? levelRaw : 2;
   const skillId = params.skill || sessionConfigFromStore?.skillId || null;
 
