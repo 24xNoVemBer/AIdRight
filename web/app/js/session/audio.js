@@ -56,6 +56,7 @@ function pickVietnameseVoice(synth) {
  *   rateWarnDelayMs?: number,
  *   repeatCooldownMs?: number,
  *   onSpeakingChange?: (speaking: boolean) => void,
+ *   onUnavailable?: () => void,
  *   AudioContextClass?: any,
  *   speechSynth?: any,
  *   SpeechUtteranceClass?: any,
@@ -97,8 +98,12 @@ export function createSessionAudio(options = {}) {
   const nowFn = options.nowFn || (() => Date.now());
 
   let audioCtx = null;
+  let resumePending = false;
   let metronomeTimer = null;
   let metronomeRunning = false;
+  let metronomeUnavailable = false;
+  let speechUnavailable = false;
+  let activeUtterance = null;
   let speaking = false;
   let destroyed = false;
   let beatCount = 0;
@@ -135,25 +140,47 @@ export function createSessionAudio(options = {}) {
         audioCtx = null;
       }
     }
-    if (audioCtx && audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
-      try {
-        const res = audioCtx.resume();
-        if (res && typeof res.catch === "function") {
-          res.catch(() => {});
-        }
-      } catch {
-        // iOS yêu cầu cử chỉ chạm trước khi resume
-      }
-    }
     return audioCtx;
   }
 
+  function reportMetronomeUnavailable() {
+    if (!destroyed && !metronomeUnavailable) {
+      metronomeUnavailable = true;
+      stopMetronome();
+      options.onUnavailable?.();
+    }
+  }
+
+  function tryResume(ctx, onFailure) {
+    if (resumePending) {
+      return;
+    }
+    try {
+      resumePending = true;
+      Promise.resolve(ctx.resume()).then(
+        () => { resumePending = false; },
+        () => {
+          resumePending = false;
+          onFailure();
+        }
+      );
+    } catch {
+      resumePending = false;
+      onFailure();
+    }
+  }
+
   function triggerBeep() {
-    if (destroyed || !metronomeEnabled || voiceVolume <= 0) {
+    if (destroyed || metronomeUnavailable || !metronomeEnabled || voiceVolume <= 0) {
       return false;
     }
     const ctx = ensureAudioContext();
-    if (!ctx || typeof ctx.createOscillator !== "function" || typeof ctx.createGain !== "function") {
+    if (!ctx || ctx.state === "closed" || typeof ctx.createOscillator !== "function" || typeof ctx.createGain !== "function") {
+      reportMetronomeUnavailable();
+      return false;
+    }
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+      tryResume(ctx, reportMetronomeUnavailable);
       return false;
     }
     try {
@@ -185,22 +212,19 @@ export function createSessionAudio(options = {}) {
       beatCount += 1;
       return true;
     } catch {
+      reportMetronomeUnavailable();
       return false;
     }
   }
 
   function startMetronome() {
-    if (destroyed || !metronomeEnabled || metronomeRunning) {
+    if (destroyed || metronomeUnavailable || !metronomeEnabled || voiceVolume <= 0 || metronomeTimer !== null) {
       return;
     }
-    metronomeRunning = true;
-    triggerBeep();
-    if (typeof setTimer === "function") {
+    metronomeRunning = triggerBeep();
+    if (!metronomeUnavailable && typeof setTimer === "function") {
       metronomeTimer = setTimer(() => {
-        if (!metronomeRunning || destroyed) {
-          return;
-        }
-        triggerBeep();
+        metronomeRunning = triggerBeep();
       }, METRONOME_INTERVAL_MS);
     }
   }
@@ -215,7 +239,7 @@ export function createSessionAudio(options = {}) {
 
   function speak(text, { priority = false, atMs = nowFn() } = {}) {
     const clean = String(text || "").trim();
-    if (destroyed || !clean || voiceVolume <= 0) {
+    if (destroyed || speechUnavailable || !clean || voiceVolume <= 0) {
       return false;
     }
 
@@ -229,10 +253,9 @@ export function createSessionAudio(options = {}) {
 
     lastSpokenText = clean;
     lastSpokenAtMs = atMs;
-    spokenHistory.push({ text: clean, atMs, priority });
-
     if (!synth || typeof synth.speak !== "function") {
-      return true;
+      reportSpeechUnavailable();
+      return false;
     }
 
     try {
@@ -250,16 +273,40 @@ export function createSessionAudio(options = {}) {
         utter.voice = viVoice;
       }
 
-      utter.onstart = () => setSpeaking(true);
-      utter.onend = () => setSpeaking(false);
-      utter.onerror = () => setSpeaking(false);
+      utter.onstart = () => {
+        if (!destroyed && !speechUnavailable) {
+          activeUtterance = utter;
+          spokenHistory.push({ text: clean, atMs, priority });
+          setSpeaking(true);
+        }
+      };
+      utter.onend = () => {
+        if (activeUtterance === utter) {
+          activeUtterance = null;
+          setSpeaking(false);
+        }
+      };
+      utter.onerror = (event) => {
+        utter.onend();
+        if (event?.error !== "canceled" && event?.error !== "interrupted") {
+          reportSpeechUnavailable();
+        }
+      };
 
-      setSpeaking(true);
       synth.speak(utter);
-      return true;
+      return !speechUnavailable;
     } catch {
-      setSpeaking(false);
+      reportSpeechUnavailable();
       return false;
+    }
+  }
+
+  function reportSpeechUnavailable() {
+    if (!destroyed && !speechUnavailable) {
+      speechUnavailable = true;
+      activeUtterance = null;
+      setSpeaking(false);
+      options.onUnavailable?.();
     }
   }
 
@@ -351,11 +398,22 @@ export function createSessionAudio(options = {}) {
     }
     if (typeof patch.voiceVolume === "number") {
       voiceVolume = Math.max(0, Math.min(100, patch.voiceVolume));
+      if (voiceVolume === 0) {
+        stopMetronome();
+      }
     }
   }
 
   function unlock() {
-    ensureAudioContext();
+    if (!metronomeEnabled || metronomeUnavailable || voiceVolume <= 0) {
+      return;
+    }
+    const ctx = ensureAudioContext();
+    if (ctx?.state === "suspended" || ctx?.state === "interrupted") {
+      tryResume(ctx, () => {
+        if (metronomeTimer !== null) reportMetronomeUnavailable();
+      });
+    }
   }
 
   function destroy() {

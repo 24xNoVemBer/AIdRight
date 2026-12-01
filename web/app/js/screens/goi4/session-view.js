@@ -54,7 +54,7 @@ function presentViewState(viewState) {
   };
 }
 
-function computeRenderSignature(viewState, audioPlaying) {
+function computeRenderSignature(viewState, audioPlaying, audioUnavailable) {
   const segKey = Array.isArray(viewState.progress?.segments)
     ? viewState.progress.segments.join(",")
     : "";
@@ -84,6 +84,7 @@ function computeRenderSignature(viewState, audioPlaying) {
     segKey,
     viewState.progress?.valueText || "",
     audioPlaying ? "audio:1" : "audio:0",
+    audioUnavailable,
     actKey,
   ].join("::");
 }
@@ -125,8 +126,15 @@ function buildHudProps(viewState, { audioPlaying = false, showCameraScene = true
   };
 }
 
-function decorateHudDom(hud, viewState, { onAction = null, doc } = {}) {
+function decorateHudDom(hud, viewState, { onAction = null, audioUnavailable = false, doc } = {}) {
   hud.setAttribute("data-screen-state", viewState.stateKey || "");
+
+  if (audioUnavailable && viewState.status !== "danger") {
+    hud.querySelector(".session-topbar__right")?.appendChild(el("span", {
+      className: "session-topbar__timer",
+      role: "status",
+    }, "Không phát được lời nhắc", doc));
+  }
 
   const stage = hud.querySelector(".session-stage");
   if (stage) {
@@ -177,6 +185,7 @@ export function createB6HudRenderer(initialViewState, options = {}) {
   } = options;
 
   let currentAudioPlaying = Boolean(options.audioPlaying);
+  let currentAudioUnavailable = false;
   let lastSignature = "";
 
   const initialView = presentViewState(initialViewState);
@@ -188,10 +197,11 @@ export function createB6HudRenderer(initialViewState, options = {}) {
 
   const hud = createSessionHud(initialProps);
 
-  function applyState(rawViewState, audioPlaying = currentAudioPlaying) {
+  function applyState(rawViewState, audioPlaying = currentAudioPlaying, audioUnavailable = currentAudioUnavailable) {
     const viewState = presentViewState(rawViewState);
     currentAudioPlaying = Boolean(audioPlaying);
-    const sig = computeRenderSignature(viewState, currentAudioPlaying);
+    currentAudioUnavailable = Boolean(audioUnavailable);
+    const sig = computeRenderSignature(viewState, currentAudioPlaying, currentAudioUnavailable);
     if (sig === lastSignature) {
       return hud;
     }
@@ -204,12 +214,12 @@ export function createB6HudRenderer(initialViewState, options = {}) {
     });
 
     hud.update(nextProps);
-    decorateHudDom(hud, viewState, { onAction, doc });
+    decorateHudDom(hud, viewState, { onAction, audioUnavailable: currentAudioUnavailable, doc });
     return hud;
   }
 
   // Khởi tạo trang trí lần đầu
-  lastSignature = computeRenderSignature(initialView, currentAudioPlaying);
+  lastSignature = computeRenderSignature(initialView, currentAudioPlaying, currentAudioUnavailable);
   decorateHudDom(hud, initialView, { onAction, doc });
 
   return {
@@ -452,6 +462,11 @@ export async function mountSessionScreen(ctx, screenCfg) {
     onSpeakingChange: (speaking) => {
       if (!destroyed && engine && renderer) {
         renderer.applyState(engine.getState(), speaking);
+      }
+    },
+    onUnavailable: () => {
+      if (!destroyed && engine && renderer) {
+        renderer.applyState(engine.getState(), audio.isSpeaking(), true);
       }
     },
   });
