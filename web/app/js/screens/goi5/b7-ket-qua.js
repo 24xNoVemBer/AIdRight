@@ -141,27 +141,24 @@ function buildMetricsCard(result) {
 
   let rows = [];
   if (result.module === "cam-mau") {
-    const holdSec =
-      m.holdDurationSec !== undefined && m.holdDurationSec !== null
-        ? m.holdDurationSec
-        : result.durationSec;
-    const lifts = m.liftCount !== undefined && m.liftCount !== null ? m.liftCount : 0;
-    const offSec =
-      m.offTargetSec !== undefined && m.offTargetSec !== null ? m.offTargetSec : 0;
+    const isMissing = (v) => v === undefined || v === null;
+    const missingEl = () =>
+      el("span", { className: "metric-list__value metric-list__value--muted" }, "chưa đo");
+    const row = (label, value, suffix) =>
+      el("li", { className: "metric-list__row" }, [
+        el("span", { className: "metric-list__label" }, label),
+        isMissing(value)
+          ? missingEl()
+          : el("span", { className: "metric-list__value" }, [
+              tnum(suffix === null ? formatMmSs(value) : value),
+              ...(suffix ? [suffix] : []),
+            ]),
+      ]);
 
     rows = [
-      el("li", { className: "metric-list__row" }, [
-        el("span", { className: "metric-list__label" }, "Thời gian giữ ép"),
-        el("span", { className: "metric-list__value" }, [tnum(formatMmSs(holdSec))]),
-      ]),
-      el("li", { className: "metric-list__row" }, [
-        el("span", { className: "metric-list__label" }, "Số lần nhấc tay"),
-        el("span", { className: "metric-list__value" }, [tnum(lifts), " lần"]),
-      ]),
-      el("li", { className: "metric-list__row" }, [
-        el("span", { className: "metric-list__label" }, "Ép lệch chỗ"),
-        el("span", { className: "metric-list__value" }, [tnum(offSec), " giây"]),
-      ]),
+      row("Thời gian giữ ép", m.holdDurationSec, null),
+      row("Số lần nhấc tay", m.liftCount, " lần"),
+      row("Ép lệch chỗ", m.offTargetSec, " giây"),
     ];
   } else {
     rows = [
@@ -203,10 +200,16 @@ function buildMetricsCard(result) {
       ]),
       el("li", { className: "metric-list__row" }, [
         el("span", { className: "metric-list__label" }, "Tay rời ngực"),
-        el("span", { className: "metric-list__value" }, [
-          tnum(m.handsOffCount ?? 0),
-          " lần",
-        ]),
+        m.handsOffCount !== null && m.handsOffCount !== undefined
+          ? el("span", { className: "metric-list__value" }, [
+              tnum(m.handsOffCount),
+              " lần",
+            ])
+          : el(
+              "span",
+              { className: "metric-list__value metric-list__value--muted" },
+              "chưa đo"
+            ),
       ]),
       el("li", { className: "metric-list__row" }, [
         el("span", { className: "metric-list__label" }, "Độ sâu ép"),

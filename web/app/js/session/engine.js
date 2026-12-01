@@ -59,7 +59,16 @@ function buildFiveSegments(doneCount, hasCurrent = true) {
   });
 }
 
-function dangerMetaForCode(code, isCompressStep) {
+// Lời "Bé …" là bản V1 chỉ đúng cho tre-em; biến thể khác ẩn dòng lý do (chờ MED-01).
+function dangerMetaForCode(code, isCompressStep, variant) {
+  const meta = dangerMetaForCodeRaw(code, isCompressStep);
+  if (variant !== "tre-em" && /^Bé /.test(meta.reason)) {
+    return { ...meta, reason: "" };
+  }
+  return meta;
+}
+
+function dangerMetaForCodeRaw(code, isCompressStep) {
   switch (code) {
     case "doll_lifted":
       return {
@@ -259,7 +268,7 @@ export function createSessionEngine(rawOptions = {}) {
     }
     flushWarnEpisode();
     const step = currentStep();
-    const meta = dangerMetaForCode(code, step.kind === "cpr-compressions");
+    const meta = dangerMetaForCode(code, step.kind === "cpr-compressions", protocol.variant);
     const atSec = Math.round(elapsedActiveSec);
 
     activeDanger = {
@@ -1080,7 +1089,8 @@ export function createSessionEngine(rawOptions = {}) {
     if (activeDanger) {
       const meta = dangerMetaForCode(
         activeDanger.code,
-        step.kind === "cpr-compressions"
+        step.kind === "cpr-compressions",
+        protocol.variant
       );
       const isBleed = protocol.module === "cam-mau";
       const clockVal = formatClockSec(elapsedActiveSec);

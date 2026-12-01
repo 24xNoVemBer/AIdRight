@@ -245,7 +245,8 @@ test("Lỗi nguy hiểm (nhấc nạn nhân, bỏ qua ép tim, dừng ép > 10s,
   );
   assert.equal(
     liftRun.states[dangerIdx].danger?.reason,
-    "Bé cần được ép tim ngay"
+    "",
+    "Biến thể duoi-nuoc: ẩn lời 'Bé …' (V1) cho đến khi MED-01 duyệt"
   );
 
   // Ngay sau khi hạ nạn nhân đủ 1 giây -> bắt buộc sang "đã sửa" ("Tốt. Tiếp tục ép tim")
