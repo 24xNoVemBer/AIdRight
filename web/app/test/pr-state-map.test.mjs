@@ -55,7 +55,7 @@ test("projects L3 neutrally, keeps fatal metadata and thermal/audio notices", ()
   const l3 = toPracticeVM(base({ level: 3, stateKey: "dung-nhip", status: "ok", prompt: SESSION_COPY.level3SilentPrompt, rateRing: { visible: true } }));
   assert.equal(l3.state, "l3");
   assert.equal(l3.chip.kind, "neutral");
-  assert.equal(l3.prompt.text, SESSION_COPY.level3SilentPrompt);
+  assert.equal(l3.prompt.text, "Đang đo");
   assert.equal(l3.ring.still, true);
   assert.deepEqual(l3.progress, ["todo", "todo", "todo", "todo", "todo"]);
   const fatal = toPracticeVM(base({ status: "danger", danger: { badge: "✕ LỖI NGUY HIỂM", command: "Ép lại", note: "Dừng phiên" } }));
@@ -65,8 +65,6 @@ test("projects L3 neutrally, keeps fatal metadata and thermal/audio notices", ()
   assert.equal(thermal.band.label, "MÁY ĐANG NÓNG");
   assert.equal(toPracticeVM(base(), { notice: "Khong phat duoc loi nhac" }).notice, "Khong phat duoc loi nhac");
 });
-
-
 
 test("reads the L1 consecutive-pass streak without changing progress", () => {
   const store = { getProgress: () => ({ skills: { skillA: { streak: 2 } } }) };

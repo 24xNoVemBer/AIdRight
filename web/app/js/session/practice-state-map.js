@@ -103,7 +103,7 @@ export function toPracticeVM(engineState = {}, ctx = {}) {
   }
   if (l3) {
     return { ...base, state: "l3", chip: { kind: "neutral", label: "Đang đo" },
-      prompt: promptVM(SESSION_COPY.level3SilentPrompt),
+      prompt: { ...promptVM("Đang đo"), size: "l" },
       caption: null,
       ring: state.rateRing?.visible ? { visible: true, still: true, tempoMs: null } : null,
       band: null };

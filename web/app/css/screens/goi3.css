@@ -543,6 +543,10 @@
 }
 
 /* B4 keeps all instructions in the coach; only the camera guide overlays media. */
+.goi3-session[data-screen="b4-can-chinh"] {
+  --coach-w: clamp(240px, 29.86%, 300px);
+}
+
 .goi3-session[data-screen="b4-can-chinh"] .practice__center {
   flex: 0 0 auto;
   align-items: stretch;
@@ -551,6 +555,8 @@
 }
 
 .goi3-session[data-screen="b4-can-chinh"] .practice__prompt {
+  font-size: 16px;
+  line-height: 1.22;
   text-align: left;
 }
 
