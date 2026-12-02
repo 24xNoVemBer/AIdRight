@@ -60,6 +60,10 @@ test("C07 at B4 Cầm máu retries camera in place and returns to calibration", 
   assert.equal(win.location.hash, originalHash);
   assert.equal(store.getActiveVision().stream, stream);
   assert.ok(root.querySelector(".goi3-bleed-actions"));
+  assert.ok(root.querySelector(".practice__title")?.textContent.trim());
+  assert.equal(root.querySelector(".practice__prompt")?.textContent.trim(), "Đưa khăn vào trong khung");
+  assert.equal(root.querySelectorAll(".practice__check").length, 3);
+  assert.ok(button(root, "Tôi đã làm được"));
   assert.equal(button(root, "Thử lại"), undefined);
   await router.back();
   assert.match(win.location.hash, /^#\/a1-module\?/);

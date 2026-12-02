@@ -345,6 +345,7 @@ export function render(ctx) {
       if (frame.getAttribute("data-state") === "camera-error") {
         frame.setAttribute("data-state", initialFixtureKey);
         attachPracticeShell();
+        syncAlignmentDom();
       }
       mountVideoBackdrop(videoEl);
     }
