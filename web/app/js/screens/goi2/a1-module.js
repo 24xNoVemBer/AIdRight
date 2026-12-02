@@ -31,7 +31,8 @@ export function render(ctx = {}) {
   const { snapshot, fromFixture } = resolveGoi2StateSnapshot(
     "a1-module",
     params,
-    store
+    store,
+    ctx.fixturePreview
   );
 
   let currentSource = fromFixture ? snapshot : store || snapshot;

@@ -140,7 +140,20 @@ export function hasLiveStoreActivity(stateSnapshot) {
 /**
  * Quyết định dùng snapshot mẫu Figma (?state=... khi chụp ảnh trên store trắng) hay đọc trực tiếp từ store.
  */
-export function resolveGoi2StateSnapshot(screenId, params = {}, store = null) {
+export function resolveGoi2StateSnapshot(screenId, params = {}, store = null, fixturePreview = false) {
+  if (fixturePreview && params.state) {
+    const snapshot = createGoi2FixtureState(screenId, params.state);
+    if (screenId === "a1-module" && params.state === "hoan-thanh") {
+      const levels = snapshot.progress.cpr.variants["duoi-nuoc"].levels;
+      levels["1"].state = "done";
+      levels["1"].pct = 100;
+      levels["2"].state = "done";
+      levels["2"].pct = 100;
+      levels["3"].state = "current";
+    }
+    return { snapshot, fromFixture: true };
+  }
+
   const liveSnap =
     store && typeof store.getState === "function"
       ? store.getState()

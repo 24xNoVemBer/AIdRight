@@ -200,6 +200,29 @@ export const SAMPLE_RESULT_A2_BLEED_DANGER = Object.freeze(
   })
 );
 
+export const SAMPLE_RESULT_UNSCORED = Object.freeze(
+  normalizeSessionResult({
+    ...SAMPLE_RESULT_FAIL,
+    id: "sample-b7-unscored",
+    steps: SAMPLE_RESULT_FAIL.steps.map((step) => ({ ...step, status: "unscored", detail: undefined })),
+    metrics: {},
+    dangerErrors: [],
+    timeline: [],
+    comparisonText: null,
+    recommendedSkill: null,
+  })
+);
+
+export const SAMPLE_RESULT_MISSING_METRICS = Object.freeze(
+  normalizeSessionResult({
+    ...SAMPLE_RESULT_PASS,
+    id: "sample-b7-missing-metrics",
+    metrics: {},
+    comparisonText: null,
+    unlockedLevel: null,
+  })
+);
+
 /**
  * Sinh 4 bản ghi lịch sử khớp nguyên văn Figma A2 Tiến độ (77:150) với mốc Hôm nay / Hôm qua.
  * @param {Date} [referenceDate]
@@ -240,6 +263,8 @@ const FIXTURE_BY_B7_STATE = Object.freeze({
   "chua-dat": SAMPLE_RESULT_FAIL,
   "cam-mau": SAMPLE_RESULT_BLEED_PASS,
   "gian-doan": SAMPLE_RESULT_INTERRUPTED,
+  "chua-cham": SAMPLE_RESULT_UNSCORED,
+  "thieu-chi-so": SAMPLE_RESULT_MISSING_METRICS,
 });
 
 const ALL_FIXTURE_RESULTS = Object.freeze([
@@ -249,6 +274,8 @@ const ALL_FIXTURE_RESULTS = Object.freeze([
   SAMPLE_RESULT_INTERRUPTED,
   SAMPLE_RESULT_A2_CPR_WARN,
   SAMPLE_RESULT_A2_BLEED_DANGER,
+  SAMPLE_RESULT_UNSCORED,
+  SAMPLE_RESULT_MISSING_METRICS,
 ]);
 
 export function getB7FixtureByState(state) {
