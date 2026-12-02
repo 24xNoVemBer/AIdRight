@@ -3,6 +3,25 @@
    100% sử dụng biến từ tokens.css, không mã màu cứng.
    ========================================================================== */
 
+:root {
+  --app-safe-area-top: env(safe-area-inset-top, 0px);
+  --app-safe-area-right: env(safe-area-inset-right, 0px);
+  --app-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --app-safe-area-left: env(safe-area-inset-left, 0px);
+}
+
+/* Safe-area variables are overridable by viewport QA to simulate device cutouts. */
+#app-root[data-orientation="portrait"] > .app-frame,
+#app-root[data-orientation="portrait"] > .app-frame--scroll {
+  padding-top: var(--app-safe-area-top);
+  padding-right: var(--app-safe-area-right);
+  padding-left: var(--app-safe-area-left);
+}
+
+#app-root[data-orientation="portrait"] > .app-frame--scroll {
+  padding-bottom: var(--app-safe-area-bottom);
+}
+
 /* 1. Chế độ tắt khung (?frame=0) — sát mép để chụp ảnh đúng kích thước */
 body[data-framed="false"] {
   margin: 0;

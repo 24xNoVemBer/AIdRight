@@ -32,8 +32,8 @@ test("UI-04F3: goi1.css chừa đáy cho phần tử cuộn thật #main-content
 
   // Xác nhận .fab-115 đặt cách đáy .app-frame 80px (64px tab-bar + 16px) và cao 64px,
   // nên đỉnh FAB nằm cao hơn đáy .app-scroll đúng 80px.
-  assert.match(componentsCss, /\.tab-bar\s*\{[^}]*height:\s*64px;/s);
-  assert.match(componentsCss, /\.fab-115\s*\{[^}]*bottom:\s*80px;[^}]*height:\s*64px;/s);
+  assert.match(componentsCss, /\.tab-bar\s*\{[^}]*height:\s*calc\(64px\s*\+\s*var\(--app-safe-area-bottom,\s*0px\)\);/s);
+  assert.match(componentsCss, /\.fab-115\s*\{[^}]*bottom:\s*calc\(80px\s*\+\s*var\(--app-safe-area-bottom,\s*0px\)\);[^}]*height:\s*64px;/s);
   assert.match(componentsCss, /\.app-frame\s*\{[^}]*flex-direction:\s*column;[^}]*overflow:\s*hidden;/s);
   assert.match(componentsCss, /\.app-scroll\s*\{[^}]*flex:\s*1;[^}]*overflow-y:\s*auto;/s);
 

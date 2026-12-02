@@ -569,7 +569,9 @@ a[aria-disabled="true"] {
 
 .tab-bar {
   width: 100%;
-  height: 64px;
+  height: calc(64px + var(--app-safe-area-bottom, 0px));
+  box-sizing: border-box;
+  padding-bottom: var(--app-safe-area-bottom, 0px);
   flex-shrink: 0;
   background-color: var(--v2-bg-surface);
   border-top: 1px solid var(--color-border-default);
@@ -623,8 +625,8 @@ a[aria-disabled="true"] {
 
 .fab-115 {
   position: absolute;
-  right: var(--space-16);
-  bottom: 80px; /* 64px tab bar + 16px clearance */
+  right: calc(var(--space-16) + var(--app-safe-area-right, 0px));
+  bottom: calc(80px + var(--app-safe-area-bottom, 0px)); /* 64px tab bar + 16px clearance */
   width: 64px;
   height: 64px;
   border-radius: var(--radius-full);
