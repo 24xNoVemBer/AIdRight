@@ -111,7 +111,7 @@ export function toPracticeVM(engineState = {}, ctx = {}) {
   if (state.hudMode === "bleed" && state.holdTimer?.visible) {
     return { ...base, state: "hold", chip: { kind: "measuring", label: "Đang đo" },
       prompt: promptVM(state.prompt),
-      caption: state.holdTimer.elapsedText || "0:00", actions: mapActions(state.actions, stateKey) };
+      caption: state.holdTimer.elapsedText || "0:00" };
   }
   if (state.status === "warn") {
     return { ...base, state: "warning", chip: { kind: "warning", label: "Cảnh báo" },

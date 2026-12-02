@@ -267,7 +267,7 @@ test("C11 Cầm máu: đếm xuôi tnum, không hiện mốc giữ ép (chờ ME
   const live = await startLive(t, {
     route: "b6-cam-mau", module: "cam-mau", variant: "mac-dinh", cap: 2,
   });
-  live.feed(45, { signals: { hands_on_chest: true, hand_lifted: false } });
+  live.feed(45, { signals: { hands_on_chest: true, hand_lifted: false, off_target: false } });
   const coach = live.root.querySelector('.practice[data-state="hold"] .practice__coach');
   assert.ok(coach, "đang ở bước giữ ép");
   const timer = coach.querySelector('.practice__caption[role="timer"]');

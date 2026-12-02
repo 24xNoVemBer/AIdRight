@@ -7,7 +7,9 @@
 import { el } from "../components/dom.js";
 import { createButton } from "../components/button.js";
 import { SCREEN_MANIFEST, getScreenEntry } from "../screens/manifest.js";
-import { resolveScenarioMeta } from "../session/fake-vision.js";
+import { isFakeVisionRequested, resolveScenarioMeta } from "../session/fake-vision.js";
+import { createStorage } from "./storage.js";
+import { createStore } from "./store.js";
 import {
   evaluateVariantProgress,
   normalizeModuleId,
@@ -23,6 +25,8 @@ const PRACTICE_FLOW_IDS = new Set([
   "b6-cpr",
   "b6-cam-mau",
 ]);
+const SESSION_RESULT_ROUTES = new Set(["b7-tom-tat", "b7-ket-qua"]);
+const PRACTICE_SESSION_IDS = new Set(["b6-cpr", "b6-cam-mau", "b6x"]);
 
 /**
  * Tách chuỗi hash dạng `#/<id>?state=...` thành `{ id, params }`.
@@ -420,7 +424,7 @@ function lockedLevelRedirect(id, params, store, session) {
   const level = Number(rawLevel) === 3 ? 3 : 2;
   const inSession = id === "b6-cpr" || id === "b6-cam-mau";
   const defaultModule = id === "b6-cam-mau" ? "cam-mau" : "cpr";
-  const fakeMeta = params.fake && inSession
+  const fakeMeta = isFakeVisionRequested(params.fake) && inSession
     ? resolveScenarioMeta(params.fake, defaultModule)
     : null;
   const module = normalizeModuleId(
@@ -429,7 +433,7 @@ function lockedLevelRedirect(id, params, store, session) {
       : params.module || session?.module || defaultModule)
   );
   const rawVariant =
-    fakeMeta?.variant || params.variant || session?.variant || store?.getProgress?.(module)?.activeVariant;
+    params.variant || fakeMeta?.variant || session?.variant || store?.getProgress?.(module)?.activeVariant;
   const variant = normalizeVariantId(module, rawVariant);
   if (evaluateVariantProgress(store, module, variant).levels[level].unlocked) {
     return null;
@@ -479,7 +483,9 @@ export function createRouter(options) {
 
   const probeModuleExists = createBrowserModuleProbe();
   const historyStack = [];
+  const sampleResultStores = new Map();
   let activeInstance = null;
+  let activeSampleStore = null;
   let currentHash = "";
   let navSeq = 0;
   let started = false;
@@ -569,15 +575,30 @@ export function createRouter(options) {
     const normalizedHash = buildHash(id, params);
 
     const fixturePreview = new URLSearchParams(pageSearch).get("preview") === "fixtures";
+    const fakeRequested = isFakeVisionRequested(params.fake);
+    const entry = getScreenEntry(id, manifest);
+    const sampleResultStore = SESSION_RESULT_ROUTES.has(id) ? sampleResultStores.get(params.id) : null;
+    const isSample = fixturePreview || fakeRequested || Boolean(sampleResultStore);
+    // Seed each sample flow from the current learner snapshot; writes stay in memory.
+    const screenStore = isSample ? sampleResultStore || activeSampleStore || createStore({
+      initialState: store?.getState?.(),
+      storage: createStorage({ indexedDB: null, localStorage: null }),
+    }) : store;
     const session = !fixturePreview && PRACTICE_FLOW_IDS.has(id)
-      ? store?.getRuntime?.("sessionConfig", null)
+      ? screenStore?.getRuntime?.("sessionConfig", null)
       : null;
     const runtimeLevel = Number(session?.level);
     const screenParams =
       !params.cap && !params.level && (runtimeLevel === 2 || runtimeLevel === 3)
         ? { module: session.module, variant: session.variant, ...params, cap: String(runtimeLevel) }
         : params;
-    const redirectHash = fixturePreview ? null : lockedLevelRedirect(id, screenParams, store, session);
+    // Station screens have their own sync storage. Do not enter them from a sample URL.
+    let redirectHash = null;
+    if (isSample && entry?.goi === 6) {
+      redirectHash = buildHash("home");
+    } else if (!fixturePreview || fakeRequested) {
+      redirectHash = lockedLevelRedirect(id, screenParams, screenStore, session);
+    }
     if (redirectHash) {
       // Thay mục lịch sử trình duyệt để nút Back không quay lại link bị khoá.
       if (win?.history?.replaceState) {
@@ -588,7 +609,6 @@ export function createRouter(options) {
       return renderHash(redirectHash, { pushHistory, backParams });
     }
 
-    const entry = getScreenEntry(id, manifest);
     if (entry?.goi) {
       await ensurePackageStylesheet(doc, entry.goi);
     }
@@ -599,6 +619,7 @@ export function createRouter(options) {
     }
 
     cleanupActiveScreen();
+    activeSampleStore = isSample ? screenStore : null;
 
     if (pushHistory && currentHash && currentHash !== normalizedHash) {
       const caller = parseHash(currentHash);
@@ -618,8 +639,14 @@ export function createRouter(options) {
       entry,
       params: { ...screenParams },
       fixturePreview,
-      store,
-      go,
+      sampleResult: Boolean(sampleResultStore),
+      store: screenStore,
+      go: isSample && PRACTICE_SESSION_IDS.has(id) ? (target, next, options) => {
+        if (SESSION_RESULT_ROUTES.has(target) && next?.id) {
+          sampleResultStores.set(next.id, screenStore);
+        }
+        return go(target, next, options);
+      } : go,
       back,
     };
 
@@ -748,6 +775,8 @@ export function createRouter(options) {
         win.removeEventListener("hashchange", handleHashChange);
       }
       cleanupActiveScreen();
+      activeSampleStore = null;
+      sampleResultStores.clear();
       started = false;
     },
   };

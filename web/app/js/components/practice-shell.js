@@ -109,8 +109,9 @@ export function createPracticeShell(root, handlers = {}) {
     });
     renderChanged(caption, [state === "hold", vm.caption], () => {
       caption.hidden = !vm.caption;
-      caption.setAttribute("class", state === "hold" ? "practice__caption tnum" : "practice__caption");
-      if (state === "hold") {
+      const isHoldTimer = state === "hold" && Boolean(vm.caption);
+      caption.setAttribute("class", isHoldTimer ? "practice__caption tnum" : "practice__caption");
+      if (isHoldTimer) {
         caption.setAttribute("role", "timer");
         caption.setAttribute("aria-live", "off");
       } else {

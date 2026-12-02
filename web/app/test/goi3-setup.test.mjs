@@ -58,7 +58,7 @@ function createFakeWin() {
   };
 }
 
-function createGoi3Router({ doc, root, store, win }) {
+function createGoi3Router({ doc, root, store, win, onScreenStore }) {
   return createRouter({
     root,
     store,
@@ -67,7 +67,8 @@ function createGoi3Router({ doc, root, store, win }) {
     manifest: SCREEN_MANIFEST,
     moduleLoader: async (_modulePath, entry) => {
       if (GOI3_MODULES[entry.id]) {
-        return GOI3_MODULES[entry.id];
+        const screen = GOI3_MODULES[entry.id];
+        return { ...screen, render(ctx) { onScreenStore?.(ctx.store); return screen.render(ctx); } };
       }
       throw new Error(`Stubbed placeholder for ${entry.id}`);
     },
@@ -440,9 +441,11 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
 
   const store = createTestStore();
   const win = createFakeWin();
-  const router = createGoi3Router({ doc, root, store, win });
+  let sampleStore;
+  const router = createGoi3Router({ doc, root, store, win, onScreenStore: (value) => { sampleStore = value; } });
 
   await store.setProgress("cpr", "duoi-nuoc", 1, { state: "done", pct: 100 }); // seed: đạt Cấp 1 -> mở Cấp 2
+  await store.updateSettings({ voiceVolume: 0 });
 
   // 1. B1: chọn "Búp bê tập CPR", lưu vào store và chuyển sang B2
   await router.go("b1-dao-cu", { module: "cpr", cap: "2", fake: "1" });
@@ -457,11 +460,11 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
   b1NextBtn.click();
   await new Promise((r) => setTimeout(r, 30));
 
-  assert.equal(store.getProfile().lastProp.cpr, "bup-be");
+  assert.equal(sampleStore.getProfile().lastProp.cpr, "bup-be");
+  assert.equal(store.getProfile().lastProp.cpr, "goi");
   assert.equal(win.location.hash.startsWith("#/b2-dat-may"), true);
 
   // 2. B2: thử khi âm lượng = 0 -> hiện cảnh báo loa tắt -> bấm "Tôi nghe rõ rồi" + pin yếu 24% -> bấm "Vẫn tiếp tục" -> sang B3
-  await store.updateSettings({ voiceVolume: 0 });
   await router.go("b2-dat-may", {
     module: "cpr",
     prop: "bup-be",
@@ -498,7 +501,8 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
   }
 
   assert.equal(win.location.hash.startsWith("#/b6-cpr"), true);
-  const handedOffVision = store.getActiveVision();
+  const handedOffVision = sampleStore.getActiveVision();
+  assert.equal(store.getActiveVision(), null);
   assert.notEqual(handedOffVision, null, "Phải giữ sẵn đối tượng vision trong store cho B6");
   assert.equal(typeof handedOffVision.setOnFrame, "function");
   assert.equal(typeof handedOffVision.attach, "function");
@@ -511,7 +515,7 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
   assert.equal(receivedInB6.length, 1);
   assert.equal(receivedInB6[0].person_found, true);
   handedOffVision.close();
-  store.clearActiveVision();
+  sampleStore.clearActiveVision();
 
   // 4. Luồng Cầm máu: tự xác nhận ở B4 -> đếm ngược B5 -> sang đúng id "b6-cam-mau"
   await router.go("b4-can-chinh", {
@@ -534,10 +538,10 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
   }
   assert.equal(win.location.hash.startsWith("#/b6-cam-mau"), true);
 
-  const bleedVision = store.getActiveVision();
+  const bleedVision = sampleStore.getActiveVision();
   assert.notEqual(bleedVision, null);
   bleedVision.close();
-  store.clearActiveVision();
+  sampleStore.clearActiveVision();
 
   // 5. Khi người tập bấm thoát/quay lại ở B4 (không vào B5/B6), vision phải được đóng sạch
   let closedCalled = false;
@@ -554,14 +558,14 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
     },
     isFake: true,
   });
-  store.setActiveVision(trackedHandle);
+  sampleStore.setActiveVision(trackedHandle);
   await router.go("b4-can-chinh", { module: "cpr", fake: "1" });
   await new Promise((r) => setTimeout(r, 25));
   const pauseBackBtn = root.querySelector(".practice__pause-btn");
   pauseBackBtn.click();
   await new Promise((r) => setTimeout(r, 25));
   assert.equal(closedCalled, true);
-  assert.equal(store.getActiveVision(), null);
+  assert.equal(sampleStore.getActiveVision(), null);
 
   router.stop();
 });

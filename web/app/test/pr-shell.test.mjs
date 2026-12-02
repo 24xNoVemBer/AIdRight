@@ -140,6 +140,28 @@ test("Fake Vision Cầm máu Cấp 2 mở ở Giữ ép", async (t) => {
   assert.match(coach.querySelector('.practice__caption[role="timer"]').textContent, /^0:\d\d$/);
 });
 
+test("a fake attempt ended before the first frame keeps unmeasured metrics null", async (t) => {
+  installDomShim();
+  for (const [module, fake] of [["cpr", "dung-nhip"], ["cam-mau", "dang-giu"]]) {
+    const results = [];
+    const store = { addSessionResult: async (result) => { results.push(result); return result; } };
+    const root = await mountSessionScreen({
+      id: `b6-${module}`, params: { fake, cap: 1 }, store,
+    }, { defaultModule: module });
+    t.after(() => root.destroy());
+    root.querySelector(".practice__pause-btn").click();
+    root.querySelector('[data-action="end"]').click();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const [result] = results;
+    assert.equal(result.outcome, "interrupted");
+    const metrics = module === "cpr"
+      ? ["meanRateBpm", "inTargetPct", "longestPauseSec", "handsOffCount"]
+      : ["holdDurationSec", "liftCount", "offTargetSec"];
+    for (const key of metrics) assert.equal(result.metrics[key], null, key);
+  }
+});
+
 test("fixture L3 giữ điều khiển Tiếp tục và Kết thúc khi tạm dừng", async () => {
   const root = await renderFixture("dung-nhip", { cap: 3 });
   root.querySelector(".practice__pause-btn").click();

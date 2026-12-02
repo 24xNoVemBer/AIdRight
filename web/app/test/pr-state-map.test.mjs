@@ -48,7 +48,7 @@ test("maps lost, unscored, paused and hold states", () => {
   const hold = toPracticeVM(base({ stateKey: "dang-giu", hudMode: "bleed", status: "ok", holdTimer: { visible: true, elapsedText: "0:12" }, actions: [{ id: "end", label: "Kết thúc" }], prompt: SESSION_COPY.bleedHoldPrompt }));
   assert.equal(hold.state, "hold");
   assert.equal(hold.caption, "0:12");
-  assert.equal(hold.actions[0].label, "Kết thúc");
+  assert.deepEqual(hold.actions, []);
 });
 
 test("projects L3 neutrally, keeps fatal metadata and thermal/audio notices", () => {

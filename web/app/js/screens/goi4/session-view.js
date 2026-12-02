@@ -19,6 +19,7 @@ import { getGoi4Fixture } from "../../fixtures/goi4.js";
 import { createCameraRecoveryStage, openPracticeCamera, routeCameraDenial } from "../goi3/b4-can-chinh.js";
 import { pickSessionFlowParams } from "../goi3/shared.js";
 import { toPracticeVM } from "../../session/practice-state-map.js";
+import { isFakeVisionRequested } from "../../session/fake-vision.js";
 import {
   createSessionEngine,
   createFakeVision,
@@ -234,6 +235,7 @@ export function createB6HudRenderer(initialViewState, options = {}) {
 function createB6PracticeRenderer(root, handlers, context) {
   const shell = createPracticeShell(root, handlers);
   let unavailable = false;
+  let elapsedTimer = null;
 
   function applyState(viewState, audioPlaying = false, audioUnavailable = unavailable) {
     unavailable = audioUnavailable;
@@ -257,16 +259,29 @@ function createB6PracticeRenderer(root, handlers, context) {
     });
     root.setAttribute("data-screen-state", projected.stateKey || "");
     const timerText = viewState.timerText || [viewState.timerPrefix, viewState.timerValue].filter(Boolean).join(" ");
+    const currentTimer = { timerText, timerAriaLabel: viewState.timerAriaLabel };
+    const manuallyPaused = vm.state === "paused" && vm.actions.some(({ id }) => id === "resume-manual");
+    if (viewState.timerPrefix === SESSION_COPY.timerElapsedPrefix || (!viewState.paused && viewState.timerText)) {
+      elapsedTimer = currentTimer;
+    }
+    const timer = manuallyPaused ? elapsedTimer || currentTimer : currentTimer;
+    const awaitingBleedSignal = context.awaitingBleedSignal?.() &&
+      ["hold", "unscored", "l3"].includes(vm.state);
+    if (awaitingBleedSignal) {
+      vm.chip = { kind: "neutral", label: "Chưa đo" };
+      vm.caption = null;
+      if (isL3) vm.prompt = { text: "Chưa đo", size: "m" };
+    }
     const showStep = !isL3 && vm.state !== "stopped" && projected.stateKey !== "gian-doan";
     shell.update({
       ...vm,
       audioPlaying,
-      hidePause: vm.state === "paused" && !vm.actions.some(({ id }) => id === "resume-manual"),
+      hidePause: vm.state === "paused" && !manuallyPaused,
       stepLabel: showStep ? vm.stepLabel : "",
       streak: vm.streak ?? (vm.level === 1 && context.skillId ? { n: 0, of: 3 } : null),
-      timerText: vm.notice ? "" : timerText,
+      timerText: vm.notice && !manuallyPaused ? "" : timer.timerText,
       caption: vm.state === "lost" ? viewState.prompt : vm.caption,
-      timerAriaLabel: viewState.timerAriaLabel,
+      timerAriaLabel: timer.timerAriaLabel,
       progressValueText: projected.progress?.valueText,
       fatalReason: viewState.danger?.reason,
     });
@@ -404,16 +419,14 @@ export async function mountSessionScreen(ctx, screenCfg) {
   const store = ctx?.store || null;
   const doc = globalThis.document;
 
-  const hasExplicitState = Boolean(params.state) && !params.fake && !params.live;
+  const isFakeMode = isFakeVisionRequested(params.fake);
+  const hasExplicitState = Boolean(params.state) && !isFakeMode && !params.live;
 
   // =========================================================================
   // CHẾ ĐỘ 1: HIỂN THỊ TRẠNG THÁI TĨNH (?state=...) CHO CHỤP ẢNH & KIỂM TRA
   // =========================================================================
   if (hasExplicitState) {
-    const fixture = getGoi4Fixture(ctx.id, params.state);
-    const activeFixture = fixture.stateKey === "dang-giu" && !fixture.actions.length
-      ? { ...fixture, actions: [{ id: "end", label: "Kết thúc", kind: "secondary" }] }
-      : fixture;
+    const activeFixture = getGoi4Fixture(ctx.id, params.state);
     const pausedFixture = {
       ...activeFixture,
       stateKey: "mat-khung",
@@ -474,7 +487,6 @@ export async function mountSessionScreen(ctx, screenCfg) {
   // =========================================================================
   // CHẾ ĐỘ 2 & 3: PHIÊN TẬP ĐỘNG (FAKE VISION THỜI GIAN THỰC HOẶC CAMERA THẬT)
   // =========================================================================
-  const isFakeMode = Boolean(params.fake);
   const fakeMeta = isFakeMode
     ? resolveScenarioMeta(params.fake, screenCfg.defaultModule)
     : null;
@@ -532,6 +544,8 @@ export async function mountSessionScreen(ctx, screenCfg) {
   let wakeLockSentinel = null;
   let engine = null;
   let renderer = null;
+  let hasBleedMeasurements = false;
+  let hasFakeCprMeasurements = false;
 
   const audio = createSessionAudio({
     metronomeEnabled: settings.metronomeEnabled !== false,
@@ -555,8 +569,16 @@ export async function mountSessionScreen(ctx, screenCfg) {
     }
     audio.stopMetronome();
 
+    const missingMetrics = moduleId === "cam-mau" && !hasBleedMeasurements
+      ? { holdDurationSec: null, liftCount: null, offTargetSec: null }
+      : isFakeMode && !hasFakeCprMeasurements && moduleId === "cpr"
+        ? { longestPauseSec: null, handsOffCount: null }
+        : null;
+    const recordedResult = missingMetrics
+      ? { ...result, metrics: { ...result.metrics, ...missingMetrics } }
+      : result;
     resultSave = (async () => {
-      const savedResult = await store?.addSessionResult?.(result) || result;
+      const savedResult = await store?.addSessionResult?.(recordedResult) || recordedResult;
       await updateLevel1StreakInStore(store, savedResult);
       return savedResult;
     })();
@@ -631,7 +653,8 @@ export async function mountSessionScreen(ctx, screenCfg) {
       return;
     }
     if (actionId === "end") {
-      if (!engine.getState().actions.some(({ id }) => id === "end")) {
+      const state = engine.getState();
+      if (!state.paused || !state.actions.some(({ id }) => id === "end")) {
         return;
       }
       endRequested = true;
@@ -668,7 +691,14 @@ export async function mountSessionScreen(ctx, screenCfg) {
   };
 
   // Xác định có mở camera thật hay dùng cảnh phòng sáng trung tính (fake / không có camera)
-  let sharedVision = !isFakeMode ? store?.getActiveVision?.() || null : null;
+  let sharedVision = store?.getActiveVision?.() || null;
+  if (sharedVision?.isFake) {
+    // B4 only uses this source for calibration. B6 chooses its own simulation.
+    sharedVision.close?.();
+    store?.clearActiveVision?.();
+    sharedVision = null;
+  }
+  if (isFakeMode) sharedVision = null;
   let cameraReady = isFakeMode;
 
   const practice = el("div", {}, null, doc);
@@ -680,6 +710,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
     onAction: handleLiveAction,
   }, {
     level, module: moduleId, variant, skillId: engine.protocol.skillId, store, tempoMs: audio.intervalMs,
+    awaitingBleedSignal: () => moduleId === "cam-mau" && !isFakeMode && !hasBleedMeasurements,
   });
   renderer.applyState(engine.getState(), audio.isSpeaking(), audio.hasUnavailableOutput());
 
@@ -689,6 +720,12 @@ export async function mountSessionScreen(ctx, screenCfg) {
   function onVisionFrame(msg) {
     if (destroyed) {
       return;
+    }
+    if (moduleId === "cam-mau" && msg.person_found) {
+      // CPR Pose frames cannot establish that a Cầm máu hold is safe or on target.
+      if (typeof msg.signals?.hand_lifted !== "boolean" || typeof msg.signals?.off_target !== "boolean") {
+        return;
+      }
     }
     if (skeletonCanvas && settings.skeletonEnabled) {
       if (videoEl?.videoWidth && videoEl?.videoHeight &&
@@ -703,6 +740,10 @@ export async function mountSessionScreen(ctx, screenCfg) {
       );
     }
     const nextState = engine.onFrame(msg);
+    if (msg.person_found && !nextState.paused) {
+      if (moduleId === "cam-mau") hasBleedMeasurements = true;
+      else if (isFakeMode) hasFakeCprMeasurements = true;
+    }
     audio.syncState(nextState);
     renderer.applyState(nextState, audio.isSpeaking());
   }
@@ -845,7 +886,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
           } else if ("onFrame" in visionInstance) {
             visionInstance.onFrame = onVisionFrame;
           }
-        } else {
+        } else if (moduleId === "cpr") {
           const { createVision } = await import("../../../../vision/pose.js");
           if (destroyed) {
             return;

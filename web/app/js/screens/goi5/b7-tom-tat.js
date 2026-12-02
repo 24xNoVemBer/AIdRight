@@ -169,7 +169,7 @@ export function render(ctx) {
       onClick: () => goToDetail(),
     },
     [
-      el("p", { className: "b7-summary__label" }, fromStore ? "Kết quả" : "Kết quả · Mẫu"),
+      el("p", { className: "b7-summary__label" }, fromStore && !ctx.sampleResult ? "Kết quả" : "Kết quả · Mẫu"),
       el("p", { className: "b7-summary__headline" }, buildB7SummaryHeadline(result)),
       el("p", { className: "b7-summary__hint" }, "Cầm máy lên để xem chi tiết."),
       el("div", { className: "b7-summary__actions" }, [detailBtn]),

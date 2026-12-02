@@ -351,7 +351,7 @@ export function render(ctx) {
   }
   const { retryParams, moduleParams } = buildB7NavigationTargets(result);
   const backNav = createBackNav("Quay lại", () => ctx.back());
-  const sampleLabel = fromStore ? null : el("p", { className: "result-header__meta" }, "Mẫu");
+  const sampleLabel = fromStore && !ctx.sampleResult ? null : el("p", { className: "result-header__meta" }, "Mẫu");
 
   // 1. Trạng thái phiên bị gián đoạn (Figma 79:311 — không tính chưa đạt, không trừ tiến độ)
   if (result.outcome === "interrupted") {

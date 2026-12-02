@@ -33,7 +33,7 @@ for (const module of ["cpr", "cam-mau"]) {
       onFrame({
         t: i / 30,
         person_found: true,
-        signals: { hands_on_chest: true, hand_lifted: false },
+        signals: { hands_on_chest: true, hand_lifted: false, off_target: false },
       });
     }
     if (module === "cpr") {
@@ -52,9 +52,10 @@ for (const module of ["cpr", "cam-mau"]) {
       assert.ok(resume, "C05 must offer resuming the same attempt");
       resume.click();
       assert.equal(store.getResults().length, 1);
-      root.querySelector(".practice__pause-btn").click();
     }
 
+    assert.ok(!action("end"));
+    root.querySelector(".practice__pause-btn").click();
     const end = action("end");
     assert.ok(end, "The live End action must be available");
     end.click();
@@ -77,4 +78,76 @@ for (const module of ["cpr", "cam-mau"]) {
     assert.deepEqual(store.getResults({ includeInterrupted: false }), [savedOlder]);
     assert.equal(resolveComparisonText(store, result), null);
   });
+}
+
+for (const [module, variant] of [
+  ["cpr", "nguoi-lon"], ["cpr", "tre-em"], ["cpr", "duoi-nuoc"], ["cam-mau", "mac-dinh"],
+]) {
+  for (const cap of [1, 2, 3]) {
+    test(`C05 is the End entry for ${module}/${variant} level ${cap} without Vision measurements`, async (t) => {
+      const doc = installDomShim();
+      const root = doc.createElement("div");
+      const store = createStore({ storage: createStorage({ indexedDB: null, localStorage: null }) });
+      await store.updateSettings({ voiceVolume: 0 });
+      const router = createRouter({ root, store, doc, win: { location: { search: "", hash: "" } } });
+      t.after(() => router.stop());
+      let emitFrame;
+      store.setActiveVision({
+        video: doc.createElement("video"),
+        setFrameHandler(handler) { emitFrame = handler; },
+        stop() {},
+      });
+      for (let level = 1; level < cap; level += 1) {
+        await store.setProgress(module, variant, level, { state: "done", pct: 100 });
+      }
+      const before = store.getProgress(module, variant);
+      await router.go(module === "cpr" ? "b6-cpr" : "b6-cam-mau", { module, variant, cap });
+      const action = (id) => root.querySelector(`[data-action="${id}"]`);
+
+      if (module === "cam-mau") {
+        // The CPR Pose adapter has no bleed-specific measurements.
+        for (let i = 0; i <= 6000; i += 1) {
+          emitFrame({ t: i / 30, person_found: true, signals: { hands_on_chest: true } });
+        }
+        assert.equal(root.querySelector(".schip__label")?.textContent, "Chưa đo");
+        assert.ok(!root.querySelector('.practice__caption[role="timer"]'));
+      }
+
+      assert.deepEqual(store.getResults(), []);
+      assert.ok(!action("end"));
+      if (module === "cpr") {
+        for (let i = 0; i < 180; i += 1) {
+          emitFrame({ t: i / 30, person_found: true, signals: { hands_on_chest: true } });
+        }
+      }
+      const elapsed = root.querySelector(".practice__timer")?.textContent;
+      const elapsedAria = root.querySelector(".practice__timer")?.getAttribute("aria-label");
+      if (module === "cpr") {
+        assert.match(elapsed, /0:0[56]/);
+        assert.match(elapsedAria, /đã tập/i);
+      }
+      root.querySelector(".practice__pause-btn").click();
+      assert.equal(root.querySelector(".practice").getAttribute("data-state"), "paused");
+      assert.equal(root.querySelector(".practice__timer")?.textContent, elapsed);
+      assert.equal(root.querySelector(".practice__timer")?.getAttribute("aria-label"), elapsedAria);
+      assert.ok(action("resume-manual"));
+      action("end").click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const [result] = store.getResults();
+      assert.equal(result.outcome, "interrupted");
+      assert.equal(result.level, cap);
+      assert.equal(result.variant, variant);
+      assert.equal(result.interruptionReason, "Người tập chọn kết thúc");
+      assert.equal(result.unlockedLevel, null);
+      if (module === "cam-mau") {
+        for (const metric of ["holdDurationSec", "liftCount", "offTargetSec"]) {
+          assert.equal(result.metrics[metric], null);
+        }
+      }
+      assert.ok(root.querySelector(`[data-result-id="${result.id}"]`));
+      assert.equal(new URLSearchParams(router.getCurrentHash().split("?")[1]).get("id"), result.id);
+      assert.deepEqual(store.getProgress(module, variant), before);
+    });
+  }
 }
