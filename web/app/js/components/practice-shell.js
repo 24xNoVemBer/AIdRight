@@ -1,6 +1,7 @@
 import { createButton } from "./button.js";
 import { el, svgEl } from "./dom.js";
 import { renderPracticeBand } from "./practice-band.js";
+import { renderPracticeChecklist } from "./practice-checklist.js";
 import { renderPracticeHeader } from "./practice-header.js";
 import { renderPracticeRing } from "./practice-ring.js";
 import { createSessionDangerOverlay } from "./session-danger-overlay.js";
@@ -17,6 +18,16 @@ export function createPracticeShell(root, handlers = {}) {
   const step = node("h2", "practice__step");
   const ring = node("div", "practice__ring-slot");
   ring.hidden = true;
+  const align = svgEl("svg", {
+    className: "practice__align-icon", viewBox: "0 0 96 96", fill: "none",
+    "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round",
+    "aria-hidden": "true",
+  }, [
+    svgEl("circle", { cx: 48, cy: 48, r: 44, fill: "var(--v2-bg-surface)", stroke: "var(--v2-border-default)" }, null, doc),
+    svgEl("path", { d: "M26 38v-8a4 4 0 0 1 4-4h8M70 38v-8a4 4 0 0 0-4-4h-8M26 58v8a4 4 0 0 0 4 4h8M70 58v8a4 4 0 0 1-4 4h-8M14 42l5 6-5 6M82 42l-5 6 5 6", stroke: "currentColor" }, null, doc),
+    svgEl("circle", { cx: 48, cy: 40, r: 6, fill: "var(--v2-border-default)", stroke: "currentColor" }, null, doc),
+    svgEl("path", { d: "M37 62a11 11 0 0 1 22 0z", fill: "var(--v2-border-default)", stroke: "currentColor" }, null, doc),
+  ], doc);
   const signalLost = el("div", {
     className: "practice__signal-lost", "aria-hidden": "true", hidden: true,
   }, svgEl("svg", {
@@ -28,7 +39,7 @@ export function createPracticeShell(root, handlers = {}) {
   ], doc), doc);
   const prompt = el("p", { className: "practice__prompt", role: "status", "aria-atomic": "true" }, null, doc);
   const caption = node("p", "practice__caption");
-  const center = node("div", "practice__center", [ring, signalLost, prompt, caption]);
+  const center = node("div", "practice__center", [ring, signalLost, align, prompt, caption]);
   const checklist = node("ul", "practice__checklist");
   const actions = node("div", "practice__actions");
   const band = node("div", "practice-band");
@@ -109,10 +120,7 @@ export function createPracticeShell(root, handlers = {}) {
       caption.textContent = vm.caption || "";
     });
     renderChanged(checklist, vm.checklist ?? null, () => {
-      checklist.hidden = !vm.checklist?.length;
-      checklist.replaceChildren(...(vm.checklist || []).map(({ id, label, status }) => el(
-        "li", { className: "practice__check", "data-check": id, "data-status": status }, label, doc
-      )));
+      renderPracticeChecklist(checklist, vm.checklist ?? [], handlers.onCheckToggle);
     });
     renderChanged(actions, [state, vm.actions], () => {
       actions.hidden = !vm.actions?.length;

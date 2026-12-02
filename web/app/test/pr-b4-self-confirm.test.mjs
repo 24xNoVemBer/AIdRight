@@ -35,26 +35,36 @@ test("B4 Cầm máu starts with neutral empty checkboxes, never detection crosse
   const rows = screen.querySelectorAll(".practice__check");
   assert.equal(rows.length, 3);
   assert.ok(rows.every((row) => row.querySelector("button")?.getAttribute("aria-pressed") === "false"));
+  assert.ok(rows.every((row) => row.getAttribute("data-status") === "pending"));
+  assert.ok(rows.every((row) => row.querySelector(".practice__check-icon")?.textContent === ""));
   assert.doesNotMatch(screen.textContent, /✕|×|Chưa thấy/);
   assert.equal(screen.querySelector(".setup-condition__icon"), null);
   const button = rows[0].querySelector("button");
   assert.match(button.textContent, /Thấy hai bàn tay/);
+  button.focus();
   button.click();
   const checked = screen.querySelectorAll(".practice__check")[0].querySelector("button");
   assert.equal(checked.getAttribute("aria-pressed"), "true");
-  assert.match(checked.textContent, /☑/);
+  assert.equal(checked.querySelector(".practice__check-icon").textContent, "✓");
+  assert.equal(screen.ownerDocument.activeElement, checked);
 });
 
-test("B4 Cầm máu keeps the self-confirm CTA advancing to B5", async (t) => {
-  let next = null;
-  let resolveRoute;
-  const routeChanged = new Promise((resolve) => { resolveRoute = resolve; });
-  const { screen } = await renderBleed(t, (route) => { next = route; resolveRoute(route); });
-  const action = screen.querySelectorAll("button").find((button) => button.textContent.includes("Tôi đã làm được"));
-  assert.ok(action);
-  action.click();
-  await routeChanged;
-  assert.equal(next, "b5-muc-tieu");
+test("B4 Cầm máu advances only while all three rows are individually confirmed", async (t) => {
+  const routes = [];
+  const { screen } = await renderBleed(t, (route) => routes.push(route));
+  const click = (id) => screen.querySelector(`[data-check="${id}"] button`).click();
+  assert.doesNotMatch(screen.textContent, /Tôi đã làm được/);
+  click("cloth");
+  click("hands");
+  click("cloth");
+  click("wound");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.deepEqual(routes, []);
+  assert.equal(screen.getAttribute("data-locked"), "false");
+  click("cloth");
+  assert.equal(screen.getAttribute("data-locked"), "true");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.deepEqual(routes, ["b5-muc-tieu"]);
 });
 
 test("B4 camera pane contains no text and the calibration checklist is in the coach", async (t) => {
@@ -97,8 +107,10 @@ test("B4 CPR calibration uses tracker status glyph rows, not self-confirm contro
   assert.equal(rows.length, 3);
   assert.ok(rows.every((row) => !row.querySelector("button")));
   assert.ok(rows.every((row) => row.querySelector(".practice__check-icon")?.getAttribute("aria-hidden") === "true"));
-  assert.ok(rows.every((row) => row.classList.contains("practice__check--pending")));
+  assert.ok(rows.slice(0, 2).every((row) => row.classList.contains("practice__check--pending")));
+  assert.equal(rows[2].getAttribute("data-status"), "unknown");
+  assert.match(rows[2].textContent, /Chưa đọc được/);
+  assert.doesNotMatch(rows.map((row) => row.textContent).join(""), /✓/);
   assert.match(rows[0].textContent, /Chưa thấy hai vai/);
-  assert.ok(rows.every((row) => row.children.length === 2));
 });
 

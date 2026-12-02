@@ -34,8 +34,9 @@ test("fatal B6 đặt inert trên camera, header, coach và progress", async () 
   assert.equal(root.querySelector(".practice__fatal").hasAttribute("inert"), false);
 });
 
-async function mountLive(t, { go, storeOverrides } = {}) {
+async function mountLive(t, { go, storeOverrides, docOverrides } = {}) {
   const doc = installDomShim();
+  Object.assign(doc, docOverrides);
   const video = doc.createElement("video");
   let onFrame;
   const vision = { video, setFrameHandler(callback) { onFrame = callback; }, stop() {} };
@@ -44,6 +45,26 @@ async function mountLive(t, { go, storeOverrides } = {}) {
   t.after(() => root.destroy());
   return { root, video, onFrame };
 }
+
+test("B6 tập lại sau gián đoạn mở B4 thật với ngữ cảnh phiên đang tập", async (t) => {
+  let onVisibilityChange;
+  const routes = [];
+  const { root } = await mountLive(t, {
+    docOverrides: {
+      visibilityState: "hidden",
+      addEventListener: (name, listener) => {
+        if (name === "visibilitychange") onVisibilityChange = listener;
+      },
+    },
+    storeOverrides: {
+      getRuntime: () => ({ module: "cpr", variant: "nguoi-lon", level: 1, skillId: "ep-dung-nhip", prop: "goi" }),
+    },
+    go: (...args) => routes.push(args),
+  });
+  onVisibilityChange();
+  root.querySelector('[data-action="restart"]').click();
+  assert.deepEqual(routes, [["b4-can-chinh", { module: "cpr", variant: "nguoi-lon", cap: 1, skill: "ep-dung-nhip", prop: "goi" }]]);
+});
 
 test("B6 giữ cùng video qua C05 và mở đúng ID bản ghi interrupted", async (t) => {
   const saved = [];

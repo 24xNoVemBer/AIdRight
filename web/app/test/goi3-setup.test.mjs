@@ -163,7 +163,7 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
     "b3-xoay-ngang:xoay-ngang": ["Xoay ngang điện thoại"],
     "b3-xoay-ngang:tai-bo-nhan-dien": ["Đang chuẩn bị", "Đã tải", "4,5", "9", "MB"],
     "b3-xoay-ngang:loi-mang": ["Không tải được", "Mất kết nối mạng", "Thử lại"],
-    "b4-can-chinh:chua-dat": ["CPR · Chuẩn bị", "Chưa thấy hai vai", "Gối nằm trong khung", "Đủ sáng", "Lùi máy ra một chút, tôi chưa thấy vai bạn"],
+    "b4-can-chinh:chua-dat": ["CPR · Chuẩn bị", "Chưa thấy hai vai", "Đặt gối vào khung này", "Chưa đọc được", "Lùi máy ra một chút, tôi chưa thấy vai bạn"],
     "b4-can-chinh:dang-khoa": ["CPR · Chuẩn bị", "Thấy hai vai", "Giữ nguyên… Đã khoá vị trí"],
     "b4-can-chinh:cam-mau": ["Cầm máu · Chuẩn bị", "Thấy hai bàn tay", "Thấy dấu vết thương", "Khăn sạch", "Đưa khăn vào trong khung"],
     "b5-muc-tieu:muc-tieu-cap-1": ["CPR · Cấp 1 · Ép đúng nhịp", "Mục tiêu", "Ép 30 lần, 100–120 lần/phút", "2/3"],
@@ -222,8 +222,13 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
       assert.ok(accessibleName.length > 0, `Nút bấm thiếu nhãn trợ năng ở ${key}`);
     }
 
-    // B4 dùng camera-room-neutral.svg không scrim theo D-2; B5 giữ lớp tối 74%.
-    if (row.id === "b4-can-chinh" || row.id === "b5-muc-tieu") {
+    // B4 chỉ hiện guide trong suốt khi chưa có camera. B5 giữ lớp tối 74%.
+    if (row.id === "b4-can-chinh") {
+      const camera = root.querySelector(".practice__camera");
+      assert.ok(camera.querySelector(".practice__guide"), `Thiếu khung căn chỉnh ở ${key}`);
+      assert.equal(camera.querySelector("img"), null);
+      assert.equal(camera.querySelector(".session-camera__scrim"), null);
+    } else if (row.id === "b5-muc-tieu") {
       const sceneImg = root.querySelector(".session-camera__scene");
       const scrim = root.querySelector(".session-camera__scrim");
       assert.notEqual(sceneImg, null, `Thiếu nền phòng trung tính ở ${key}`);
@@ -231,11 +236,7 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
         sceneImg.getAttribute("src"),
         "./assets/scene/camera-room-neutral.svg"
       );
-      if (row.id === "b4-can-chinh") {
-        assert.equal(scrim, null, `B4 không được có lớp phủ tối theo D-2 ở ${key}`);
-      } else {
-        assert.notEqual(scrim, null, `Thiếu lớp phủ tối 74% ở ${key}`);
-      }
+      assert.notEqual(scrim, null, `Thiếu lớp phủ tối 74% ở ${key}`);
     }
   }
 
@@ -520,11 +521,12 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
     fast: "1",
   });
   await new Promise((r) => setTimeout(r, 25));
-  const selfConfirmBtn = [...root.querySelectorAll("button")].find((b) =>
-    b.textContent.includes("Tôi đã làm được")
-  );
-  assert.notEqual(selfConfirmBtn, null);
-  selfConfirmBtn.click();
+  assert.doesNotMatch(root.textContent, /Tôi đã làm được/);
+  for (const id of ["hands", "wound", "cloth"]) {
+    const row = root.querySelector(`[data-check="${id}"] button`);
+    assert.equal(row.getAttribute("aria-pressed"), "false");
+    row.click();
+  }
 
   const bleedDeadline = Date.now() + 3000;
   while (Date.now() < bleedDeadline && !win.location.hash.startsWith("#/b6-cam-mau")) {
@@ -555,7 +557,7 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
   store.setActiveVision(trackedHandle);
   await router.go("b4-can-chinh", { module: "cpr", fake: "1" });
   await new Promise((r) => setTimeout(r, 25));
-  const pauseBackBtn = root.querySelector(".session-pause-btn");
+  const pauseBackBtn = root.querySelector(".practice__pause-btn");
   pauseBackBtn.click();
   await new Promise((r) => setTimeout(r, 25));
   assert.equal(closedCalled, true);

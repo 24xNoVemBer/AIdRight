@@ -17,6 +17,7 @@ import { createPracticeShell } from "../../components/practice-shell.js";
 import { createSessionHud, resolveLevel } from "../../components/session-hud.js";
 import { getGoi4Fixture } from "../../fixtures/goi4.js";
 import { createCameraRecoveryStage, openPracticeCamera, routeCameraDenial } from "../goi3/b4-can-chinh.js";
+import { pickSessionFlowParams } from "../goi3/shared.js";
 import { toPracticeVM } from "../../session/practice-state-map.js";
 import {
   createSessionEngine,
@@ -643,9 +644,13 @@ export async function mountSessionScreen(ctx, screenCfg) {
           fake: fakeMeta.scenario,
         });
       } else {
-        ctx.go("b4-can-chinh", {
-          state: moduleId === "cam-mau" ? "cam-mau" : "dang-khoa",
-        });
+        sharedVision?.close?.();
+        if (sharedVision && sharedVision === store?.getActiveVision?.()) {
+          store.clearActiveVision?.();
+        }
+        ctx.go("b4-can-chinh", pickSessionFlowParams(params, {
+          module: moduleId, variant, cap: level, skill: skillId, prop,
+        }));
       }
       return;
     }

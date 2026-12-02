@@ -273,108 +273,6 @@
   transform: scaleX(-1);
 }
 
-.goi3-b4-main {
-  position: relative;
-  z-index: 2;
-  flex: 1;
-  padding: var(--space-16) var(--space-32);
-  display: grid;
-  grid-template-columns: 400px 1fr;
-  align-items: center;
-  gap: var(--space-24);
-}
-
-.goi3-align-box {
-  width: 400px;
-  height: 280px;
-  padding: var(--space-16);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-12);
-}
-
-.goi3-align-target {
-  width: 260px;
-  height: 164px;
-  border-radius: var(--radius-8);
-  background-color: var(--color-session-surface);
-  border: 2px dashed var(--color-session-border);
-  padding: var(--space-12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  transition: border-color var(--duration-fast) var(--ease-out);
-}
-
-.goi3-align-target--locked {
-  border: 1.5px solid var(--color-status-correct);
-}
-
-.goi3-align-target__label {
-  font-size: var(--font-size-app-body);
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--color-session-text-secondary);
-}
-
-.goi3-align-box__caption {
-  font-size: var(--font-size-app-body);
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--color-session-text-secondary);
-}
-
-.goi3-align-panel {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-12);
-}
-
-.goi3-condition-list {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-10);
-}
-
-.goi3-condition-btn {
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-8);
-  background-color: transparent;
-  color: inherit;
-  text-align: left;
-}
-
-.goi3-condition-btn:focus-visible {
-  outline: 2px solid var(--color-session-text);
-  outline-offset: 2px;
-}
-
-.goi3-align-prompt {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-  font-size: var(--font-size-session-bar);
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--color-session-text);
-}
-
-.goi3-align-prompt__check {
-  flex-shrink: 0;
-  color: var(--color-status-correct);
-}
-
-.goi3-bleed-actions:empty {
-  display: none;
-}
-
 /* --------------------------------------------------------------------------
    5. B5 Mục tiêu, tình huống & đếm ngược ngang (844 × 390)
    -------------------------------------------------------------------------- */
@@ -462,264 +360,38 @@
   background-color: var(--v2-bg-surface);
 }
 
-.goi3-session[data-v2-mode="practice"] .goi3-b4-main {
-  min-height: 0;
-  padding: var(--v2-space-8, 8px) var(--v2-space-24, 24px);
-  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
-  gap: var(--v2-space-24, 24px);
-}
-
-.goi3-session[data-v2-mode="practice"] .goi3-align-box {
-  width: 100%;
-  height: auto;
-  max-height: 100%;
-  min-height: 0;
-  padding: var(--v2-space-8, 8px);
-  gap: var(--v2-space-8, 8px);
-}
-
-.goi3-session[data-v2-mode="practice"] .goi3-align-target {
+.goi3-session .practice__guide {
+  --guide-ink: var(--v2-text-brand);
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(260px, 100%);
-  height: auto;
-  aspect-ratio: 260 / 164;
-  max-height: calc(100vh - 190px);
-  background-color: transparent;
-  border-color: var(--v2-text-brand);
+  opacity: 0.65;
 }
 
-.goi3-session[data-v2-mode="practice"] .goi3-align-target--locked {
-  border: 2px dashed var(--v2-status-success-ink);
+.goi3-session[data-locked="true"] .practice__guide {
+  --guide-ink: var(--v2-status-success-ink);
 }
 
-.goi3-session[data-v2-mode="practice"][data-module="cpr"] .goi3-align-target {
-  border: 0;
-  border-radius: 0;
-  background-color: transparent;
-  opacity: 0.55;
-  background-image:
-    linear-gradient(var(--v2-text-brand), var(--v2-text-brand)),
-    linear-gradient(var(--v2-text-brand), var(--v2-text-brand)),
-    linear-gradient(var(--v2-text-brand), var(--v2-text-brand)),
-    linear-gradient(var(--v2-text-brand), var(--v2-text-brand)),
-    linear-gradient(var(--v2-text-brand), var(--v2-text-brand)),
-    linear-gradient(var(--v2-text-brand), var(--v2-text-brand)),
-    linear-gradient(var(--v2-text-brand), var(--v2-text-brand)),
-    linear-gradient(var(--v2-text-brand), var(--v2-text-brand));
-  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
-  background-size: 22px 3px, 3px 22px, 22px 3px, 3px 22px, 22px 3px, 3px 22px, 22px 3px, 3px 22px;
+.goi3-session[data-module="cpr"] .practice__guide {
+  inset: 18px;
+  background:
+    linear-gradient(var(--guide-ink), var(--guide-ink)) top left / 22px 3px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) top left / 3px 22px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) top right / 22px 3px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) top right / 3px 22px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) bottom left / 22px 3px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) bottom left / 3px 22px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) bottom right / 22px 3px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) bottom right / 3px 22px;
   background-repeat: no-repeat;
 }
 
-.goi3-session[data-v2-mode="practice"][data-module="cpr"] .goi3-align-target--locked {
-  border: 0;
-}
-
-.goi3-session[data-v2-mode="practice"] .goi3-align-target__label,
-.goi3-session[data-v2-mode="practice"] .goi3-align-box__caption {
-  font-size: 14px;
-  color: var(--v2-text-secondary);
-}
-
-.goi3-session[data-v2-mode="practice"] .goi3-align-panel {
-  gap: var(--v2-space-8, 8px);
-}
-
-.goi3-session[data-v2-mode="practice"] .goi3-condition-list {
-  gap: var(--v2-space-4, 4px);
-  max-width: 100%;
-}
-
-/* hit >= 44 cho từng điều kiện bấm được */
-.goi3-session[data-v2-mode="practice"] .goi3-condition-btn {
-  min-height: var(--v2-size-touch-min, 44px);
-  max-width: 100%;
-  display: inline-flex;
-  align-items: center;
-}
-
-.goi3-session[data-v2-mode="practice"] .setup-condition {
-  min-height: 44px;
-  max-width: 100%;
-  background-color: var(--v2-bg-surface);
-  color: var(--v2-text-primary);
-  font-size: 16px;
-  font-weight: 600;
-  border-width: 2px;
-  border-color: var(--v2-status-warning-ink);
-}
-
-.goi3-session[data-v2-mode="practice"] .setup-condition--met {
-  border-color: var(--v2-status-success-ink);
-}
-
-.goi3-session[data-v2-mode="practice"] .goi3-align-prompt {
-  font-size: 18px;
-  color: var(--v2-text-primary);
-}
-
-.goi3-session[data-v2-mode="practice"] .goi3-align-prompt__check {
-  color: var(--v2-status-success-ink);
-}
-
-/* B4 keeps all instructions in the coach; only the camera guide overlays media. */
-.goi3-session[data-screen="b4-can-chinh"] {
-  --coach-w: clamp(240px, 29.86%, 300px);
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .practice__center {
-  flex: 0 0 auto;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: var(--v2-space-4, 4px);
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .practice__prompt {
-  font-size: 16px;
-  line-height: 1.22;
-  text-align: left;
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .practice__caption {
-  margin: 4px 0 6px;
-  font: 400 12px/16px var(--font-sans);
-  text-align: left;
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .practice__checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .practice__check {
-  margin: 0;
-}
-
-.goi3-session[data-screen="b4-can-chinh"][data-module="cpr"] .practice__check {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  padding: 0;
-  font: 400 13px/18px var(--font-sans);
-}
-
-.goi3-session[data-screen="b4-can-chinh"][data-module="cpr"] .practice__check-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  font: 600 13px/1 var(--font-sans);
-}
-
-@media (max-height: 379px) {
-  .goi3-session[data-screen="b4-can-chinh"][data-module="cpr"] .practice__check {
-    min-height: 24px;
-  }
-}
-
-@media (max-height: 339px) {
-  .goi3-session[data-screen="b4-can-chinh"][data-module="cpr"] .practice__check {
-    min-height: 20px;
-  }
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .practice__actions {
-  margin-block: 0;
-  gap: var(--v2-space-4, 4px);
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .practice__actions .btn {
-  min-height: var(--v2-size-touch-min, 44px);
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .practice__pause-btn.session-pause-btn {
-  width: auto;
-  height: auto;
-  min-width: var(--v2-size-touch-min, 44px);
-  min-height: var(--v2-size-touch-min, 44px);
-  padding-inline: 14px;
-  border: 1.5px solid var(--v2-border-default);
-  background-color: var(--v2-bg-surface);
-  border-radius: var(--v2-radius-12, 12px);
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .practice__band-slot {
-  display: none;
-}
-
-.goi3-session[data-screen="b4-can-chinh"] :is(.goi3-condition-btn, .goi3-condition-row) {
-  display: flex;
-  align-items: center;
-  gap: var(--v2-space-8, 8px);
-  width: 100%;
-  min-height: var(--v2-size-touch-min, 44px);
-  padding: var(--v2-space-4, 4px) var(--v2-space-8, 8px);
-  border: 1px solid var(--v2-border-default);
-  border-radius: var(--v2-radius-8, 8px);
-  background: transparent;
-  color: var(--v2-text-secondary);
-  font: 600 14px/1.2 var(--font-sans);
-  text-align: left;
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .goi3-condition-btn[aria-pressed="true"] {
-  border-color: var(--v2-status-success-ink);
-  color: var(--v2-text-primary);
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .goi3-condition-box {
-  display: inline-grid;
-  flex: 0 0 22px;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border: 1px solid currentColor;
-  border-radius: var(--v2-radius-4, 4px);
-  font: 18px/1 var(--font-sans), "Segoe UI Symbol", sans-serif;
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .goi3-condition-btn[aria-pressed="true"] .goi3-condition-box {
-  color: var(--v2-status-success-ink);
-}
-
-.goi3-session[data-screen="b4-can-chinh"] .goi3-condition-btn:focus-visible {
-  outline: 2px solid var(--v2-border-focus);
-  outline-offset: 2px;
-}
-
-@media (max-width: 639.98px) {
-  .goi3-session[data-screen="b4-can-chinh"] .practice__pause-btn.session-pause-btn {
-    width: var(--v2-size-touch-min, 44px);
-    height: var(--v2-size-touch-min, 44px);
-    padding: 0;
-  }
-}
-
-@media (max-width: 720px) {
-  .goi3-session[data-v2-mode="practice"] .goi3-b4-main {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    gap: var(--v2-space-12, 12px);
-    padding: var(--v2-space-8, 8px) var(--v2-space-16, 16px);
-  }
-
-  .goi3-session[data-v2-mode="practice"] .setup-condition {
-    padding: var(--v2-space-4, 4px) var(--v2-space-8, 8px);
-    font-size: 15px;
-  }
-
-  .goi3-session[data-v2-mode="practice"] .goi3-align-prompt {
-    font-size: 16px;
-  }
+.goi3-session[data-module="cam-mau"] .practice__guide {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(260px, calc(100% - 36px));
+  aspect-ratio: 260 / 164;
+  max-height: calc(100% - 36px);
+  border: 2px dashed var(--guide-ink);
+  border-radius: var(--v2-radius-8);
 }
 
 /* B5: lời dẫn, tình huống, đếm ngược theo R-HUD-TYPE 56/44/28 */

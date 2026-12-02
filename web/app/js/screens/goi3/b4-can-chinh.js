@@ -3,7 +3,7 @@
  * Figma: 80:59 (chưa đạt) · 80:84 (đang khoá) · 80:109 (Cầm máu).
  *
  * Quy tắc bắt buộc:
- * - Nền: luồng camera thật (lật gương) + lớp tối 74%; khi chụp ảnh / ?fake=1 dùng camera-room-neutral.svg + 74%.
+ * - Camera lật gương với đường căn chỉnh trong suốt.
  * - CPR: mở camera trước, chạy createVision(), đo độ sáng khung hình; đủ 3 điều kiện liên tục 2s thì khoá rồi sang B5.
  * - Câu nhắc sửa tư thế đọc bằng giọng nói (speechSynthesis, vi-VN nếu có) mỗi 6 giây.
  * - Cầm máu: dựng giao diện, điều kiện để người tập tự xác nhận.
@@ -16,7 +16,6 @@ import { createPracticeShell } from "../../components/practice-shell.js";
 import { B4_CAN_CHINH_FIXTURES } from "../../fixtures/goi3.js";
 import { detectCameraDeniedState } from "../goi1/onboarding-shared.js";
 import {
-  createSessionCameraBackdrop,
   isStaticStatePreview,
   pickSessionFlowParams,
   speakVietnamese,
@@ -142,7 +141,7 @@ export function render(ctx) {
 
   const settings = store?.getSettings?.() || { voiceVolume: 80 };
 
-  const initialFixtureKey = VALID_STATES.includes(params.state)
+  const initialFixtureKey = isStatic
     ? params.state
     : moduleKey === "cam-mau"
       ? "cam-mau"
@@ -152,19 +151,14 @@ export function render(ctx) {
   let viewState = {
     contextText: baseSpec.contextText,
     timerText: baseSpec.timerText,
-    locked: Boolean(baseSpec.locked),
-    frameLabel:
-      !isStatic && moduleKey === "cpr"
-        ? getCprPropCopy(propKey).frameBox
-        : baseSpec.frameLabel,
-    privacyLabel: baseSpec.privacyLabel,
+    locked: isStatic && baseSpec.locked,
     conditions: baseSpec.conditions.map((c) => ({ ...c, met: isStatic && c.met })),
     prompt: baseSpec.prompt,
   };
 
   if (!isStatic && moduleKey === "cpr" && propKey !== "goi") {
     viewState.conditions = viewState.conditions.map((c) =>
-      c.id === "prop" ? { ...c, label: getCprPropCopy(propKey).inFrameMet } : c
+      c.id === "prop" ? { ...c, label: getCprPropCopy(propKey).inFrameUnmet } : c
     );
   }
 
@@ -182,37 +176,18 @@ export function render(ctx) {
     contextText: viewState.contextText,
     timerText: viewState.timerText,
     onPause: () => {
-      forwardingVision = false;
       back();
     },
   });
-  const h1El = topBarNode.querySelector(".session-topbar__context");
-  if (h1El) {
-    h1El.id = "b4-topbar-heading";
-  }
-
-  const targetBoxEl = el(
-    "div",
-    {
-      className: viewState.locked
-        ? "goi3-align-target goi3-align-target--locked"
-        : "goi3-align-target",
-    }
-  );
+  const guide = el("div", { className: "practice__guide", "aria-hidden": "true" });
   let shell;
-  let checklistEl;
 
   function attachPracticeShell() {
     shell = createPracticeShell(frame, {
       onPause: () => { forwardingVision = false; back(); },
-      onAction: (id) => { if (id === "confirm") confirmBleedAndAdvance(); },
+      onCheckToggle: moduleKey === "cam-mau" ? toggleBleedCondition : undefined,
     });
-    const titleEl = frame.querySelector(".practice__title");
-    if (titleEl) titleEl.id = "b4-topbar-heading";
-    frame.querySelector(".practice__actions")?.classList.add("goi3-bleed-actions");
-    frame.querySelector(".practice__pause-btn")?.classList.add("session-pause-btn");
-    shell.cameraSlot.replaceChildren(createSessionCameraBackdrop({ scrim: false }), targetBoxEl);
-    checklistEl = frame.querySelector(".practice__checklist");
+    shell.overlaySlot.appendChild(guide);
   }
 
   attachPracticeShell();
@@ -231,18 +206,24 @@ export function render(ctx) {
     );
   }
 
+  function toggleBleedCondition(id) {
+    if (destroyed || viewState.locked) return;
+
+    viewState.conditions = viewState.conditions.map((condition) =>
+      condition.id === id ? { ...condition, met: !condition.met } : condition
+    );
+    syncAlignmentDom();
+    confirmBleedAndAdvance();
+  }
+
   function confirmBleedAndAdvance() {
-    if (destroyed || viewState.locked || (!isStatic && !ownedVisionHandle)) {
+    if (destroyed || viewState.locked || (!isStatic && !ownedVisionHandle) ||
+        !viewState.conditions.every((condition) => condition.met)) {
       return;
     }
     viewState = {
       ...viewState,
       locked: true,
-      conditions: viewState.conditions.map((c) => ({
-        ...c,
-        met: true,
-        label: c.metLabel || c.label,
-      })),
       prompt: B4_CAN_CHINH_FIXTURES["cam-mau"].lockedPrompt,
     };
     syncAlignmentDom();
@@ -252,68 +233,16 @@ export function render(ctx) {
 
   function syncAlignmentDom() {
     frame.setAttribute("data-locked", String(viewState.locked));
-    targetBoxEl.setAttribute(
-      "class",
-      viewState.locked
-        ? "goi3-align-target goi3-align-target--locked"
-        : "goi3-align-target"
-    );
-
-    const checklistLabel = (cond) => moduleKey === "cam-mau"
-      ? cond.metLabel || cond.label
-      : cond.label;
-
-    const conditionNodes = viewState.conditions.map((cond, index) => {
-      if (moduleKey === "cam-mau") {
-        const label = checklistLabel(cond);
-        const row = el("li", { className: "practice__check", "data-check": cond.id, "data-status": cond.met ? "ok" : "pending" }, [el("button", {
-          type: "button",
-          className: "goi3-condition-btn",
-          "aria-pressed": cond.met ? "true" : "false",
-          "aria-label": label,
-          onClick: () => {
-            const nextMet = !cond.met;
-            viewState.conditions[index] = { ...cond, met: nextMet, label };
-            const allMet = viewState.conditions.every((c) => c.met);
-            if (allMet) confirmBleedAndAdvance();
-            else {
-              viewState.locked = false;
-              viewState.prompt = B4_CAN_CHINH_FIXTURES["cam-mau"].prompt;
-              syncAlignmentDom();
-            }
-          },
-        }, [el("span", { className: "goi3-condition-box", "aria-hidden": "true" }, cond.met ? "☑" : "☐"), el("span", {}, label)])]);
-        return row;
-      }
-
-      const label = checklistLabel(cond);
-      const status = cond.status || (cond.met ? "ok" : "pending");
-      return el("li", {
-        className: `practice__check practice__check--${status}`,
-        "data-check": cond.id,
-        "data-status": status,
-      }, [
-        el("span", { className: "practice__check-icon", "aria-hidden": "true" }, status === "ok" ? "✓" : status === "unknown" ? "☼" : ""),
-        el("span", {}, label),
-      ]);
-    });
-
     shell.update({
       state: "calibrating", level: ctx.params?.cap || ctx.params?.level || 1, module: moduleKey,
       title: viewState.contextText, chip: { kind: "calibrating", label: "Đang căn chỉnh" },
       timerText: "", stepLabel: "",
       prompt: { text: viewState.prompt, glyph: viewState.locked ? "check" : null, size: "l" },
-      caption: viewState.privacyLabel, ring: null, progress: ["todo", "todo", "todo", "todo", "todo"],
-      checklist: viewState.conditions.map((cond) => ({ id: cond.id, label: checklistLabel(cond), status: cond.met ? "ok" : "pending" })),
-      actions: !isStatic && moduleKey === "cam-mau" ? [{ id: "confirm", label: B4_CAN_CHINH_FIXTURES["cam-mau"].confirmLabel, primary: true }] : [],
+      ring: null, progress: ["todo", "todo", "todo", "todo", "todo"],
+      checklist: viewState.conditions.map(({ id, label, met, status }) => ({
+        id, label, status: status ?? (met ? "ok" : "pending"),
+      })),
     });
-    frame.querySelector(".practice__pause-btn")?.classList.add("session-pause-btn");
-    checklistEl.replaceChildren(...conditionNodes);
-  }
-
-  function mountVideoBackdrop(videoEl) {
-    const nextBackdrop = createSessionCameraBackdrop({ videoEl, scrim: false });
-    shell.cameraSlot.replaceChildren(nextBackdrop, targetBoxEl);
   }
 
   async function startLiveOrFakeAlignment() {
@@ -350,7 +279,8 @@ export function render(ctx) {
         attachPracticeShell();
         syncAlignmentDom();
       }
-      mountVideoBackdrop(videoEl);
+      videoEl.setAttribute("data-mirrored", "");
+      shell.cameraSlot.replaceChildren(videoEl, shell.overlaySlot);
     }
 
     // 1. Luồng Cầm máu: tự xác nhận
@@ -366,6 +296,7 @@ export function render(ctx) {
             : createFakeVisionSession();
         ownedVisionHandle = fakeHandle;
         store?.setActiveVision?.(fakeHandle);
+        confirmBleedAndAdvance();
         return;
       }
 
@@ -386,6 +317,7 @@ export function render(ctx) {
       });
       ownedVisionHandle = camOnlyHandle;
       store?.setActiveVision?.(camOnlyHandle);
+      confirmBleedAndAdvance();
       return;
     }
 
@@ -407,7 +339,6 @@ export function render(ctx) {
         viewState = {
           ...viewState,
           locked: true,
-          frameLabel: lockedSnap.frameLabel,
           conditions: lockedSnap.conditions,
           prompt: lockedSnap.prompt,
         };
@@ -440,7 +371,6 @@ export function render(ctx) {
           viewState = {
             ...viewState,
             locked: false,
-            frameLabel: snap.frameLabel,
             conditions: snap.conditions,
             prompt: snap.prompt,
           };
@@ -497,7 +427,6 @@ export function render(ctx) {
           viewState = {
             ...viewState,
             locked: false,
-            frameLabel: snap.frameLabel,
             conditions: snap.conditions,
             prompt: snap.prompt,
           };

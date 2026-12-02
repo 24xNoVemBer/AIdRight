@@ -1,5 +1,5 @@
 {
-  "version": "e20625f8de31",
+  "version": "9e434a52d537",
   "assets": [
     "./",
     "./assets/fonts/BeVietnamPro-400-latin-ext.woff2",
@@ -102,6 +102,7 @@
     "./js/components/logo.js",
     "./js/components/pictogram.js",
     "./js/components/practice-band.js",
+    "./js/components/practice-checklist.js",
     "./js/components/practice-header.js",
     "./js/components/practice-ring.js",
     "./js/components/practice-shell.js",

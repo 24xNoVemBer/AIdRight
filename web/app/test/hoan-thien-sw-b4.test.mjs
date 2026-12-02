@@ -375,7 +375,7 @@ test("Mục 1 · pwa.js controllerchange: tự tải lại đúng một lần kh
   }
 });
 
-test("Mục 2 · B4 chế độ giả (mọi giá trị fake): không chạm navigator.mediaDevices, không gọi createVision, dùng nền camera-room-neutral.svg", async () => {
+test("Mục 2 · B4 chế độ giả (mọi giá trị fake): không chạm navigator.mediaDevices, không gọi createVision, chỉ hiện khung căn chỉnh", async () => {
   const doc = installDomShim();
   const root = doc.createElement("div");
   root.id = "app-root";
@@ -451,12 +451,10 @@ test("Mục 2 · B4 chế độ giả (mọi giá trị fake): không chạm nav
         null,
         "B4 chế độ giả không được gắn thẻ <video>"
       );
-      const sceneImg = root.querySelector(".session-camera__scene");
-      assert.notEqual(sceneImg, null);
-      assert.equal(
-        sceneImg.getAttribute("src"),
-        "./assets/scene/camera-room-neutral.svg"
-      );
+      const camera = root.querySelector(".practice__camera");
+      assert.ok(camera.querySelector(".practice__guide"));
+      assert.equal(camera.querySelector("img"), null);
+      assert.equal(camera.textContent, "");
       assert.equal(root.querySelector(".session-camera__scrim"), null);
 
       const visionHandle = store.getActiveVision();

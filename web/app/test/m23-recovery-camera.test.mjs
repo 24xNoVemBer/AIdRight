@@ -52,18 +52,20 @@ test("C07 at B4 Cầm máu retries camera in place and returns to calibration", 
   const originalHash = win.location.hash;
   assert.match(root.textContent, /Camera chưa khả dụng/);
   assert.equal(store.getProfile().cameraPermission, "prompt");
-  assert.equal(root.querySelector(".goi3-bleed-actions"), null);
+  assert.equal(root.querySelector(".practice__checklist"), null);
 
   button(root, "Thử lại").click();
   await tick();
   assert.equal(attempts, 2);
   assert.equal(win.location.hash, originalHash);
   assert.equal(store.getActiveVision().stream, stream);
-  assert.ok(root.querySelector(".goi3-bleed-actions"));
+  assert.ok(root.querySelector(".practice__checklist"));
   assert.ok(root.querySelector(".practice__title")?.textContent.trim());
   assert.equal(root.querySelector(".practice__prompt")?.textContent.trim(), "Đưa khăn vào trong khung");
   assert.equal(root.querySelectorAll(".practice__check").length, 3);
-  assert.ok(button(root, "Tôi đã làm được"));
+  const rows = root.querySelectorAll('.practice__check button[aria-pressed="false"]');
+  assert.equal(rows.length, 3);
+  assert.equal(button(root, "Tôi đã làm được"), undefined);
   assert.equal(button(root, "Thử lại"), undefined);
   await router.back();
   assert.match(win.location.hash, /^#\/a1-module\?/);

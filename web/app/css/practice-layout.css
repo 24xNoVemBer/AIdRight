@@ -99,6 +99,84 @@
   padding: 0;
 }
 
+.practice__check + .practice__check {
+  margin-top: var(--v2-space-4);
+}
+
+.practice__check-content {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--v2-space-8);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--v2-radius-8);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.practice__check-content {
+  border-color: var(--v2-border-default);
+  cursor: pointer;
+}
+
+button.practice__check-content:hover {
+  border-color: var(--v2-text-brand);
+}
+
+button.practice__check-content:focus-visible {
+  outline: 3px solid var(--v2-border-focus);
+  outline-offset: 2px;
+}
+
+.practice__check-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+}
+
+.practice__check[data-status="unknown"] .practice__check-icon {
+  border: 0;
+}
+
+.practice[data-state="calibrating"] .practice__coach {
+  justify-content: center;
+  gap: var(--v2-space-12);
+}
+
+.practice[data-state="calibrating"] .practice__center {
+  flex: none;
+  align-items: stretch;
+}
+
+.practice__align-icon {
+  display: none;
+  align-self: flex-start;
+  width: 56px;
+  height: 56px;
+  color: var(--v2-text-brand);
+}
+
+.practice[data-state="calibrating"] .practice__align-icon {
+  display: block;
+}
+
+.practice[data-state="calibrating"] .practice__prompt.p-l {
+  font-size: clamp(16px, 8.75cqw, 20px);
+  text-align: left;
+  text-wrap: wrap;
+}
+
+.practice[data-state="calibrating"] .practice__band-slot {
+  display: none;
+}
+
 .practice__actions {
   display: grid;
   gap: var(--v2-space-12);
@@ -177,6 +255,22 @@
   .practice__actions {
     gap: var(--v2-space-8);
   }
+
+  .practice__check-content {
+    min-height: var(--v2-size-touch-min);
+    font-size: 13px;
+  }
+
+  .practice__align-icon {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 640px) {
+  .practice[data-state="calibrating"] {
+    --coach-w: 240px;
+  }
 }
 
 @media (max-width: 620px), (max-height: 340px) {
@@ -194,5 +288,10 @@
 
   .practice__center {
     gap: 2px;
+  }
+
+  .practice__align-icon {
+    width: 28px;
+    height: 28px;
   }
 }
