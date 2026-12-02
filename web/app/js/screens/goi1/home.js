@@ -177,6 +177,7 @@ export function deriveHomeViewModel(stateSnapshot) {
 
   const cprSummary = summarizeModuleProgress(state.progress, "cpr");
   const bleedSummary = summarizeModuleProgress(state.progress, "cam-mau");
+  const bothModulesDone = cprSummary.allDone && bleedSummary.allDone;
 
   // Nếu cả hai module chưa có pct trong progress nhưng đã có kết quả phiên tập thì suy diễn từ phiên gần nhất
   if (!cprSummary.started && !bleedSummary.started && completedResults.length > 0) {
@@ -320,11 +321,11 @@ export function deriveHomeViewModel(stateSnapshot) {
       variant: state.progress?.[heroModuleId]?.activeVariant || MODULE_META[heroModuleId].defaultVariant,
       cap,
       title: `${heroMeta.shortTitle} · Cấp ${cap}`,
-      meta: `Tiếp tục · khoảng ${estMinutes} phút`,
-      progressPct: heroSummary.currentPct,
-      progressPrefix: "Đã xong",
-      progressSuffix: "cấp này",
-      progressAriaLabel: `Tiến độ ${heroMeta.shortTitle} Cấp ${cap}`,
+      meta: bothModulesDone ? "" : `Tiếp tục · khoảng ${estMinutes} phút`,
+      progressPct: bothModulesDone ? null : heroSummary.currentPct,
+      progressPrefix: bothModulesDone ? "" : "Đã xong",
+      progressSuffix: bothModulesDone ? "" : "cấp này",
+      progressAriaLabel: bothModulesDone ? "" : `Tiến độ ${heroMeta.shortTitle} Cấp ${cap}`,
       previousNote,
       ctaLabel: "Tập ngay",
     },

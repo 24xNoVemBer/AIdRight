@@ -77,6 +77,7 @@ export function render(ctx = {}) {
 
   function syncDynamicView() {
     const vm = evaluateVariantProgress(currentSource, moduleId, selectedVariant);
+    const allDone = vm.levelSteps.every((step) => step.state === "done");
 
     if (variantSectionHost && modSpec.hasVariants) {
       const pillButtons = [];
@@ -172,7 +173,7 @@ export function render(ctx = {}) {
     levelCardHost.replaceChildren(levelPathNode);
 
     const primaryCta = createButton({
-      label: vm.ctaLabel,
+      label: allDone ? "Tập lại" : vm.ctaLabel,
       kind: "primary",
       size: "lg",
       onClick: () => navigateToLevelScreen(vm.ctaTarget),

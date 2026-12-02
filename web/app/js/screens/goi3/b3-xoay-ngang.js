@@ -9,6 +9,7 @@ import { createProgressBar } from "../../components/progress-bar.js";
 import { createStatusChip } from "../../components/status-chip.js";
 import { B3_XOAY_NGANG_FIXTURES } from "../../fixtures/goi3.js";
 import {
+  createBackNavButton,
   isStaticStatePreview,
   isViewportLandscape,
   pickSessionFlowParams,
@@ -222,6 +223,10 @@ export function render(ctx) {
 
       frame.replaceChildren(
         el("main", { className: "goi3-body" }, [
+          createBackNavButton({
+            label: "Quay lại",
+            onClick: () => go("b2-dat-may", pickSessionFlowParams(params)),
+          }),
           figureBox,
           el("h1", { className: "goi3-title", id: "b3-heading" }, spec.title),
           el("p", { className: "goi3-lead" }, spec.body),

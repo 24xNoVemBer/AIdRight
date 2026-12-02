@@ -24,6 +24,7 @@ const SKILL_LABELS = Object.freeze({
   "dat-khan": "Đặt khăn đúng lên vết thương",
   "ep-long-ban-tay": "Ép bằng cả lòng bàn tay",
   "giu-ep-lien-tuc": "Giữ ép liên tục",
+  "giu-ep-60-giay": "Giữ ép liên tục 60 giây",
   "dat-them-khan": "Khăn thấm thì đặt thêm khăn",
 });
 
@@ -168,8 +169,8 @@ export function renderResultNotFound(ctx, { landscape = false } = {}) {
       className: landscape ? "b7-summary__stage" : "result-scroll",
       id: "main-content",
     }, [
+      createBackNav("Quay lại", () => ctx.back()),
       el("header", { className: "result-header" }, [
-        createBackNav("Quay lại", () => ctx.back()),
         el("h1", { className: "result-header__title" }, "Kết quả bài tập"),
       ]),
       el("p", { className: "goi5-empty-desc" }, "Không tìm thấy kết quả này."),

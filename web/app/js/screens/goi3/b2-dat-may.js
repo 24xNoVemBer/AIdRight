@@ -70,7 +70,13 @@ export function render(ctx) {
 
   async function handleSpeakerTest() {
     const currentSettings = store?.getSettings?.() || settings;
-    const res = await playSpeakerTestBeep({ volumePct: currentSettings.voiceVolume });
+    let timeoutId;
+    const res = await Promise.race([
+      playSpeakerTestBeep({ volumePct: currentSettings.voiceVolume }),
+      new Promise((resolve) => {
+        timeoutId = setTimeout(() => resolve({ timedOut: true }), 600);
+      }),
+    ]).finally(() => clearTimeout(timeoutId));
     if (params.fakeMuted === "1" || res.mutedBySetting) {
       activeState = "loa-dang-tat";
       renderBody();
