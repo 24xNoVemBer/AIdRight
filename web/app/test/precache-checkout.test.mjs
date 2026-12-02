@@ -15,7 +15,9 @@ test('autocrlf checkout preserves the release manifest and app shell bytes', () 
     fs.mkdirSync(repo); fs.mkdirSync(checkout);
     fs.cpSync(path.join(root,'web/app'),path.join(repo,'web/app'),{recursive:true});
     if (fs.existsSync(path.join(root,'.gitattributes'))) fs.copyFileSync(path.join(root,'.gitattributes'),path.join(repo,'.gitattributes'));
-    const git=(...args)=>execFileSync('git',args,{cwd:repo,stdio:'pipe',env:{...process.env,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:os.devNull}});
+    // Git for Windows cannot open os.devNull ("\\.\nul") as a config file; an empty file isolates the same way on every OS.
+    const emptyGlobalConfig=path.join(tmp,'empty.gitconfig'); fs.writeFileSync(emptyGlobalConfig,'');
+    const git=(...args)=>execFileSync('git',args,{cwd:repo,stdio:'pipe',env:{...process.env,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:emptyGlobalConfig}});
     git('init','-q');
     git('-c','core.autocrlf=true','add','.');
     git('-c','core.autocrlf=true','checkout-index','--all','--prefix='+checkout+'/');
