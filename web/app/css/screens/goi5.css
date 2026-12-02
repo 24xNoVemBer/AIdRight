@@ -152,6 +152,20 @@
   gap: var(--space-16);
 }
 
+.b7-summary .session-camera {
+  overflow: clip;
+}
+
+.b7-summary .session-camera__scene {
+  filter: none;
+  transform: none;
+}
+
+.b7-summary .session-camera__scrim {
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
 /* ==========================================================================
    2. B7 KẾT QUẢ CHI TIẾT DỌC (390 × 844+ · Figma 79:143, 79:199, 79:274, 79:311)
    ========================================================================== */

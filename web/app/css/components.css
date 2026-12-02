@@ -478,11 +478,15 @@ a[aria-disabled="true"] {
 /* LevelPath/Step (74:120) */
 .level-path {
   list-style: none;
-  margin: 0;
+  margin: 0 calc(-1 * var(--space-6));
   padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
+}
+
+.level-path > li {
+  padding: 0 var(--space-6);
 }
 
 .level-step {
