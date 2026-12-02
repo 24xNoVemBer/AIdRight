@@ -136,3 +136,10 @@
 [data-screen="home"] .app-scroll--with-fab {
   padding-bottom: var(--space-88);
 }
+
+/* UI-04F3: .fab-115 (64px, bottom: 80px trên tab-bar 64px) chiếm 80px tính từ đáy
+   phần tử cuộn thật (#main-content.app-scroll); chừa 104px để khi cuộn hết cỡ
+   ở 360×780 và 390×844, đáy thẻ cuối luôn cách đỉnh nút 115 >= 8px (24px). */
+[data-screen="home"] > .app-scroll.app-scroll--with-fab {
+  padding-bottom: calc(var(--space-88) + var(--space-16));
+}
