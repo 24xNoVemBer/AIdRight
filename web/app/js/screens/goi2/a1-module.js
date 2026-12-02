@@ -232,6 +232,7 @@ export function render(ctx = {}) {
         el("header", { className: "goi2-header" }, [
           el("h1", { className: "goi2-title", id: "a1-heading" }, modSpec.title),
           el("p", { className: "goi2-lead" }, modSpec.whenToUse),
+          ctx.fixturePreview ? el("p", { className: "goi2-meta" }, "Mẫu") : null,
         ]),
         variantSectionHost,
         levelCardHost,

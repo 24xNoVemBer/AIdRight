@@ -55,6 +55,7 @@ test("fixture preview links render without changing persisted learner state", as
       const info = await router.renderHash(hash);
       assert.equal(info?.implemented, true, `Route không render được: ${href}`);
       assert.ok(root.getAttribute("data-route-ready")?.startsWith(`${routeId}:`), `Sai màn đích: ${href}`);
+      assert.match(root.textContent, /Mẫu/, `Thiếu nhãn Mẫu: ${href}`);
       const id = new URLSearchParams(hash.split("?")[1] || "").get("id");
       if (routeId === "b7-ket-qua" && id === "missing-preview-result") {
         assert.ok(root.querySelector('[data-state="not-found"]'), "Link không tìm thấy phải mở trạng thái không tìm thấy");

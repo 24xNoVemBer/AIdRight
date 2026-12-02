@@ -173,6 +173,7 @@ export function renderResultNotFound(ctx, { landscape = false } = {}) {
       el("header", { className: "result-header" }, [
         el("h1", { className: "result-header__title" }, "Kết quả bài tập"),
       ]),
+      ctx.fixturePreview ? el("p", { className: "result-header__meta" }, "Mẫu") : null,
       el("p", { className: "goi5-empty-desc" }, "Không tìm thấy kết quả này."),
       el("p", { className: "result-disclaimer" },
         "Đây là bản ghi luyện tập, không phải giấy xác nhận trình độ."),

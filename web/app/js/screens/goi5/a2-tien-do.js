@@ -77,6 +77,7 @@ export function render(ctx) {
       { className: "app-scroll goi5-tab-scroll", id: "main-content" },
       [
         el("h1", { className: "goi5-page-title" }, "Tiến độ"),
+        ctx.fixturePreview ? el("p", { className: "goi5-local-note" }, "Mẫu") : null,
         buildEmptyContent(ctx),
       ]
     );
@@ -167,7 +168,7 @@ export function render(ctx) {
     [
       el("h1", { className: "goi5-page-title" }, "Tiến độ"),
       filterBar,
-      el("p", { className: "goi5-local-note" }, fromFixture ? "Mẫu" : "Lịch sử chỉ lưu trên máy này"),
+      el("p", { className: "goi5-local-note" }, ctx.fixturePreview || fromFixture ? "Mẫu" : "Lịch sử chỉ lưu trên máy này"),
       groupsHost,
     ]
   );
