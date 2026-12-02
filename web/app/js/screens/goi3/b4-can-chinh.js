@@ -287,11 +287,14 @@ export function render(ctx) {
       }
 
       const label = checklistLabel(cond);
-      return el("li", { className: "practice__check", "data-check": cond.id, "data-status": cond.met ? "ok" : "pending" }, [
-        el("div", { className: "goi3-condition-row" }, [
-          el("span", { className: "goi3-condition-box", "aria-hidden": "true" }, cond.met ? "☑" : "☐"),
-          el("span", {}, label),
-        ]),
+      const status = cond.status || (cond.met ? "ok" : "pending");
+      return el("li", {
+        className: `practice__check practice__check--${status}`,
+        "data-check": cond.id,
+        "data-status": status,
+      }, [
+        el("span", { className: "practice__check-icon", "aria-hidden": "true" }, status === "ok" ? "✓" : status === "unknown" ? "☼" : ""),
+        el("span", {}, label),
       ]);
     });
 

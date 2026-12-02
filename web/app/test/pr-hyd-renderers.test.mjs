@@ -223,3 +223,31 @@ test("practice-theme.css stays presentation-only (no grid layout geometry) and n
   assert.equal(/--coach-w\s*:/.test(THEME_CSS), false);
   assert.equal(/-webkit-line-clamp/.test(THEME_CSS), false);
 });
+
+test("PR-HYD-3 polish rules: notice wraps, prompt balances, paused hides header pause only, plain streak, thermal p-l, paused glyph clamp", () => {
+  // P1-2: C10 notice must never ellipsize and wraps at narrow breakpoint
+  const noticeBlock = THEME_CSS.match(/\.practice__notice\s*\{[^}]*\}/)?.[0] || "";
+  assert.match(noticeBlock, /white-space:\s*normal/);
+  assert.equal(/text-overflow:\s*ellipsis/.test(noticeBlock), false);
+  assert.match(THEME_CSS, /@media\s*\(max-width:\s*639\.98px\)[\s\S]*\.practice__notice\s*\{[^}]*font-size:\s*11px/);
+
+  // P2-3: prompt text-wrap: balance
+  assert.match(THEME_CSS, /\.practice__prompt\s*\{[^}]*text-wrap:\s*balance/);
+
+  // P2-4: paused hides header pause button (visibility: hidden); lost is NOT hidden
+  assert.match(THEME_CSS, /\.practice\[data-state="paused"\]\s+\.practice__pause-btn\s*\{[^}]*visibility:\s*hidden/);
+  assert.equal(/\.practice\[data-state="lost"\]\s+\.practice__pause-btn\s*\{[^}]*visibility:\s*hidden/.test(THEME_CSS), false);
+
+  // P2-5: streak is plain 600 13px/20px mint text, not a pill
+  const streakBlock = THEME_CSS.match(/\.practice__streak\s*\{[^}]*\}/)?.[0] || "";
+  assert.match(streakBlock, /font:\s*600\s+13px\/20px/);
+  assert.match(streakBlock, /color:\s*var\(--v2-status-success-ink\)/);
+  assert.equal(/background-color|border:|border-radius|padding:/.test(streakBlock), false);
+
+  // P2-7b: thermal prompt drops to p-l clamp and caption stays >= 12px
+  assert.match(THEME_CSS, /\.practice\[data-state="thermal"\]\s+\.practice__prompt\s*\{[^}]*font-size:\s*clamp\(16px,\s*11\.2cqw,\s*25px\)/);
+  assert.match(THEME_CSS, /\.practice\[data-state="thermal"\]\s+\.practice__caption\s*\{[^}]*12px/);
+
+  // P2-8: paused prompt with glyph uses clamp(22px, 17cqw, 44px)
+  assert.match(THEME_CSS, /\.practice\[data-state="paused"\]\s+\.practice__prompt\.p-m:has\([^)]+\)[\s\S]*font-size:\s*clamp\(22px,\s*17cqw,\s*44px\)/);
+});

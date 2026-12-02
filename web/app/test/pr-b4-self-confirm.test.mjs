@@ -76,7 +76,29 @@ test("B4 camera pane contains no text and the calibration checklist is in the co
   assert.match(checklist.textContent, /Chưa thấy hai vai/);
   assert.doesNotMatch(checklist.textContent, /✕|×/);
   assert.equal(checklist.querySelector(".setup-condition__icon"), null);
-  assert.ok(checklist.querySelector('.practice__check[data-check="shoulders"][data-status="pending"] .goi3-condition-row'));
+  assert.ok(checklist.querySelector('.practice__check[data-check="shoulders"][data-status="pending"] .practice__check-icon'));
   assert.doesNotMatch(screen.querySelector(".practice__top").textContent, /Căn chỉnh/);
+});
+
+test("B4 CPR calibration uses tracker status glyph rows, not self-confirm controls", async (t) => {
+  const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  const doc = installDomShim();
+  const store = makeStore();
+  const screen = await b4Screen.render({ params: { state: "chua-dat", fake: "1" }, store, go() {}, back() {} });
+  t.after(() => {
+    screen.destroy?.();
+    store.getActiveVision()?.close?.();
+    store.clearActiveVision();
+    if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
+    else delete globalThis.document;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const rows = screen.querySelectorAll(".practice__coach .practice__check");
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every((row) => !row.querySelector("button")));
+  assert.ok(rows.every((row) => row.querySelector(".practice__check-icon")?.getAttribute("aria-hidden") === "true"));
+  assert.ok(rows.every((row) => row.classList.contains("practice__check--pending")));
+  assert.match(rows[0].textContent, /Chưa thấy hai vai/);
+  assert.ok(rows.every((row) => row.children.length === 2));
 });
 
