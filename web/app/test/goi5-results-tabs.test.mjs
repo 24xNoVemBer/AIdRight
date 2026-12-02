@@ -235,6 +235,47 @@ test("B7: lỗi nguy hiểm luôn đặt lên đầu, 'So với lần trước' 
   router.stop();
 });
 
+test("B7: không lặp CTA khi kỹ năng được đề xuất chính là kỹ năng đang tập", async () => {
+  const { root, store, router } = createTestEnv();
+  await store.addSessionResult({
+    ...SAMPLE_RESULT_FAIL,
+    id: "same-recommended-skill",
+    skillId: "ep-dung-nhip",
+    recommendedSkill: {
+      module: "cpr",
+      level: 1,
+      skillId: "ep-dung-nhip",
+      label: "Ép đúng nhịp (cấp 1), khoảng 2 phút.",
+    },
+  });
+  await router.go("b7-ket-qua", { id: "same-recommended-skill" });
+
+  const labels = root.querySelectorAll(".result-actions button").map((button) => button.textContent.trim());
+  assert.deepEqual(labels.filter((label) => label.startsWith("Tập lại")), ["Tập lại"]);
+  router.stop();
+});
+
+test("B7: giữ CTA kỹ năng khi recommendation hợp lệ khác kỹ năng đang tập", async () => {
+  const { root, store, router } = createTestEnv();
+  await store.addSessionResult({
+    ...SAMPLE_RESULT_FAIL,
+    id: "different-recommended-skill",
+    skillId: "dat-tay",
+    recommendedSkill: {
+      module: "cpr",
+      level: 1,
+      skillId: "ep-dung-nhip",
+      label: "Ép đúng nhịp (cấp 1), khoảng 2 phút.",
+    },
+  });
+  await router.go("b7-ket-qua", { id: "different-recommended-skill" });
+
+  const labels = root.querySelectorAll(".result-actions button").map((button) => button.textContent.trim());
+  assert.ok(labels.includes("Tập lại"));
+  assert.ok(labels.includes("Tập lại kỹ năng này"));
+  router.stop();
+});
+
 test("B7 & A2: phiên bị gián đoạn không tính là chưa đạt và không trừ tiến độ", async () => {
   const { root, store, router } = createTestEnv({
     profile: SAMPLE_USER_LAN,

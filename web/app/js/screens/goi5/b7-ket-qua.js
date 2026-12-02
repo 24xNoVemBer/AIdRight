@@ -485,7 +485,7 @@ export function render(ctx) {
     onClick: () => ctx.go("b1-dao-cu", retryParams),
   });
   const actionButtons = isPass ? [moduleButton, retryButton] : [retryButton, moduleButton];
-  if (skill && result.variant) {
+  if (skill && result.variant && skill.id !== result.skillId) {
     actionButtons.push(createButton({
       label: "Tập lại kỹ năng này",
       kind: "secondary",
