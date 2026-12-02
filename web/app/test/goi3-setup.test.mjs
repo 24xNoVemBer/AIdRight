@@ -18,6 +18,7 @@ import {
 import {
   computeRgbaLuminance,
   createCprAlignmentTracker,
+  createVideoBrightnessMeter,
   wrapSharedVisionHandle,
 } from "../js/screens/goi3/alignment-logic.js";
 import b1Screen from "../js/screens/goi3/b1-dao-cu.js";
@@ -325,6 +326,56 @@ test("B4 Căn chỉnh: điều kiện liên tục đúng 2 giây mới khoá, đ
   assert.equal(lockedCount, 1);
   assert.equal(s.prompt, "Giữ nguyên… Đã khoá vị trí");
   assert.equal(s.frameLabel, "Đã khoá vị trí gối");
+});
+
+test("B4 CPR giữ trạng thái chưa đọc khi thiếu mẫu độ sáng", () => {
+  const tracker = createCprAlignmentTracker();
+  const msg = { person_found: true, debug: { shoulders_visible: true } };
+
+  tracker.update(msg, { nowMs: 0 });
+  const snapshot = tracker.update(msg, { nowMs: 2000 });
+  assert.deepEqual(snapshot.conditions.find(({ id }) => id === "light"), {
+    id: "light", met: false, status: "unknown", label: "Chưa đọc được",
+  });
+  assert.equal(snapshot.allMet, false);
+  assert.equal(snapshot.locked, false);
+});
+
+test("B4 CPR đọc lỗi thì đặt lại bộ đếm và chỉ khóa sau khi đọc đủ sáng liên tục", () => {
+  let unreadable = false;
+  const context = {
+    drawImage() {},
+    getImageData() {
+      if (unreadable) throw new Error("Canvas read failed");
+      return { data: new Uint8ClampedArray([42, 42, 42, 255]) };
+    },
+  };
+  const measureBrightness = createVideoBrightnessMeter({
+    createElement: () => ({ getContext: () => context }),
+  });
+  const video = { videoWidth: 640, videoHeight: 480, readyState: 2 };
+  const msg = { person_found: true, debug: { shoulders_visible: true } };
+  const tracker = createCprAlignmentTracker();
+  const update = (nowMs) => tracker.update(msg, { brightness: measureBrightness(video), nowMs });
+  const light = (snapshot) => snapshot.conditions.find(({ id }) => id === "light");
+
+  assert.equal(measureBrightness({ ...video, readyState: 1 }), null);
+  const bright = update(0);
+  assert.deepEqual(light(bright), { id: "light", met: true, status: "ok", label: "Đủ sáng" });
+  assert.equal(bright.allMet, true);
+
+  unreadable = true;
+  const failed = update(2000);
+  assert.equal(light(failed).status, "unknown");
+  assert.equal(failed.allMet, false);
+  assert.equal(failed.holdElapsedMs, 0);
+  assert.equal(failed.locked, false);
+  assert.equal(update(4000).locked, false);
+
+  unreadable = false;
+  assert.equal(update(5000).locked, false);
+  assert.equal(update(6999).locked, false);
+  assert.equal(update(7000).locked, true);
 });
 
 test("B3 Tải trước bộ nhận diện theo byte vào Cache Storage + sw.js phục vụ lại khi mất mạng + nút Thử lại khi lỗi mạng", async () => {

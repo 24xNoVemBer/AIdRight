@@ -24,7 +24,7 @@ import {
 const VALID_STATES = ["xoay-ngang", "tai-bo-nhan-dien", "loi-mang"];
 
 export function render(ctx) {
-  const { params = {}, store, go } = ctx;
+  const { params = {}, store, go, back } = ctx;
   const isStatic = isStaticStatePreview(params, VALID_STATES);
   const isFake = params.fake === "1";
 
@@ -61,7 +61,8 @@ export function render(ctx) {
     if (destroyed) {
       return;
     }
-    go("b4-can-chinh", pickSessionFlowParams(params));
+    // Các bước tự chuyển B3–B6 giữ chung mục lịch sử được tạo khi đi tiếp từ B2.
+    go("b4-can-chinh", pickSessionFlowParams(params), { replace: true });
   }
 
   function updateDownloadDom(info) {
@@ -225,7 +226,7 @@ export function render(ctx) {
         el("main", { className: "goi3-body" }, [
           createBackNavButton({
             label: "Quay lại",
-            onClick: () => go("b2-dat-may", pickSessionFlowParams(params)),
+            onClick: () => back("b2-dat-may", pickSessionFlowParams(params)),
           }),
           figureBox,
           el("h1", { className: "goi3-title", id: "b3-heading" }, spec.title),

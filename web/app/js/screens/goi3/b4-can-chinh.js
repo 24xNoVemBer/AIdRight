@@ -202,7 +202,8 @@ export function render(ctx) {
       pickSessionFlowParams(params, {
         module: moduleKey,
         prop: propKey,
-      })
+      }),
+      { replace: true }
     );
   }
 

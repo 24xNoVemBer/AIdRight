@@ -1,0 +1,183 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRouter } from "../js/core/router.js";
+import { createStorage } from "../js/core/storage.js";
+import { createStore } from "../js/core/store.js";
+import b3Screen from "../js/screens/goi3/b3-xoay-ngang.js";
+import b4Screen from "../js/screens/goi3/b4-can-chinh.js";
+import b5Screen from "../js/screens/goi3/b5-muc-tieu.js";
+import { installDomShim } from "./dom-shim.js";
+
+function createHistoryWindow(initialHash = "") {
+  const win = new EventTarget();
+  const entries = [{ hash: initialHash, state: null }];
+  let index = 0;
+
+  function push(state, hash) {
+    entries.splice(++index, entries.length, { hash, state });
+  }
+
+  function traverse(offset) {
+    queueMicrotask(() => {
+      const destination = entries[index + offset];
+      if (!destination) return;
+      const oldHash = entries[index].hash;
+      index += offset;
+      win.dispatchEvent(new Event("popstate"));
+      if (oldHash !== destination.hash) win.dispatchEvent(new Event("hashchange"));
+    });
+  }
+
+  win.location = {
+    search: "",
+    get hash() { return entries[index].hash; },
+    set hash(hash) {
+      if (this.hash === hash) return;
+      push(null, hash);
+      queueMicrotask(() => win.dispatchEvent(new Event("hashchange")));
+    },
+  };
+  win.history = {
+    get length() { return entries.length; },
+    get state() { return entries[index].state; },
+    replaceState(state, _title, hash = win.location.hash) { entries[index] = { state, hash }; },
+    back() { traverse(-1); },
+    forward() { traverse(1); },
+  };
+  return win;
+}
+
+async function setup(t, { initialHash, screens = {} } = {}) {
+  const doc = installDomShim();
+  const root = doc.createElement("main");
+  const win = createHistoryWindow(initialHash);
+  const store = createStore({ storage: createStorage({ indexedDB: null, localStorage: null }) });
+  await store.updateSettings({ modelCached: true });
+  const visited = [];
+  let resolveRoute;
+  const router = createRouter({
+    root, doc, win, store, defaultRoute: "home",
+    moduleLoader: async (_path, { id }) => id === "b3-xoay-ngang"
+      ? b3Screen
+      : screens[id] || { render: () => doc.createElement("section") },
+    onRouteChange(route) {
+      visited.push(route.id);
+      resolveRoute?.(route);
+    },
+  });
+  t.after(() => router.stop());
+  await router.start();
+  return {
+    router, root, win, visited,
+    nextRoute: (id) => new Promise((resolve) => {
+      resolveRoute = (route) => {
+        if (!id || route.id === id) {
+          resolveRoute = null;
+          resolve(route);
+        }
+      };
+    }),
+  };
+}
+
+test("B3 Quay lại đi lùi trên lịch sử trình duyệt và giữ Forward", { timeout: 2000 }, async (t) => {
+  const { router, root, win, visited, nextRoute } = await setup(t);
+  for (const id of ["a1-module", "a1-1-ky-nang", "a1-2-the-ky-nang", "b1-dao-cu", "b2-dat-may"]) {
+    await router.go(id, { module: "cpr" });
+  }
+  const b3 = await router.go("b3-xoay-ngang", { module: "cpr", state: "xoay-ngang" });
+  const length = win.history.length;
+
+  let rendered = nextRoute();
+  root.querySelector(".goi3-back-btn").click();
+  assert.equal(win.history.length, length);
+  assert.equal((await rendered).id, "b2-dat-may");
+
+  rendered = nextRoute();
+  win.history.back();
+  assert.equal((await rendered).id, "b1-dao-cu");
+  for (const id of ["b2-dat-may", "b3-xoay-ngang"]) {
+    rendered = nextRoute();
+    win.history.forward();
+    assert.equal((await rendered).id, id);
+  }
+  assert.equal(win.location.hash, b3.hash);
+  assert.equal((await router.back()).id, "b2-dat-may");
+  assert.deepEqual(visited.slice(-5), ["b2-dat-may", "b1-dao-cu", "b2-dat-may", "b3-xoay-ngang", "b2-dat-may"]);
+  assert.equal(win.history.length, length);
+});
+
+test("Các bước tự chuyển B3, B4 và B5 dùng chung một mục lịch sử", { timeout: 2000 }, async (t) => {
+  const { router, win, nextRoute } = await setup(t);
+  await router.go("b2-dat-may");
+  const lengthAtB2 = win.history.length;
+  const renderedB4 = nextRoute("b4-can-chinh");
+  await router.go("b3-xoay-ngang", { fake: "1" });
+  assert.equal((await renderedB4).id, "b4-can-chinh");
+  assert.equal(win.history.length, lengthAtB2 + 1);
+
+  let rendered = nextRoute();
+  win.history.back();
+  assert.equal((await rendered).id, "b2-dat-may");
+  rendered = nextRoute();
+  win.history.forward();
+  assert.equal((await rendered).id, "b4-can-chinh");
+
+  assert.equal((await router.go("b5-muc-tieu", {}, { replace: true })).id, "b5-muc-tieu");
+  assert.equal((await router.go("b6-cpr", {}, { replace: true })).id, "b6-cpr");
+  assert.equal(win.history.length, lengthAtB2 + 1);
+  assert.equal((await router.back()).id, "b2-dat-may");
+  rendered = nextRoute();
+  win.history.forward();
+  assert.equal((await rendered).id, "b6-cpr");
+});
+
+test("Back từ link trực tiếp thay mục hiện tại bằng màn mặc định", async (t) => {
+  const { router, win } = await setup(t, { initialHash: "#/b4-can-chinh" });
+  assert.equal((await router.back()).id, "home");
+  assert.equal(win.location.hash, "#/home");
+  assert.equal(win.history.length, 1);
+});
+
+test("Xác nhận B4 và đếm ngược B5 Cầm máu tự chuyển đến B6 trong cùng mục lịch sử", { timeout: 2000 }, async (t) => {
+  const { router, root, win, visited, nextRoute } = await setup(t, {
+    screens: {
+      "b4-can-chinh": b4Screen,
+      "b5-muc-tieu": b5Screen,
+      "b6-cam-mau": {
+        render({ store }) {
+          const screen = document.createElement("section");
+          screen.destroy = () => store.getActiveVision()?.close();
+          return screen;
+        },
+      },
+    },
+  });
+  await router.go("b2-dat-may", { module: "cam-mau" });
+  const renderedB4 = nextRoute("b4-can-chinh");
+  await router.go("b3-xoay-ngang", { module: "cam-mau", fake: "1", fast: "1" });
+  await renderedB4;
+  const lengthAtB4 = win.history.length;
+
+  const renderedB6 = nextRoute("b6-cam-mau");
+  for (const id of ["cloth", "hands", "wound"]) {
+    root.querySelector(`[data-check="${id}"] button`).click();
+  }
+  await renderedB6;
+  assert.deepEqual(visited.slice(-3), ["b4-can-chinh", "b5-muc-tieu", "b6-cam-mau"]);
+  assert.equal(win.history.length, lengthAtB4);
+  assert.equal((await router.back()).id, "b2-dat-may");
+});
+
+test("Browser Back và Forward giữ bộ lọc lịch sử qua backParams", { timeout: 2000 }, async (t) => {
+  const { router, win, nextRoute } = await setup(t);
+  await router.go("a2-tien-do");
+  await router.go("b7-ket-qua", { id: "result-id" }, { backParams: { filter: "cam-mau" } });
+  let rendered = nextRoute();
+  win.history.back();
+  assert.equal((await rendered).params.filter, "cam-mau");
+  rendered = nextRoute();
+  win.history.forward();
+  assert.equal((await rendered).params.id, "result-id");
+  assert.equal((await router.back()).params.filter, "cam-mau");
+});

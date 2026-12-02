@@ -482,14 +482,16 @@ export function createRouter(options) {
   }
 
   const probeModuleExists = createBrowserModuleProbe();
+  const browserHistory = win?.history?.back && win.history.replaceState ? win.history : null;
   const historyStack = [];
   const sampleResultStores = new Map();
   let activeInstance = null;
   let activeSampleStore = null;
   let currentHash = "";
   let navSeq = 0;
-  let started = false;
-  let ignoreHashEvent = false;
+  let browserHash;
+  let browserIndex = 0;
+  let pendingBack = null;
 
   function resolveDefaultId() {
     if (typeof defaultRoute === "function") {
@@ -601,11 +603,7 @@ export function createRouter(options) {
     }
     if (redirectHash) {
       // Thay mục lịch sử trình duyệt để nút Back không quay lại link bị khoá.
-      if (win?.history?.replaceState) {
-        win.history.replaceState(null, "", redirectHash);
-      } else {
-        updateBrowserHash(redirectHash);
-      }
+      updateBrowserHash(redirectHash, { replace: true });
       return renderHash(redirectHash, { pushHistory, backParams });
     }
 
@@ -621,7 +619,7 @@ export function createRouter(options) {
     cleanupActiveScreen();
     activeSampleStore = isSample ? screenStore : null;
 
-    if (pushHistory && currentHash && currentHash !== normalizedHash) {
+    if (!browserHistory && pushHistory && currentHash && currentHash !== normalizedHash) {
       const caller = parseHash(currentHash);
       historyStack.push(backParams
         ? buildHash(caller.id, { ...caller.params, ...backParams })
@@ -703,13 +701,19 @@ export function createRouter(options) {
     return routeInfo;
   }
 
-  function updateBrowserHash(targetHash) {
+  function updateBrowserHash(targetHash, { replace = false } = {}) {
     if (!win || !win.location) {
       return;
     }
-    if (win.location.hash !== targetHash) {
-      ignoreHashEvent = true;
+    const changed = win.location.hash !== targetHash;
+    browserHash = targetHash;
+    if (changed && (!browserHistory || !replace)) {
+      if (browserHistory) browserIndex += 1;
       win.location.hash = targetHash;
+    }
+    if (browserHistory && (changed || replace)) {
+      // Nút Quay lại cần biết mục trước có thuộc app, kể cả sau Back/Forward hoặc reload.
+      browserHistory.replaceState({ ...browserHistory.state, aidrightRouteIndex: browserIndex }, "", targetHash);
     }
   }
 
@@ -718,33 +722,56 @@ export function createRouter(options) {
    * @param {string} id
    * @param {Record<string, any>} [params]
    */
-  async function go(id, params = {}, { backParams } = {}) {
+  async function go(id, params = {}, { backParams, replace = false } = {}) {
     const nextHash = buildHash(id, params);
-    updateBrowserHash(nextHash);
-    return renderHash(nextHash, { pushHistory: true, backParams });
+    if (browserHistory && !replace && backParams && nextHash !== win.location.hash) {
+      const caller = parseHash(win.location.hash || currentHash);
+      updateBrowserHash(buildHash(caller.id, { ...caller.params, ...backParams }), { replace: true });
+    }
+    updateBrowserHash(nextHash, { replace });
+    return renderHash(nextHash, { pushHistory: !replace, backParams });
   }
 
   /**
    * Quay lại màn trước đó trong lịch sử phiên; nếu ở đầu lịch sử thì về màn mặc định.
    */
-  async function back() {
+  async function back(fallbackId = resolveDefaultId(), fallbackParams = {}) {
+    if (browserHistory && browserIndex > 0) {
+      if (pendingBack) return pendingBack.promise;
+      let resolve;
+      const promise = new Promise((done) => { resolve = done; });
+      pendingBack = { promise, resolve };
+      browserHistory.back();
+      return promise;
+    }
     if (historyStack.length > 0) {
       const prevHash = historyStack.pop();
       updateBrowserHash(prevHash);
       return renderHash(prevHash, { pushHistory: false });
     }
-    const fallbackHash = buildHash(resolveDefaultId());
-    updateBrowserHash(fallbackHash);
+    const fallbackHash = buildHash(fallbackId, fallbackParams);
+    updateBrowserHash(fallbackHash, { replace: true });
     return renderHash(fallbackHash, { pushHistory: false });
   }
 
   function handleHashChange() {
-    if (ignoreHashEvent) {
-      ignoreHashEvent = false;
-      return;
-    }
     const raw = win?.location?.hash || "";
-    renderHash(raw, { pushHistory: true });
+    const index = browserHistory?.state?.aidrightRouteIndex;
+    if (raw === browserHash && (index === undefined || index === browserIndex)) return;
+    if (browserHistory && index === undefined) {
+      // Trình duyệt tạo mục mới khi người dùng đổi fragment bên ngoài router.
+      browserIndex += 1;
+      updateBrowserHash(raw || buildHash(resolveDefaultId()), { replace: true });
+    } else {
+      if (browserHistory) browserIndex = index;
+      browserHash = raw;
+    }
+    // Hủy callback tự chuyển màn của bước chuẩn bị trước khi tải màn đích.
+    cleanupActiveScreen();
+    const completion = pendingBack;
+    pendingBack = null;
+    const rendering = renderHash(raw, { pushHistory: !browserHistory });
+    completion?.resolve(rendering);
   }
 
   return {
@@ -755,29 +782,27 @@ export function createRouter(options) {
       return currentHash;
     },
     async start(initialHash) {
-      if (started && win) {
-        win.removeEventListener("hashchange", handleHashChange);
-      }
-      started = true;
-      if (win && typeof win.addEventListener === "function") {
-        win.addEventListener("hashchange", handleHashChange);
-      }
+      win?.addEventListener?.("hashchange", handleHashChange);
+      win?.addEventListener?.("popstate", handleHashChange);
       const startHash =
         initialHash !== undefined ? initialHash : win?.location?.hash || "";
       const effectiveHash = startHash || buildHash(resolveDefaultId());
-      if (win && !win.location.hash) {
+      if (browserHistory) {
+        browserIndex = browserHistory.state?.aidrightRouteIndex ?? 0;
+        updateBrowserHash(effectiveHash, { replace: true });
+      } else if (win && !win.location.hash) {
         updateBrowserHash(effectiveHash);
       }
       return renderHash(effectiveHash, { pushHistory: false });
     },
     stop() {
-      if (win && typeof win.removeEventListener === "function") {
-        win.removeEventListener("hashchange", handleHashChange);
-      }
+      win?.removeEventListener?.("hashchange", handleHashChange);
+      win?.removeEventListener?.("popstate", handleHashChange);
+      pendingBack?.resolve(null);
+      pendingBack = null;
       cleanupActiveScreen();
       activeSampleStore = null;
       sampleResultStores.clear();
-      started = false;
     },
   };
 }

@@ -21,11 +21,15 @@ test("UI-02L #6 displays the existing skill fixture label", () => {
 
 test("UI-02L #7 B3 rotate state has a back navigation to B2", () => {
   installDomShim();
-  const routes = [];
-  const view = b3.render({ params: { state: "xoay-ngang" }, go: (...args) => routes.push(args) });
+  const fallbacks = [];
+  const view = b3.render({
+    params: { state: "xoay-ngang" },
+    go: () => assert.fail("B3 Quay lại must use back()"),
+    back: (fallbackId) => fallbacks.push(fallbackId),
+  });
   view.querySelector("button").click();
   assert.equal(view.textContent.includes("Quay lại"), true);
-  assert.equal(routes[0][0], "b2-dat-may");
+  assert.deepEqual(fallbacks, ["b2-dat-may"]);
 });
 
 test("UI-02L #9 completed module CTA says Tập lại", () => {

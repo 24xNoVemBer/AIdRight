@@ -4,7 +4,7 @@
  *
  * Quy tắc bắt buộc:
  * - Tái sử dụng luồng camera + đối tượng `vision` đang mở từ B4 qua `store.getActiveVision()`.
- * - Đếm ngược xong -> `ctx.go("b6-cpr" | "b6-cam-mau", {...})` (không mở camera lần hai).
+ * - Đếm ngược xong -> thay mục lịch sử bằng B6 và dùng tiếp camera hiện tại.
  */
 
 import { el, tnum } from "../../components/dom.js";
@@ -156,7 +156,8 @@ export function render(ctx) {
       targetB6Id,
       pickSessionFlowParams(params, {
         module: moduleKey,
-      })
+      }),
+      { replace: true }
     );
   }
 

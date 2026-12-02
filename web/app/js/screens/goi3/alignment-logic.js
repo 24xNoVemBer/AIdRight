@@ -40,11 +40,11 @@ export function getCprPropCopy(propId = "goi") {
 /**
  * Tính độ sáng trung bình (luminance ITU-R BT.709, 0..255) từ mảng RGBA ImageData.
  * @param {Uint8ClampedArray | number[]} rgbaData
- * @returns {number}
+ * @returns {number | null} Độ sáng, hoặc null khi không có dữ liệu ảnh.
  */
 export function computeRgbaLuminance(rgbaData) {
   if (!rgbaData || rgbaData.length < 4) {
-    return 0;
+    return null;
   }
   let sum = 0;
   let count = 0;
@@ -57,7 +57,7 @@ export function computeRgbaLuminance(rgbaData) {
     sum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
     count += 1;
   }
-  return count > 0 ? sum / count : 0;
+  return sum / count;
 }
 
 /**
@@ -71,12 +71,12 @@ export function createVideoBrightnessMeter(doc = globalThis.document) {
   return function measureVideoBrightness(videoEl) {
     try {
       if (!videoEl || !doc || typeof doc.createElement !== "function") {
-        return 128;
+        return null;
       }
       const vw = videoEl.videoWidth || 0;
       const vh = videoEl.videoHeight || 0;
-      if (vw <= 0 || vh <= 0) {
-        return 128;
+      if (videoEl.readyState < 2 || vw <= 0 || vh <= 0) {
+        return null;
       }
       if (!canvas) {
         canvas = doc.createElement("canvas");
@@ -85,13 +85,13 @@ export function createVideoBrightnessMeter(doc = globalThis.document) {
         ctx2d = canvas.getContext ? canvas.getContext("2d", { willReadFrequently: true }) : null;
       }
       if (!ctx2d) {
-        return 128;
+        return null;
       }
       ctx2d.drawImage(videoEl, 0, 0, 32, 18);
       const img = ctx2d.getImageData(0, 0, 32, 18);
       return computeRgbaLuminance(img.data);
     } catch {
-      return 128;
+      return null;
     }
   };
 }
@@ -103,29 +103,33 @@ export function createVideoBrightnessMeter(doc = globalThis.document) {
  *   debug?: { shoulders_visible?: boolean }
  * } | null} msg
  * @param {{
- *   brightness?: number,
+ *   brightness?: number | null,
  *   minBrightness?: number,
  *   prop?: string
  * }} [opts]
  */
 export function evaluateCprAlignmentSample(msg, opts = {}) {
   const minBrightness = opts.minBrightness ?? DEFAULT_MIN_BRIGHTNESS;
-  const brightness = opts.brightness ?? 120;
+  const { brightness } = opts;
+  const brightnessKnown = Number.isFinite(brightness);
+  const lightLabel = brightnessKnown ? "Đủ sáng" : "Chưa đọc được";
   const propCopy = getCprPropCopy(opts.prop || "goi");
 
   const personFound = Boolean(msg && msg.person_found);
   const shouldersVisible = Boolean(personFound && msg?.debug?.shoulders_visible);
-  const brightEnough = Number(brightness) >= minBrightness;
+  const brightEnough = brightnessKnown && brightness >= minBrightness;
 
   const allMet = personFound && shouldersVisible && brightEnough;
 
   let prompt = "Giữ nguyên… Đã khoá vị trí";
-  if (!brightEnough) {
+  if (brightnessKnown && !brightEnough) {
     prompt = "Bật thêm đèn để camera nhìn rõ hơn";
   } else if (!personFound) {
     prompt = "Tôi không thấy bạn";
   } else if (!shouldersVisible) {
     prompt = "Lùi máy ra một chút, tôi chưa thấy vai bạn";
+  } else if (!brightnessKnown) {
+    prompt = lightLabel;
   }
 
   const conditions = [
@@ -142,7 +146,8 @@ export function evaluateCprAlignmentSample(msg, opts = {}) {
     {
       id: "light",
       met: brightEnough,
-      label: "Đủ sáng",
+      status: brightEnough ? "ok" : brightnessKnown ? "pending" : "unknown",
+      label: lightLabel,
     },
   ];
 
@@ -196,12 +201,12 @@ export function createCprAlignmentTracker(config = {}) {
     /**
      * Đẩy một mẫu tín hiệu tại thời điểm `nowMs` (mili-giây).
      * @param {object} msg - Tin nhắn từ `createVision`
-     * @param {{ brightness?: number, nowMs?: number }} [meta]
+     * @param {{ brightness?: number | null, nowMs?: number }} [meta]
      */
     update(msg, meta = {}) {
       const nowMs = meta.nowMs ?? Date.now();
       const evaluated = evaluateCprAlignmentSample(msg, {
-        brightness: meta.brightness ?? 120,
+        brightness: meta.brightness,
         minBrightness,
         prop,
       });
