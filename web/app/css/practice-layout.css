@@ -1,0 +1,198 @@
+.practice {
+  --coach-w: clamp(200px, 29.86%, 300px);
+  --coach-top: 14px;
+  --coach-right: 16px;
+  --coach-bottom: 12px;
+  --coach-left: 20px;
+  --band-h: 46px;
+  --progress-safe: env(safe-area-inset-bottom, 0px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--coach-w);
+  grid-template-rows: 48px minmax(0, 1fr) calc(6px + var(--progress-safe));
+  width: 100%;
+  max-width: 844px;
+  height: min(390px, 100vh);
+  height: min(390px, 100dvh);
+  margin-inline: auto;
+  overflow: hidden;
+}
+
+.practice__top {
+  grid-area: 1 / 1 / 2 / -1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--v2-space-16);
+  padding-inline: max(var(--v2-space-16), env(safe-area-inset-left, 0px))
+    max(var(--v2-space-16), env(safe-area-inset-right, 0px));
+}
+
+.practice__camera {
+  grid-area: 2 / 1;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.practice__camera > :is(video, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.practice__camera > video[data-mirrored] {
+  transform: scaleX(-1);
+}
+
+.practice__camera-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.practice__coach {
+  grid-area: 2 / 2;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--coach-top) max(var(--coach-right), env(safe-area-inset-right, 0px))
+    var(--coach-bottom) var(--coach-left);
+}
+
+.practice__center {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  gap: 6px;
+}
+
+.practice__prompt,
+.practice__caption {
+  flex: none;
+}
+
+.practice__signal-lost {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(44px, 32cqw, 84px);
+  aspect-ratio: 1;
+  border: 2.5px dashed var(--v2-text-secondary);
+  border-radius: var(--v2-radius-16);
+  color: var(--v2-text-secondary);
+}
+
+.practice__checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.practice__actions {
+  display: grid;
+  gap: var(--v2-space-12);
+  margin-block: var(--v2-space-4);
+}
+
+.practice__band-slot {
+  flex: 0 0 var(--band-h);
+  margin-inline: calc(-1 * var(--coach-left)) calc(-1 * var(--coach-right));
+  margin-bottom: calc(-1 * var(--coach-bottom));
+}
+
+.practice__band-slot > .practice-band {
+  min-height: 100%;
+}
+
+.practice__progress.session-progress {
+  grid-area: 3 / 1 / 4 / -1;
+  position: static;
+  display: grid;
+  height: auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding-bottom: var(--progress-safe);
+}
+
+.practice__fatal,
+.practice__fatal > .session-danger-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.practice__fatal {
+  z-index: 10;
+}
+
+.practice__fatal > .session-danger-overlay {
+  border: 0;
+  padding: var(--v2-space-16) var(--v2-space-24) max(var(--v2-space-16), var(--progress-safe));
+  gap: var(--v2-space-8);
+}
+
+.practice[data-state="hold"] {
+  --coach-w: clamp(200px, 35.5%, 300px);
+}
+
+.practice[data-state="stopped"] .practice__camera {
+  visibility: hidden;
+}
+
+.practice[data-state="stopped"] .practice__coach {
+  grid-column: 1 / -1;
+  padding-inline: clamp(20px, 6vw, 56px);
+}
+
+.practice[data-state="stopped"] .practice__actions {
+  grid-template-columns: repeat(2, minmax(0, 160px));
+  justify-content: center;
+  align-items: center;
+}
+
+.practice[data-state="stopped"] .practice__coach .practice__prompt {
+  font-size: clamp(30px, 13vh, 64px);
+  line-height: 1.1;
+}
+
+@media (max-height: 380px) {
+  .practice {
+    --coach-top: 10px;
+    --coach-right: 12px;
+    --coach-bottom: 8px;
+    --coach-left: 16px;
+    --band-h: 40px;
+  }
+
+  .practice__actions {
+    gap: var(--v2-space-8);
+  }
+}
+
+@media (max-width: 620px), (max-height: 340px) {
+  .practice {
+    --coach-top: 8px;
+    --coach-right: 8px;
+    --coach-left: 14px;
+    --band-h: 36px;
+  }
+
+  .practice__top {
+    gap: var(--v2-space-8);
+    padding-inline: max(10px, env(safe-area-inset-left, 0px)) max(10px, env(safe-area-inset-right, 0px));
+  }
+
+  .practice__center {
+    gap: 2px;
+  }
+}

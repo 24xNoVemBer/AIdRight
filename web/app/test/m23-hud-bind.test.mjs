@@ -95,9 +95,7 @@ async function startLive(t, { route, module, variant, cap }) {
       inspect?.();
     }
   };
-  const button = (label) =>
-    root.querySelectorAll("button").find((node) => node.textContent.trim() === label);
-  return { root, store, feed, button };
+  return { root, store, feed };
 }
 
 const zoneFrame = (zone, bpm, count = 5, extra = {}) => ({
@@ -136,18 +134,24 @@ test("L3 chạy trọn luồng fake vision: không gợi ý, không BPM, không 
   });
   const seen = new Set();
   const inspect = () => {
-    const hud = root.querySelector(".session-frame");
+    const hud = root.querySelector(".practice");
     seen.add(hud.getAttribute("data-screen-state"));
     assert.equal(hud.getAttribute("data-level"), "3");
     const text = hud.textContent;
     for (const cue of L3_FORBIDDEN_TEXT) {
       assert.equal(text.includes(cue), false, `lộ gợi ý "${cue}": ${text}`);
     }
-    assert.equal(hud.querySelector(".rate-gauge"), null);
-    assert.equal(hud.querySelector(".session-prompt__badge"), null);
-    assert.equal(hud.querySelector(".b6-stage-note"), null);
-    assert.equal(hud.querySelector(".session-warning-band").hidden, true);
-    assert.equal(hud.querySelector(".session-progress").getAttribute("aria-hidden"), "true");
+    const ring = hud.querySelector(".practice-ring");
+    if (ring && !ring.hidden) {
+      assert.equal(ring.getAttribute("data-tempo"), "off");
+      assert.equal(ring.textContent, "");
+    }
+    assert.equal(hud.querySelector(".practice__prompt-glyph"), null);
+    assert.equal(hud.querySelector(".practice__step").hidden, true);
+    assert.equal(hud.querySelector(".practice__caption").hidden, true);
+    assert.equal(hud.querySelector(".practice-band").hidden, true);
+    assert.equal(hud.querySelector(".practice__progress").getAttribute("aria-hidden"), "true");
+    assert.equal(hud.querySelectorAll('.session-progress__seg[data-state="todo"]').length, 5);
   };
 
   feed(45, {}, inspect); // 4 bước tự xác nhận
@@ -174,10 +178,11 @@ test("L3 giữ an toàn: lỗi nguy hiểm phủ đỏ + đọc lệnh (cả l�
   const safe = zoneFrame("ok", 112, 5, { doll_lifted: false });
   for (let round = 0; round < 2; round += 1) {
     feed(1, lifted);
-    assert.equal(root.querySelector(".session-danger-overlay").hidden, false);
+    assert.equal(root.querySelector(".practice__fatal").hidden, false);
     feed(1.4, safe);
-    const hud = root.querySelector(".session-frame");
-    assert.equal(hud.querySelector(".session-prompt__badge"), null);
+    const hud = root.querySelector(".practice");
+    assert.equal(hud.querySelector(".practice__fatal").hidden, true);
+    assert.equal(hud.querySelector(".practice__prompt-glyph"), null);
     assert.equal(hud.textContent.includes("Tiếp tục ép tim"), false);
     feed(2, safe);
   }
@@ -231,22 +236,29 @@ test("đối chứng Cấp 2: cùng spy vẫn ghi nhận âm thanh huấn luyệ
   });
   feed(45, {});
   feed(2, zoneFrame("ok", 112));
-  assert.ok(root.querySelector(".rate-gauge"));
+  const ring = root.querySelector(".practice-ring");
+  assert.equal(ring.hidden, false);
+  assert.equal(ring.getAttribute("data-tempo"), "engine");
+  assert.equal(ring.textContent, "");
   assert.ok(audio.spoken.length > 0);
   assert.ok(audio.beeps.length > 0);
 });
 
 test("C05 tạm dừng tay ở Cấp 3: Tiếp tục (primary) + Kết thúc (secondary), Tiếp tục chạy tiếp cùng lượt", async (t) => {
   installAudioSpy(t);
-  const { root, store, feed, button } = await startLive(t, {
+  const { root, store, feed } = await startLive(t, {
     route: "b6-cpr", module: "cpr", variant: "duoi-nuoc", cap: 3,
   });
   feed(2, {});
-  root.querySelector(".session-pause-btn").click();
-  assert.ok(button("Tiếp tục").classList.contains("btn--primary"));
-  assert.ok(button("Kết thúc").classList.contains("btn--secondary"));
-  button("Tiếp tục").click();
-  assert.equal(button("Tiếp tục"), undefined);
+  root.querySelector(".practice__pause-btn").click();
+  const resume = root.querySelector('.practice__actions [data-action="resume-manual"]');
+  const end = root.querySelector('.practice__actions [data-action="end"]');
+  assert.equal(resume.textContent, "Tiếp tục");
+  assert.equal(end.textContent, "Kết thúc");
+  assert.ok(resume.classList.contains("btn--primary"));
+  assert.ok(end.classList.contains("btn--secondary"));
+  resume.click();
+  assert.equal(root.querySelector('.practice__actions [data-action="resume-manual"]'), null);
   assert.equal(store.getResults().length, 0);
 });
 
@@ -256,11 +268,14 @@ test("C11 Cầm máu: đếm xuôi tnum, không hiện mốc giữ ép (chờ ME
     route: "b6-cam-mau", module: "cam-mau", variant: "mac-dinh", cap: 2,
   });
   live.feed(45, { signals: { hands_on_chest: true, hand_lifted: false } });
-  const gauge = live.root.querySelector(".rate-gauge");
-  assert.ok(gauge, "đang ở bước giữ ép");
-  assert.match(gauge.querySelector(".rate-gauge__value--timer").textContent, /^\d+:\d\d$/);
-  assert.ok(gauge.querySelector(".rate-gauge__value--timer").classList.contains("tnum"));
-  assert.equal(gauge.querySelector(".rate-gauge__unit").textContent, "giữ ép");
+  const coach = live.root.querySelector('.practice[data-state="hold"] .practice__coach');
+  assert.ok(coach, "đang ở bước giữ ép");
+  const timer = coach.querySelector('.practice__caption[role="timer"]');
+  assert.match(timer.textContent, /^\d+:\d\d$/);
+  assert.ok(timer.classList.contains("tnum"));
+  assert.match(coach.querySelector(".practice__step").textContent, /giữ ép/i);
+  assert.equal(coach.querySelector(".practice-ring"), null);
+  assert.equal(coach.textContent.includes("1:00"), false);
 
   const still = createB6HudRenderer(getGoi4Fixture("b6-cam-mau", "dang-giu"));
   assert.equal(still.hud.querySelector(".rate-gauge__unit").textContent, "giữ ép");

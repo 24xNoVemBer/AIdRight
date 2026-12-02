@@ -479,16 +479,20 @@
 }
 
 .goi3-session[data-v2-mode="practice"] .goi3-align-target {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   width: min(260px, 100%);
   height: auto;
   aspect-ratio: 260 / 164;
   max-height: calc(100vh - 190px);
-  background-color: var(--v2-bg-surface);
+  background-color: transparent;
   border-color: var(--v2-text-brand);
 }
 
 .goi3-session[data-v2-mode="practice"] .goi3-align-target--locked {
-  border: 2px solid var(--v2-status-success-ink);
+  border: 2px dashed var(--v2-status-success-ink);
 }
 
 .goi3-session[data-v2-mode="practice"] .goi3-align-target__label,
@@ -536,6 +540,104 @@
 
 .goi3-session[data-v2-mode="practice"] .goi3-align-prompt__check {
   color: var(--v2-status-success-ink);
+}
+
+/* B4 keeps all instructions in the coach; only the camera guide overlays media. */
+.goi3-session[data-screen="b4-can-chinh"] .practice__center {
+  flex: 0 0 auto;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--v2-space-4, 4px);
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .practice__prompt {
+  text-align: left;
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .practice__caption {
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .practice__checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .practice__check {
+  margin: 0;
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .practice__actions {
+  margin-block: 0;
+  gap: var(--v2-space-4, 4px);
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .practice__actions .btn {
+  min-height: var(--v2-size-touch-min, 44px);
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .practice__pause-btn.session-pause-btn {
+  width: auto;
+  height: auto;
+  min-width: var(--v2-size-touch-min, 44px);
+  min-height: var(--v2-size-touch-min, 44px);
+  padding-inline: 14px;
+  border-radius: var(--v2-radius-12, 12px);
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .practice__band-slot {
+  display: none;
+}
+
+.goi3-session[data-screen="b4-can-chinh"] :is(.goi3-condition-btn, .goi3-condition-row) {
+  display: flex;
+  align-items: center;
+  gap: var(--v2-space-8, 8px);
+  width: 100%;
+  min-height: var(--v2-size-touch-min, 44px);
+  padding: var(--v2-space-4, 4px) var(--v2-space-8, 8px);
+  border: 1px solid var(--v2-border-default);
+  border-radius: var(--v2-radius-8, 8px);
+  background: transparent;
+  color: var(--v2-text-secondary);
+  font: 600 14px/1.2 var(--font-sans);
+  text-align: left;
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .goi3-condition-btn[aria-pressed="true"] {
+  border-color: var(--v2-status-success-ink);
+  color: var(--v2-text-primary);
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .goi3-condition-box {
+  display: inline-grid;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: var(--v2-radius-4, 4px);
+  font: 18px/1 var(--font-sans), "Segoe UI Symbol", sans-serif;
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .goi3-condition-btn[aria-pressed="true"] .goi3-condition-box {
+  color: var(--v2-status-success-ink);
+}
+
+.goi3-session[data-screen="b4-can-chinh"] .goi3-condition-btn:focus-visible {
+  outline: 2px solid var(--v2-border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639.98px) {
+  .goi3-session[data-screen="b4-can-chinh"] .practice__pause-btn.session-pause-btn {
+    width: var(--v2-size-touch-min, 44px);
+    height: var(--v2-size-touch-min, 44px);
+    padding: 0;
+  }
 }
 
 @media (max-width: 720px) {

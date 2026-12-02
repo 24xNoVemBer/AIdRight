@@ -164,8 +164,8 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
     "b3-xoay-ngang:tai-bo-nhan-dien": ["Đang chuẩn bị", "Đã tải", "4,5", "9", "MB"],
     "b3-xoay-ngang:loi-mang": ["Không tải được", "Mất kết nối mạng", "Thử lại"],
     "b4-can-chinh:chua-dat": ["CPR · Chuẩn bị", "Chưa thấy hai vai", "Gối nằm trong khung", "Đủ sáng", "Lùi máy ra một chút, tôi chưa thấy vai bạn"],
-    "b4-can-chinh:dang-khoa": ["CPR · Chuẩn bị", "Thấy hai vai", "Đã khoá vị trí gối", "Giữ nguyên… Đã khoá vị trí"],
-    "b4-can-chinh:cam-mau": ["Cầm máu · Chuẩn bị", "Thấy hai bàn tay", "Thấy dấu vết thương", "Chưa thấy khăn", "Đưa khăn vào trong khung"],
+    "b4-can-chinh:dang-khoa": ["CPR · Chuẩn bị", "Thấy hai vai", "Giữ nguyên… Đã khoá vị trí"],
+    "b4-can-chinh:cam-mau": ["Cầm máu · Chuẩn bị", "Thấy hai bàn tay", "Thấy dấu vết thương", "Khăn sạch", "Đưa khăn vào trong khung"],
     "b5-muc-tieu:muc-tieu-cap-1": ["CPR · Cấp 1 · Ép đúng nhịp", "Mục tiêu", "Ép 30 lần, 100–120 lần/phút", "2/3"],
     "b5-muc-tieu:tinh-huong-cap-3": ["CPR · Cấp 3 · Đuối nước", "Tình huống · không có lời nhắc", "Bé vừa được vớt lên ở hồ bơi. Bé không cử động."],
     "b5-muc-tieu:dem-nguoc": ["CPR · Cấp 1 · Ép đúng nhịp", "Sắp bắt đầu", "3"],
@@ -222,7 +222,7 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
       assert.ok(accessibleName.length > 0, `Nút bấm thiếu nhãn trợ năng ở ${key}`);
     }
 
-    // Màn B4 & B5 khi chụp trạng thái tĩnh bắt buộc dùng camera-room-neutral.svg + lớp tối 74%
+    // B4 dùng camera-room-neutral.svg không scrim theo D-2; B5 giữ lớp tối 74%.
     if (row.id === "b4-can-chinh" || row.id === "b5-muc-tieu") {
       const sceneImg = root.querySelector(".session-camera__scene");
       const scrim = root.querySelector(".session-camera__scrim");
@@ -231,7 +231,11 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
         sceneImg.getAttribute("src"),
         "./assets/scene/camera-room-neutral.svg"
       );
-      assert.notEqual(scrim, null, `Thiếu lớp phủ tối 74% ở ${key}`);
+      if (row.id === "b4-can-chinh") {
+        assert.equal(scrim, null, `B4 không được có lớp phủ tối theo D-2 ở ${key}`);
+      } else {
+        assert.notEqual(scrim, null, `Thiếu lớp phủ tối 74% ở ${key}`);
+      }
     }
   }
 

@@ -1,5 +1,5 @@
 {
-  "version": "810e8f564eab",
+  "version": "9c4b4ff6b847",
   "assets": [
     "./",
     "./assets/fonts/BeVietnamPro-400-latin-ext.woff2",
@@ -74,6 +74,8 @@
     "./assets/pictograms/pictogram-xoay.svg",
     "./assets/scene/camera-room-neutral.svg",
     "./css/components.css",
+    "./css/practice-layout.css",
+    "./css/practice-theme.css",
     "./css/screens/goi1.css",
     "./css/screens/goi2.css",
     "./css/screens/goi3.css",
@@ -99,6 +101,10 @@
     "./js/components/level-step.js",
     "./js/components/logo.js",
     "./js/components/pictogram.js",
+    "./js/components/practice-band.js",
+    "./js/components/practice-header.js",
+    "./js/components/practice-ring.js",
+    "./js/components/practice-shell.js",
     "./js/components/progress-bar.js",
     "./js/components/qr-encoder.js",
     "./js/components/qr.js",
@@ -182,6 +188,7 @@
     "./js/session/fake-vision.js",
     "./js/session/fps-monitor.js",
     "./js/session/index.js",
+    "./js/session/practice-state-map.js",
     "./js/session/steps.js",
     "./manifest.webmanifest",
     "./precache.json"

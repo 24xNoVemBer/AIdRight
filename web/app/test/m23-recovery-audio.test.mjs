@@ -88,13 +88,14 @@ for (const cap of [2, 3]) {
       }
       assert.doesNotMatch(root.textContent, /Bắt đầu ép|lần\/phút|Đã sửa/);
     } else {
-      const prompt = root.querySelector(".session-prompt__text");
+      const prompt = root.querySelector(".practice__prompt");
       assert.ok(prompt?.textContent.trim());
       assert.equal(attempts, 1);
     }
-    assert.match(root.textContent, /Không phát được lời nhắc/);
-    root.querySelector(".session-pause-btn").click();
-    assert.match(root.textContent, /Tạm dừng/);
+    assert.equal(root.querySelector(".practice__notice").textContent, "Không phát được lời nhắc");
+    root.querySelector(".practice__pause-btn").click();
+    assert.equal(root.querySelector(".practice").getAttribute("data-state"), "paused");
+    assert.match(root.querySelector(".practice__prompt").textContent, /Tạm dừng/);
     assert.equal(attempts, 1);
     assert.deepEqual(store.getResults(), []);
   });

@@ -206,14 +206,14 @@ export const B4_CAN_CHINH_FIXTURES = Object.freeze({
     conditions: [
       {
         id: "hands",
-        met: true,
+        met: false,
         label: "Thấy hai bàn tay",
         metLabel: "Thấy hai bàn tay",
         unmetLabel: "Thấy hai bàn tay",
       },
       {
         id: "wound",
-        met: true,
+        met: false,
         label: "Thấy dấu vết thương",
         metLabel: "Thấy dấu vết thương",
         unmetLabel: "Thấy dấu vết thương",
@@ -221,9 +221,9 @@ export const B4_CAN_CHINH_FIXTURES = Object.freeze({
       {
         id: "cloth",
         met: false,
-        label: "Chưa thấy khăn",
+        label: "Khăn sạch",
         metLabel: "Khăn sạch",
-        unmetLabel: "Chưa thấy khăn",
+        unmetLabel: "Khăn sạch",
       },
     ],
     prompt: "Đưa khăn vào trong khung",

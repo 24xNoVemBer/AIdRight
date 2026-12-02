@@ -37,17 +37,18 @@ for (const pauseBeforeEnd of [false, true]) {
     for (let index = 0; index < 400; index += 1) {
       frame(index);
     }
-    assert.ok(root.querySelector('[data-screen-state="dang-giu"]'));
+    assert.ok(root.querySelector('.practice[data-state="hold"]'));
     if (pauseBeforeEnd) {
-      root.querySelector(".session-pause-btn").click();
-      assert.ok(root.querySelector('[data-screen-state="mat-khung"]'));
+      root.querySelector(".practice__pause-btn").click();
+      assert.ok(root.querySelector('.practice[data-state="paused"]'));
       for (let index = 400; index < 550; index += 1) {
         frame(index);
       }
     }
 
-    const end = root.querySelectorAll("button").find((button) => button.textContent.trim() === "Kết thúc");
+    const end = root.querySelector('.practice__actions [data-action="end"]');
     assert.ok(end);
+    assert.equal(end.textContent, "Kết thúc");
     end.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
 

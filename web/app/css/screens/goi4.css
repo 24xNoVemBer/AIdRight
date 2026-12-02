@@ -1,48 +1,24 @@
 /* ==========================================================================
    GÓI 4 · MÀN PHIÊN TẬP HUD NGANG B6 & B6x (844 × 390)
-   100% sử dụng biến từ tokens.css, không mã màu cứng, CLS = 0.0px.
+   Style màn khôi phục camera và các component phiên tập cũ.
    ========================================================================== */
 
 .b6-screen-host {
   position: relative;
   width: 100%;
   max-width: 844px;
-  height: 390px;
   margin: 0 auto;
   background-color: var(--color-session-bg);
   color: var(--color-session-text);
   overflow: hidden;
 }
 
-/* Luồng camera thật lật gương + khung xương tuỳ chọn, nằm dưới lớp phủ tối 74% */
-.b6-live-camera {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.b6-live-camera__video {
+.b6-live-camera__skeleton {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
   transform: scaleX(-1);
-}
-
-.b6-live-camera__skeleton {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  transform: scaleX(-1);
-}
-
-.b6-screen-host--live .session-frame {
-  background-color: transparent;
-  z-index: 2;
 }
 
 /* Bố cục sân khấu khi không có vòng nhịp (bước tự xác nhận, thổi hơi, đã sửa, mất khung, đã dừng, B6x) */

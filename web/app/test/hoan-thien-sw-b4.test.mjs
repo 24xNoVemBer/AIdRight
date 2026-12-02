@@ -457,7 +457,7 @@ test("Mục 2 · B4 chế độ giả (mọi giá trị fake): không chạm nav
         sceneImg.getAttribute("src"),
         "./assets/scene/camera-room-neutral.svg"
       );
-      assert.notEqual(root.querySelector(".session-camera__scrim"), null);
+      assert.equal(root.querySelector(".session-camera__scrim"), null);
 
       const visionHandle = store.getActiveVision();
       assert.notEqual(visionHandle, null);

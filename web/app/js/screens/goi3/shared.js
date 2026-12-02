@@ -99,6 +99,7 @@ export function isStaticStatePreview(params = {}, validStates = []) {
 export function createSessionCameraBackdrop({
   videoEl = null,
   sceneSrc = "./assets/scene/camera-room-neutral.svg",
+  scrim = true,
 } = {}) {
   const host = el("div", { className: "session-camera", "aria-hidden": "true" });
 
@@ -120,7 +121,9 @@ export function createSessionCameraBackdrop({
     );
   }
 
-  host.appendChild(el("div", { className: "session-camera__scrim" }));
+  if (scrim) {
+    host.appendChild(el("div", { className: "session-camera__scrim" }));
+  }
   return host;
 }
 

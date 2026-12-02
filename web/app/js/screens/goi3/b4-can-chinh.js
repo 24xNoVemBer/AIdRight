@@ -11,9 +11,8 @@
 
 import { el } from "../../components/dom.js";
 import { createButton } from "../../components/button.js";
-import { createIcon } from "../../components/icons.js";
 import { createSessionTopBar } from "../../components/session-topbar.js";
-import { createSetupCondition } from "../../components/setup-condition.js";
+import { createPracticeShell } from "../../components/practice-shell.js";
 import { B4_CAN_CHINH_FIXTURES } from "../../fixtures/goi3.js";
 import { detectCameraDeniedState } from "../goi1/onboarding-shared.js";
 import {
@@ -159,7 +158,7 @@ export function render(ctx) {
         ? getCprPropCopy(propKey).frameBox
         : baseSpec.frameLabel,
     privacyLabel: baseSpec.privacyLabel,
-    conditions: baseSpec.conditions.map((c) => ({ ...c })),
+    conditions: baseSpec.conditions.map((c) => ({ ...c, met: isStatic && c.met })),
     prompt: baseSpec.prompt,
   };
 
@@ -177,10 +176,8 @@ export function render(ctx) {
       state: initialFixtureKey,
       locked: String(viewState.locked),
     },
-    "aria-labelledby": "b4-topbar-heading",
   });
 
-  const backdropNode = createSessionCameraBackdrop();
   const topBarNode = createSessionTopBar({
     contextText: viewState.contextText,
     timerText: viewState.timerText,
@@ -194,47 +191,31 @@ export function render(ctx) {
     h1El.id = "b4-topbar-heading";
   }
 
-  const targetLabelEl = el(
-    "span",
-    { className: "goi3-align-target__label" },
-    viewState.frameLabel
-  );
   const targetBoxEl = el(
     "div",
     {
       className: viewState.locked
         ? "goi3-align-target goi3-align-target--locked"
         : "goi3-align-target",
-    },
-    [targetLabelEl]
+    }
   );
+  let shell;
+  let checklistEl;
 
-  const previewBoxEl = el("div", { className: "goi3-align-box" }, [
-    targetBoxEl,
-    el("p", { className: "goi3-align-box__caption" }, viewState.privacyLabel),
-  ]);
+  function attachPracticeShell() {
+    shell = createPracticeShell(frame, {
+      onPause: () => { forwardingVision = false; back(); },
+      onAction: (id) => { if (id === "confirm") confirmBleedAndAdvance(); },
+    });
+    const titleEl = frame.querySelector(".practice__title");
+    if (titleEl) titleEl.id = "b4-topbar-heading";
+    frame.querySelector(".practice__actions")?.classList.add("goi3-bleed-actions");
+    frame.querySelector(".practice__pause-btn")?.classList.add("session-pause-btn");
+    shell.cameraSlot.replaceChildren(createSessionCameraBackdrop({ scrim: false }), targetBoxEl);
+    checklistEl = frame.querySelector(".practice__checklist");
+  }
 
-  const conditionsListEl = el("div", { className: "goi3-condition-list" });
-  const promptEl = el("p", {
-    className: "goi3-align-prompt",
-    "aria-live": "polite",
-  });
-  const bleedActionWrap = el("div", { className: "goi3-bleed-actions" });
-
-  const rightPanelEl = el("div", { className: "goi3-align-panel" }, [
-    conditionsListEl,
-    promptEl,
-    bleedActionWrap,
-  ]);
-
-  const mainStageEl = el("main", { className: "goi3-b4-main" }, [
-    previewBoxEl,
-    rightPanelEl,
-  ]);
-
-  frame.appendChild(backdropNode);
-  frame.appendChild(topBarNode);
-  frame.appendChild(mainStageEl);
+  attachPracticeShell();
 
   function advanceToB5() {
     if (destroyed) {
@@ -271,7 +252,6 @@ export function render(ctx) {
 
   function syncAlignmentDom() {
     frame.setAttribute("data-locked", String(viewState.locked));
-    targetLabelEl.textContent = viewState.frameLabel;
     targetBoxEl.setAttribute(
       "class",
       viewState.locked
@@ -279,75 +259,58 @@ export function render(ctx) {
         : "goi3-align-target"
     );
 
-    const conditionNodes = viewState.conditions.map((cond, index) => {
-      const chip = createSetupCondition({
-        met: cond.met,
-        label: cond.label,
-      });
+    const checklistLabel = (cond) => moduleKey === "cam-mau"
+      ? cond.metLabel || cond.label
+      : cond.label;
 
+    const conditionNodes = viewState.conditions.map((cond, index) => {
       if (moduleKey === "cam-mau") {
-        return el(
-          "button",
-          {
-            type: "button",
-            className: "goi3-condition-btn",
-            "aria-pressed": cond.met ? "true" : "false",
-            onClick: () => {
-              const nextMet = !cond.met;
-              viewState.conditions[index] = {
-                ...cond,
-                met: nextMet,
-                label: nextMet
-                  ? cond.metLabel || cond.label
-                  : cond.unmetLabel || cond.label,
-              };
-              const allMet = viewState.conditions.every((c) => c.met);
-              if (allMet) {
-                confirmBleedAndAdvance();
-              } else {
-                viewState.locked = false;
-                viewState.prompt = B4_CAN_CHINH_FIXTURES["cam-mau"].prompt;
-                syncAlignmentDom();
-              }
-            },
+        const label = checklistLabel(cond);
+        const row = el("li", { className: "practice__check", "data-check": cond.id, "data-status": cond.met ? "ok" : "pending" }, [el("button", {
+          type: "button",
+          className: "goi3-condition-btn",
+          "aria-pressed": cond.met ? "true" : "false",
+          "aria-label": label,
+          onClick: () => {
+            const nextMet = !cond.met;
+            viewState.conditions[index] = { ...cond, met: nextMet, label };
+            const allMet = viewState.conditions.every((c) => c.met);
+            if (allMet) confirmBleedAndAdvance();
+            else {
+              viewState.locked = false;
+              viewState.prompt = B4_CAN_CHINH_FIXTURES["cam-mau"].prompt;
+              syncAlignmentDom();
+            }
           },
-          [chip]
-        );
+        }, [el("span", { className: "goi3-condition-box", "aria-hidden": "true" }, cond.met ? "☑" : "☐"), el("span", {}, label)])]);
+        return row;
       }
 
-      return chip;
+      const label = checklistLabel(cond);
+      return el("li", { className: "practice__check", "data-check": cond.id, "data-status": cond.met ? "ok" : "pending" }, [
+        el("div", { className: "goi3-condition-row" }, [
+          el("span", { className: "goi3-condition-box", "aria-hidden": "true" }, cond.met ? "☑" : "☐"),
+          el("span", {}, label),
+        ]),
+      ]);
     });
 
-    conditionsListEl.replaceChildren(...conditionNodes);
-
-    if (viewState.locked) {
-      promptEl.setAttribute("class", "goi3-align-prompt goi3-align-prompt--locked");
-      promptEl.replaceChildren(
-        createIcon("check", { size: 20, className: "goi3-align-prompt__check" }),
-        el("span", {}, viewState.prompt)
-      );
-    } else {
-      promptEl.setAttribute("class", "goi3-align-prompt");
-      promptEl.replaceChildren(el("span", {}, viewState.prompt));
-    }
-
-    if (!isStatic && moduleKey === "cam-mau" && !viewState.locked) {
-      bleedActionWrap.replaceChildren(
-        createButton({
-          label: B4_CAN_CHINH_FIXTURES["cam-mau"].confirmLabel,
-          kind: "inverse",
-          fullWidth: false,
-          onClick: () => confirmBleedAndAdvance(),
-        })
-      );
-    } else {
-      bleedActionWrap.replaceChildren();
-    }
+    shell.update({
+      state: "calibrating", level: ctx.params?.cap || ctx.params?.level || 1, module: moduleKey,
+      title: viewState.contextText, chip: { kind: "calibrating", label: "Đang căn chỉnh" },
+      timerText: "", stepLabel: "",
+      prompt: { text: viewState.prompt, glyph: viewState.locked ? "check" : null, size: "l" },
+      caption: viewState.privacyLabel, ring: null, progress: ["todo", "todo", "todo", "todo", "todo"],
+      checklist: viewState.conditions.map((cond) => ({ id: cond.id, label: checklistLabel(cond), status: cond.met ? "ok" : "pending" })),
+      actions: !isStatic && moduleKey === "cam-mau" ? [{ id: "confirm", label: B4_CAN_CHINH_FIXTURES["cam-mau"].confirmLabel, primary: true }] : [],
+    });
+    frame.querySelector(".practice__pause-btn")?.classList.add("session-pause-btn");
+    checklistEl.replaceChildren(...conditionNodes);
   }
 
   function mountVideoBackdrop(videoEl) {
-    const nextBackdrop = createSessionCameraBackdrop({ videoEl });
-    frame.replaceChildren(nextBackdrop, topBarNode, mainStageEl);
+    const nextBackdrop = createSessionCameraBackdrop({ videoEl, scrim: false });
+    shell.cameraSlot.replaceChildren(nextBackdrop, targetBoxEl);
   }
 
   async function startLiveOrFakeAlignment() {
@@ -381,6 +344,7 @@ export function render(ctx) {
       }
       if (frame.getAttribute("data-state") === "camera-error") {
         frame.setAttribute("data-state", initialFixtureKey);
+        attachPracticeShell();
       }
       mountVideoBackdrop(videoEl);
     }

@@ -1,0 +1,82 @@
+﻿import test from "node:test";
+import assert from "node:assert/strict";
+import { installDomShim } from "./dom-shim.js";
+import b4Screen from "../js/screens/goi3/b4-can-chinh.js";
+
+function makeStore() {
+  let activeVision = null;
+  return {
+    getProfile: () => ({ lastProp: { "cam-mau": "khan" } }),
+    getSettings: () => ({ voiceVolume: 0 }),
+    getActiveVision: () => activeVision,
+    setActiveVision: (vision) => { activeVision = vision; },
+    clearActiveVision: () => { activeVision = null; },
+  };
+}
+
+async function renderBleed(t, go = () => {}) {
+  const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  const doc = installDomShim();
+  const store = makeStore();
+  const screen = await b4Screen.render({ params: { module: "cam-mau", fake: "1" }, store, go, back() {} });
+  t.after(() => {
+    screen.destroy?.();
+    store.getActiveVision()?.close?.();
+    store.clearActiveVision();
+    if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
+    else delete globalThis.document;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return { screen, doc, store };
+}
+
+test("B4 Cầm máu starts with neutral empty checkboxes, never detection crosses", async (t) => {
+  const { screen } = await renderBleed(t);
+  const rows = screen.querySelectorAll(".practice__check");
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every((row) => row.querySelector("button")?.getAttribute("aria-pressed") === "false"));
+  assert.doesNotMatch(screen.textContent, /✕|×|Chưa thấy/);
+  assert.equal(screen.querySelector(".setup-condition__icon"), null);
+  const button = rows[0].querySelector("button");
+  assert.match(button.textContent, /Thấy hai bàn tay/);
+  button.click();
+  const checked = screen.querySelectorAll(".practice__check")[0].querySelector("button");
+  assert.equal(checked.getAttribute("aria-pressed"), "true");
+  assert.match(checked.textContent, /☑/);
+});
+
+test("B4 Cầm máu keeps the self-confirm CTA advancing to B5", async (t) => {
+  let next = null;
+  let resolveRoute;
+  const routeChanged = new Promise((resolve) => { resolveRoute = resolve; });
+  const { screen } = await renderBleed(t, (route) => { next = route; resolveRoute(route); });
+  const action = screen.querySelectorAll("button").find((button) => button.textContent.includes("Tôi đã làm được"));
+  assert.ok(action);
+  action.click();
+  await routeChanged;
+  assert.equal(next, "b5-muc-tieu");
+});
+
+test("B4 camera pane contains no text and the calibration checklist is in the coach", async (t) => {
+  const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  const doc = installDomShim();
+  const store = makeStore();
+  const screen = await b4Screen.render({ params: { state: "chua-dat" }, store, go() {}, back() {} });
+  t.after(() => {
+    screen.destroy?.();
+    store.getActiveVision()?.close?.();
+    store.clearActiveVision();
+    if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
+    else delete globalThis.document;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(screen.querySelector(".practice__camera").textContent, "");
+  const checklist = screen.querySelector(".practice__coach .practice__checklist");
+  assert.ok(checklist);
+  assert.match(checklist.textContent, /Chưa thấy hai vai/);
+  assert.doesNotMatch(checklist.textContent, /✕|×/);
+  assert.equal(checklist.querySelector(".setup-condition__icon"), null);
+  assert.ok(checklist.querySelector('.practice__check[data-check="shoulders"][data-status="pending"] .goi3-condition-row'));
+  assert.doesNotMatch(screen.querySelector(".practice__top").textContent, /Căn chỉnh/);
+});
+

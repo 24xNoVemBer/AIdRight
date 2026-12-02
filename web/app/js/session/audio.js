@@ -460,6 +460,9 @@ export function createSessionAudio(options = {}) {
     getBeatCount() {
       return beatCount;
     },
+    hasUnavailableOutput() {
+      return metronomeUnavailable || speechUnavailable;
+    },
     getSpokenHistory() {
       return [...spokenHistory];
     },

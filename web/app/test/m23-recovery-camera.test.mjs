@@ -82,7 +82,7 @@ test("C07 at B6 retries in place and sends permission denial to O07", async (t) 
   await tick();
   const originalHash = win.location.hash;
   assert.match(root.textContent, /Camera chưa khả dụng/);
-  assert.equal(root.querySelector(".session-pause-btn"), null);
+  assert.equal(root.querySelector(".practice__pause-btn"), null);
   const retry = button(root, "Thử lại");
   retry.click();
   retry.click();

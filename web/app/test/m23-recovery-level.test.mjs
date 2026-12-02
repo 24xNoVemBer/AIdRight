@@ -23,7 +23,8 @@ function setup(t) {
 test("B6 deep link without a level or runtime config starts at Cấp 1", async (t) => {
   const { router, root } = setup(t);
   await router.go("b6-cpr", { module: "cpr", variant: "nguoi-lon", skill: "ep-dung-nhip" });
-  assert.match(root.querySelector(".session-topbar__context").textContent, /Cấp 1/);
+  assert.match(root.querySelector(".practice__title").textContent, /Cấp 1/);
+  assert.equal(root.querySelector(".practice__streak-ratio")?.textContent, "0/3");
 });
 
 test("a missing level uses sessionConfig only after checking the matching variant's unlock", async (t) => {
@@ -39,12 +40,12 @@ test("a missing level uses sessionConfig only after checking the matching varian
   await store.addSessionResult({ module: "cpr", variant: "tre-em", level: 2, outcome: "pass" });
   const rendered = await router.go("b6-cpr");
   assert.equal(rendered.id, "b6-cpr");
-  assert.match(root.querySelector(".session-topbar__context").textContent, /Cấp 3/);
+  assert.match(root.querySelector(".practice__title").textContent, /Cấp 3/);
   assert.equal(win.location.hash, "#/b6-cpr");
 });
 
 test("an omitted level and real route never adopt the fake scenario's elevated default", async (t) => {
   const { router, root } = setup(t);
   await router.go("b6-cpr", { fake: "dung-nhip" });
-  assert.match(root.querySelector(".session-topbar__context").textContent, /Cấp 1/);
+  assert.match(root.querySelector(".practice__title").textContent, /Cấp 1/);
 });

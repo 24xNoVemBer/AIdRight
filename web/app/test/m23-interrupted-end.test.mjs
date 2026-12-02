@@ -28,7 +28,7 @@ for (const module of ["cpr", "cam-mau"]) {
     assert.equal(store.getProgress(module, variant, 3).state, "locked");
 
     await router.go(route, { module, variant, cap: 2 });
-    const button = (label) => root.querySelectorAll("button").find((node) => node.textContent.trim() === label);
+    const action = (id) => root.querySelector(`.practice__actions [data-action="${id}"]`);
     for (let i = 0; i < 400; i += 1) {
       onFrame({
         t: i / 30,
@@ -45,17 +45,17 @@ for (const module of ["cpr", "cam-mau"]) {
           compression: { active: true, rate_bpm: 110, count: 5, zone: "ok" },
         });
       }
-      const pause = root.querySelector(".session-pause-btn");
+      const pause = root.querySelector(".practice__pause-btn");
       assert.ok(pause);
       pause.click();
-      const resume = button("Tiếp tục");
+      const resume = action("resume-manual");
       assert.ok(resume, "C05 must offer resuming the same attempt");
       resume.click();
       assert.equal(store.getResults().length, 1);
-      root.querySelector(".session-pause-btn").click();
+      root.querySelector(".practice__pause-btn").click();
     }
 
-    const end = button("Kết thúc");
+    const end = action("end");
     assert.ok(end, "The live End action must be available");
     end.click();
     await new Promise((resolve) => setTimeout(resolve, 0));

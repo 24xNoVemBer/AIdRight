@@ -17,114 +17,24 @@ const GOI4_MODULES = {
 };
 
 const EXPECTED_STATE_SPEC = {
-  "b6-cpr:dang-do": {
-    prompt: "Bắt đầu ép",
-    badge: null,
-    band: null,
-    danger: false,
-    ringText: "…",
-  },
-  "b6-cpr:dung-nhip": {
-    prompt: "Tốt, giữ nhịp",
-    badge: "ok",
-    band: null,
-    danger: false,
-    ringText: "112",
-  },
-  "b6-cpr:cham": {
-    prompt: "Ép nhanh hơn",
-    badge: null,
-    band: "NHỊP CHẬM",
-    danger: false,
-    ringText: "92",
-  },
-  "b6-cpr:nhanh": {
-    prompt: "Ép chậm hơn",
-    badge: null,
-    band: "NHANH",
-    danger: false,
-    ringText: "131",
-  },
-  "b6-cpr:tay-roi-nguc": {
-    prompt: "Giữ tay trên ngực",
-    badge: null,
-    band: "TAY RỜI NGỰC",
-    danger: false,
-    ringText: "112",
-  },
-  "b6-cpr:buoc-tu-xac-nhan": {
-    prompt: "Ngửa đầu, nâng cằm",
-    badge: null,
-    band: null,
-    danger: false,
-    ringText: null,
-  },
-  "b6-cpr:thoi-hoi": {
-    prompt: "Thổi 2 hơi",
-    badge: null,
-    band: null,
-    danger: false,
-    ringText: null,
-  },
-  "b6-cpr:loi-nguy-hiem": {
-    prompt: "Đặt nạn nhân nằm xuống!",
-    badge: null,
-    band: null,
-    danger: true,
-    ringText: null,
-  },
-  "b6-cpr:da-sua": {
-    prompt: "Tốt. Tiếp tục ép tim",
-    badge: "ok", // IC-23r3 "Đã sửa" (glyph rỗng, data-glyph=resolved), không phải ✓
-    band: null,
-    danger: false,
-    ringText: null,
-  },
-  "b6-cpr:mat-khung": {
-    prompt: "Tôi không thấy bạn",
-    badge: "paused",
-    band: null,
-    danger: false,
-    ringText: null,
-  },
-  "b6-cpr:da-dung": {
-    prompt: "Phiên đã dừng",
-    badge: "paused",
-    band: null,
-    danger: false,
-    ringText: null,
-  },
-  "b6-cam-mau:dang-giu": {
-    prompt: "Giữ chặt, đừng mở khăn",
-    badge: null, // V2: Cầm máu giữ ép không hiện ✓ (không màu "đạt", chỉ đồng hồ đếm lên trung tính)
-    band: null,
-    danger: false,
-    ringText: "0:42",
-  },
-  "b6-cam-mau:nhac-tay": {
-    prompt: "Ép lại ngay, đừng mở khăn!",
-    badge: null,
-    band: null,
-    danger: true,
-    ringText: null,
-  },
-  "b6x:gian-doan": {
-    prompt: "Phiên bị gián đoạn",
-    badge: "paused",
-    band: null,
-    danger: false,
-    ringText: null,
-  },
-  "b6x:may-nong": {
-    prompt: "Tạm dừng một chút",
-    badge: null,
-    band: "MÁY ĐANG NÓNG",
-    danger: false,
-    ringText: null,
-  },
+  "b6-cpr:dang-do": { prompt: "Bắt đầu ép", ring: true },
+  "b6-cpr:dung-nhip": { prompt: "Tốt, giữ nhịp", glyph: "check", ring: true },
+  "b6-cpr:cham": { prompt: "Ép nhanh hơn", band: "NHỊP CHẬM", ring: true },
+  "b6-cpr:nhanh": { prompt: "Ép chậm hơn", band: "NHANH", ring: true },
+  "b6-cpr:tay-roi-nguc": { prompt: "Giữ tay trên ngực", band: "TAY RỜI NGỰC", ring: true },
+  "b6-cpr:buoc-tu-xac-nhan": { prompt: "Ngửa đầu, nâng cằm", chip: "Bước chưa chấm" },
+  "b6-cpr:thoi-hoi": { prompt: "Thổi 2 hơi" },
+  "b6-cpr:loi-nguy-hiem": { prompt: "Đặt nạn nhân nằm xuống!", fatal: true, pause: false },
+  "b6-cpr:da-sua": { prompt: "Tốt. Tiếp tục ép tim" },
+  "b6-cpr:mat-khung": { prompt: "Tạm dừng", glyph: "pause", caption: "Tôi không thấy bạn" },
+  "b6-cpr:da-dung": { prompt: "Phiên đã dừng", pause: false },
+  "b6-cam-mau:dang-giu": { prompt: "Giữ chặt, đừng mở khăn", caption: "0:42" },
+  "b6-cam-mau:nhac-tay": { prompt: "Ép lại ngay, đừng mở khăn!", fatal: true, pause: false },
+  "b6x:gian-doan": { prompt: "Phiên bị gián đoạn", glyph: "pause", pause: false },
+  "b6x:may-nong": { prompt: "Tạm dừng một chút", band: "MÁY ĐANG NÓNG" },
 };
 
-test("Toàn bộ 15 trạng thái của Gói 4 trong manifest.js render đúng chữ Figma, một lời nhắc duy nhất, không lộ số lần ép/hơi thổi", async () => {
+test("15 trạng thái Gói 4 dùng lời nhắc và phản hồi R2, không lộ BPM hay số lần ép/hơi thổi", async () => {
   const doc = installDomShim();
   const root = doc.createElement("div");
   root.id = "app-root";
@@ -150,66 +60,52 @@ test("Toàn bộ 15 trạng thái của Gói 4 trong manifest.js render đúng c
     assert.equal(info.implemented, true, `${key} phải được dựng thật, không phải placeholder`);
     assert.equal(info.orientation, "landscape");
 
-    const frame = root.querySelector(".session-frame");
-    assert.ok(frame, `${key} phải có .session-frame`);
+    const frame = root.querySelector(".practice");
+    assert.ok(frame, key);
     assert.equal(frame.getAttribute("data-placeholder"), null);
 
-    // Thanh trên cố định với nút tạm dừng có nhãn trợ năng "Tạm dừng"
-    const topBar = frame.querySelector(".session-topbar");
+    const topBar = frame.querySelector(".practice__top");
     assert.ok(topBar);
-    const pauseBtn = topBar.querySelector(".session-pause-btn");
-    assert.ok(pauseBtn);
-    assert.equal(pauseBtn.getAttribute("aria-label"), "Tạm dừng");
+    const pause = topBar.querySelector(".practice__pause-btn");
+    assert.equal(pause?.getAttribute("aria-label"), spec.pause === false ? undefined : "Tạm dừng", key);
+    if (spec.chip) {
+      assert.equal(topBar.querySelector(".schip__label").textContent, spec.chip, key);
+    }
 
-    // Viền tiến độ 5 đoạn ở đáy không có bất kỳ chữ nào
-    const progress = frame.querySelector(".session-progress");
-    assert.ok(progress);
+    const progress = frame.querySelector(".practice__progress");
     assert.equal(progress.getAttribute("role"), "progressbar");
     assert.equal(progress.children.length, 5);
     assert.equal(progress.textContent, "");
 
-    const promptNodes = frame.querySelectorAll(".session-prompt__text");
-    const dangerOverlay = frame.querySelector(".session-danger-overlay");
-    const warnBand = frame.querySelector(".session-warning-band");
+    const prompts = frame.querySelectorAll(".practice__prompt").filter((node) => !node.hidden);
+    const overlay = frame.querySelector(".practice__fatal");
+    const band = frame.querySelector(".practice__coach .practice-band");
+    assert.equal(overlay.hidden, !spec.fatal, key);
+    assert.equal(band.hidden, !spec.band, key);
+    assert.equal(band.textContent, spec.band ?? "", key);
 
-    if (spec.danger) {
-      assert.equal(promptNodes.length, 0, `${key}: khi phủ đỏ không hiện sân khấu giữa`);
-      assert.equal(dangerOverlay.hidden, false);
-      const cmdNodes = dangerOverlay.querySelectorAll(".session-danger-overlay__command");
-      assert.equal(cmdNodes.length, 1, `${key}: đúng một mệnh lệnh chính trên lớp phủ đỏ`);
-      assert.equal(cmdNodes[0].textContent, spec.prompt);
-      assert.equal(warnBand.hidden, true, `${key}: phủ đỏ không được hiện dải hổ phách`);
+    if (spec.fatal) {
+      assert.equal(prompts.length, 0, key);
+      const commands = overlay.querySelectorAll(".session-danger-overlay__command");
+      assert.equal(commands.length, 1, key);
+      assert.equal(commands[0].textContent, spec.prompt, key);
+      assert.ok(topBar.hasAttribute("inert"));
     } else {
-      assert.equal(dangerOverlay.hidden, true);
-      assert.equal(
-        promptNodes.length,
-        1,
-        `${key}: bắt buộc có đúng MỘT lời nhắc (.session-prompt__text)`
-      );
-      assert.equal(promptNodes[0].textContent, spec.prompt);
-
-      const badge = frame.querySelector(".session-prompt__badge");
-      if (spec.badge === null) {
-        assert.equal(badge, null, `${key}: không được hiện biểu tượng ✓/‖ khi đang đo hoặc cảnh báo`);
-      } else {
-        assert.ok(badge, `${key}: phải hiện biểu tượng trạng thái ${spec.badge}`);
-        assert.equal(badge.getAttribute("data-state"), spec.badge);
-      }
-
-      if (spec.band === null) {
-        assert.equal(warnBand.hidden, true, `${key}: không được hiện dải cảnh báo đáy`);
-      } else {
-        assert.equal(warnBand.hidden, false, `${key}: phải hiện dải cảnh báo đáy`);
-        assert.equal(warnBand.textContent, spec.band);
-      }
+      assert.equal(prompts.length, 1, key);
+      const glyph = prompts[0].querySelector(".practice__prompt-glyph");
+      assert.equal(glyph?.getAttribute("data-glyph"), spec.glyph, key);
+      const instruction = prompts[0].textContent.slice(glyph?.textContent.length ?? 0);
+      assert.equal(instruction, spec.prompt, key);
     }
 
-    const ringVal = frame.querySelector(".rate-gauge__value");
-    if (spec.ringText === null) {
-      assert.equal(ringVal, null);
-    } else {
-      assert.ok(ringVal);
-      assert.equal(ringVal.textContent, spec.ringText);
+    const ring = frame.querySelector(".practice-ring");
+    assert.equal(Boolean(ring && !ring.hidden), Boolean(spec.ring), key);
+    if (spec.ring) {
+      assert.ok(ring.querySelector("svg"), key);
+      assert.equal(ring.textContent, "", key);
+    }
+    if (spec.caption) {
+      assert.equal(frame.querySelector(".practice__caption").textContent, spec.caption, key);
     }
 
     // Tuyệt đối không có số đếm lần ép hay hơi thổi trên bất kỳ màn nào
