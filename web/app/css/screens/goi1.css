@@ -130,3 +130,9 @@
   flex-direction: column;
   gap: var(--space-10);
 }
+
+/* Đảm bảo vùng cuộn Trang chủ chừa đáy >= 84px (--space-88 = 88px) cho nút nổi gọi 115 */
+[data-screen="home"] .app-scroll,
+[data-screen="home"] .app-scroll--with-fab {
+  padding-bottom: var(--space-88);
+}

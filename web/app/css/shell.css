@@ -12,7 +12,8 @@ body[data-framed="false"] {
 body[data-framed="false"] #app-root[data-orientation="portrait"] {
   width: 100%;
   max-width: 390px;
-  min-height: 844px;
+  min-height: min(844px, 100vh);
+  min-height: min(844px, 100dvh);
   margin: 0 auto;
 }
 
@@ -23,20 +24,32 @@ body[data-framed="false"] #app-root[data-orientation="landscape"] {
   margin: 0 auto;
 }
 
-/* Điện thoại thấp hơn 844 (vd. 360×780): màn có vùng cuộn riêng co theo màn hình
-   để thanh tab và nút 115 không nằm dưới mép. */
+/* Điện thoại thấp hơn 844 (vd. 360×780): mọi màn dọc co theo chiều cao màn hình
+   để thanh tab, nút 115 và CTA đáy không bị cắt dưới mép. */
+body[data-framed="false"] #app-root[data-orientation="portrait"] > .app-frame {
+  height: min(844px, 100vh);
+  height: min(844px, 100dvh);
+}
+
+body[data-framed="false"] #app-root[data-orientation="portrait"] > .app-frame--scroll {
+  min-height: min(844px, 100vh);
+  min-height: min(844px, 100dvh);
+}
+
 @media (max-width: 479px) and (max-height: 843px) {
-  #app-root[data-orientation="portrait"]:has(> .app-frame > .app-scroll) {
+  #app-root[data-orientation="portrait"],
+  body[data-framed="false"] #app-root[data-orientation="portrait"] {
     min-height: 0;
   }
 
-  body[data-framed="false"] #app-root[data-orientation="portrait"]:has(> .app-frame > .app-scroll) {
-    min-height: 0;
-  }
-
-  #app-root[data-orientation="portrait"] > .app-frame:has(> .app-scroll) {
+  #app-root[data-orientation="portrait"] > .app-frame {
     height: 100vh;
     height: 100dvh;
+  }
+
+  #app-root[data-orientation="portrait"] > .app-frame--scroll {
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 }
 

@@ -7,8 +7,21 @@
    1. B7 TÓM TẮT NGANG (844 × 390 · Figma 92:992, 92:1012)
    ========================================================================== */
 
+.b7-summary {
+  height: min(390px, 100vh);
+  height: min(390px, 100dvh);
+}
+
+.b7-summary .session-topbar {
+  flex-shrink: 0;
+}
+
 .b7-summary .session-warning-band {
-  bottom: 0;
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  flex-shrink: 0;
   height: 72px;
   border-bottom: 0;
   padding: 0 var(--space-24);
@@ -17,7 +30,8 @@
 .b7-summary__stage {
   position: relative;
   z-index: 2;
-  height: 262px;
+  flex: 1;
+  min-height: 0;
   padding: var(--space-8) var(--space-24) var(--space-12);
   display: flex;
   flex-direction: column;
@@ -25,6 +39,87 @@
   justify-content: center;
   gap: var(--space-8);
   cursor: pointer;
+}
+
+.b7-summary[data-state="not-found"] {
+  background-color: var(--v2-bg-app);
+  color: var(--v2-text-primary);
+}
+
+.b7-summary[data-state="not-found"] .b7-summary__stage {
+  padding: var(--space-20) var(--space-24);
+  overflow-y: auto;
+  cursor: auto;
+}
+
+.b7-summary[data-state="not-found"] .result-header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.b7-summary[data-state="not-found"] .result-header__title {
+  color: var(--color-session-text);
+}
+
+.b7-summary[data-state="not-found"] .goi5-empty-desc,
+.b7-summary[data-state="not-found"] .result-disclaimer {
+  color: var(--color-session-text-secondary);
+  margin-top: 0;
+  text-align: left;
+}
+
+.b7-summary[data-state="not-found"] .goi5-back-btn {
+  color: var(--v2-text-brand);
+}
+
+.b7-summary[data-state="not-found"] .goi5-back-btn:hover {
+  background-color: var(--v2-bg-brand-soft);
+  color: var(--v2-text-primary);
+}
+
+@media (max-height: 380px) {
+  .b7-summary .session-topbar {
+    height: 48px;
+    padding-inline: var(--space-16);
+  }
+
+  .b7-summary__stage {
+    padding: var(--space-6) var(--space-20) var(--space-8);
+    gap: var(--space-4);
+  }
+
+  .b7-summary__label,
+  .b7-summary__hint {
+    font-size: clamp(14px, 4.8dvh, 18px);
+  }
+
+  .b7-summary__headline {
+    font-size: clamp(28px, 8dvh, 52px);
+  }
+
+  .b7-summary__actions {
+    margin-top: 0;
+  }
+
+  .b7-summary__actions .btn--lg {
+    min-height: var(--v2-size-button);
+  }
+
+  .b7-summary .session-warning-band {
+    height: 52px;
+    padding: 0 var(--space-20);
+    gap: var(--space-12);
+  }
+
+  .b7-summary .session-warning-band__icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .b7-summary .session-warning-band__label {
+    font-size: clamp(24px, 8dvh, 36px);
+  }
 }
 
 .b7-summary__label {
@@ -626,4 +721,24 @@
 .goi5-empty-box {
   border-color: var(--v2-border-default);
   border-radius: var(--v2-radius-16);
+}
+
+/* Cố định nhóm nút hành động kết quả ở đáy khi cuộn (không che nội dung cuối) */
+.app-frame--scroll .result-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: var(--space-4);
+  margin-inline: calc(-1 * var(--space-20));
+  padding: var(--v2-space-12) var(--space-20) var(--v2-space-16);
+  background-color: var(--v2-bg-app);
+  border-top: 1px solid var(--v2-border-default);
+}
+
+.app-frame--scroll .result-actions--pushed {
+  margin-top: auto;
+}
+
+.app-frame--scroll .result-actions:last-child {
+  margin-bottom: calc(-1 * var(--space-40));
 }

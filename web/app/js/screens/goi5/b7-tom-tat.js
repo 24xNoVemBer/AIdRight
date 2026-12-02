@@ -17,7 +17,9 @@ import {
 export function render(ctx) {
   const { result, fromStore } = resolveSessionResult(ctx);
   if (!result) {
-    return renderResultNotFound(ctx, { landscape: true });
+    const notFoundNode = renderResultNotFound(ctx, { landscape: true });
+    notFoundNode.setAttribute("data-v2-mode", "practice");
+    return notFoundNode;
   }
 
   let navigated = false;
@@ -117,6 +119,8 @@ export function render(ctx) {
       scrOrientation.addEventListener("change", onScreenRotate);
       cleanupFns.push(() => scrOrientation.removeEventListener("change", onScreenRotate));
     }
+
+    checkPortrait();
   }
 
   const backdrop = el("div", { className: "session-camera", "aria-hidden": "true" }, [
