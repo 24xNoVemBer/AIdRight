@@ -159,11 +159,16 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
     "b1-dao-cu:cpr": ["Bạn tập trên gì?", "Búp bê tập CPR", "Lần trước bạn chọn", "Tiếp"],
     "b1-dao-cu:cam-mau": ["Bạn tập với gì?", "Khăn sạch", "Làm dấu vết thương", "Tiếp"],
     "b2-dat-may:cpr": ["Đặt điện thoại", "Cao ngang thắt lưng (0,8–1,2 m)", "Đã đặt xong · thử loa"],
-    "b2-dat-may:cam-mau": ["Đặt điện thoại", "Ngồi cạnh bàn, đặt cẳng tay lên bàn", "Đã đặt xong · thử loa"],
+    "b2-dat-may:cam-mau": [
+      "Đặt điện thoại",
+      "Máy dựng trên bàn, cách khoảng 1 m, nhìn thấy hai tay",
+      "Ngồi cạnh bàn, đặt cẳng tay lên bàn",
+      "Đã đặt xong · thử loa",
+    ],
     "b2-dat-may:loa-dang-tat": ["Không nghe thấy tiếng bíp?", "Thử loa lại", "Tôi nghe rõ rồi"],
     "b2-dat-may:pin-yeu": ["Pin còn 24%", "Đã cắm sạc", "Vẫn tiếp tục"],
     "b3-xoay-ngang:xoay-ngang": ["Xoay ngang điện thoại"],
-    "b3-xoay-ngang:tai-bo-nhan-dien": ["Đang chuẩn bị", "Đã tải", "4,5", "9", "MB"],
+    "b3-xoay-ngang:tai-bo-nhan-dien": ["Đang chuẩn bị", "khoảng 19 MB", "Đã tải", "9,5", "19", "MB"],
     "b3-xoay-ngang:loi-mang": ["Không tải được", "Mất kết nối mạng", "Thử lại"],
     "b4-can-chinh:chua-dat": ["CPR · Chuẩn bị", "Chưa thấy hai vai", "Đặt gối vào khung này", "Chưa đọc được", "Lùi máy ra một chút, tôi chưa thấy vai bạn"],
     "b4-can-chinh:dang-khoa": ["CPR · Chuẩn bị", "Thấy hai vai", "Giữ nguyên… Đã khoá vị trí"],
@@ -188,16 +193,16 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
       for (const img of images) assert.equal(img.getAttribute("alt"), "");
     }
     const figure = root.querySelector(".goi3-figure-box img");
-    const figureAlts = {
-      "b2-dat-may:cpr": "Máy đặt chéo 45° so với gối, bên phải bạn, cách khoảng 2 m",
-      "b2-dat-may:cam-mau": "Máy dựng trên bàn, cách khoảng 1 m, nhìn thấy hai tay",
-      "b3-xoay-ngang:xoay-ngang": "Xoay ngang điện thoại trên chân máy",
-    };
-    if (figureAlts[key]) {
-      const file = row.id === "b2-dat-may" ? `b2-dat-may-${row.state}` : row.id;
-      assert.equal(figure?.getAttribute("src"), `./assets/illustrations/${file}.webp`);
-      assert.equal(figure?.getAttribute("alt"), figureAlts[key]);
-      assert.equal(text.includes(figureAlts[key]), false);
+    if (row.id === "b2-dat-may") {
+      assert.equal(figure, null, "OD-B2: không hiện bản xuất minh họa chưa được duyệt");
+      if (row.state === "cpr") {
+        assert.ok(text.includes("Máy đặt chéo 45° so với gối, bên phải bạn, cách khoảng 2 m"));
+      }
+    }
+    if (key === "b3-xoay-ngang:xoay-ngang") {
+      assert.equal(figure?.getAttribute("src"), "./assets/illustrations/b3-xoay-ngang.webp");
+      assert.equal(figure?.getAttribute("alt"), "Xoay ngang điện thoại trên chân máy");
+      assert.equal(text.includes("Xoay ngang điện thoại trên chân máy"), false);
     }
     for (const snippet of expectedTexts[key] || []) {
       assert.equal(

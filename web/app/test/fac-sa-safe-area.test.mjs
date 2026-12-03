@@ -47,3 +47,9 @@ test("FAC-SA: portrait shell, tabs, FAB and B7 honor overridable safe-area inset
   assert.match(cssRule(goi5, '.b7-summary .session-topbar'), /--app-safe-area-left/);
   assert.match(cssRule(goi5, '.b7-summary__stage'), /--app-safe-area-right/);
 });
+
+test("B5 giữ tiêu đề và nút Tạm dừng trong inset ngang", () => {
+  const goi3 = readCss("css/screens/goi3.css");
+  const b5 = cssRule(goi3, '.session-frame.goi3-session[data-v2-mode="practice"] .session-topbar');
+  assert.match(b5, /padding-inline:[^;]*--app-safe-area-left[^;]*--app-safe-area-right/s);
+});

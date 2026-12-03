@@ -340,17 +340,17 @@ function navigateToB7(ctx, result) {
     return;
   }
   if (result.outcome === "interrupted") {
-    ctx.go("b7-ket-qua", { state: "gian-doan", id: result.id });
+    ctx.go("b7-ket-qua", { state: "gian-doan", id: result.id }, { replace: true });
     return;
   }
   if (result.module === "cam-mau" && result.outcome === "pass") {
-    ctx.go("b7-ket-qua", { state: "cam-mau", id: result.id });
+    ctx.go("b7-ket-qua", { state: "cam-mau", id: result.id }, { replace: true });
     return;
   }
   ctx.go("b7-tom-tat", {
     state: result.outcome === "pass" ? "dat" : "chua-dat",
     id: result.id,
-  });
+  }, { replace: true });
 }
 
 function drawPoseSkeleton(canvas, msg, colorVar) {
@@ -637,11 +637,15 @@ export async function mountSessionScreen(ctx, screenCfg) {
     },
   });
 
-  const handleLivePause = () => {
-    audio.unlock();
-    const next = engine.togglePause();
+  const pauseSession = () => {
+    const next = engine.pause();
     audio.syncState(next);
     renderer.applyState(next, audio.isSpeaking());
+  };
+
+  const handleLivePause = () => {
+    audio.unlock();
+    pauseSession();
   };
 
   const handleLiveAction = async (actionId) => {
@@ -665,7 +669,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
       if (isFakeMode) {
         ctx.go(moduleId === "cam-mau" ? "b6-cam-mau" : "b6-cpr", {
           fake: fakeMeta.scenario,
-        });
+        }, { replace: true });
       } else {
         sharedVision?.close?.();
         if (sharedVision && sharedVision === store?.getActiveVision?.()) {
@@ -673,7 +677,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
         }
         ctx.go("b4-can-chinh", pickSessionFlowParams(params, {
           module: moduleId, variant, cap: level, skill: skillId, prop,
-        }));
+        }), { replace: true });
       }
       return;
     }
@@ -685,7 +689,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
       if (result && result.outcome === "interrupted") {
         navigateToB7(ctx, result);
       } else {
-        ctx.go("a1-module", { state: moduleId });
+        ctx.go("a1-module", { state: moduleId }, { replace: true });
       }
     }
   };
@@ -949,6 +953,13 @@ export async function mountSessionScreen(ctx, screenCfg) {
     renderer.destroy();
   }
 
+  rootNode.onBrowserBack = () => {
+    if (practice.parentNode !== rootNode) return false; // C07 giữ đường quay lại hiện có.
+    const state = engine.getState();
+    // Lỗi nguy hiểm cần tiếp tục nhận frame để người tập có thể sửa lỗi.
+    if (!resultSave && !state.stopped && !state.danger) pauseSession();
+    return true;
+  };
   rootNode.destroy = cleanup;
   return rootNode;
 }

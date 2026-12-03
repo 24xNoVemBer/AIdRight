@@ -63,7 +63,7 @@ test("B6 tập lại sau gián đoạn mở B4 thật với ngữ cảnh phiên 
   });
   onVisibilityChange();
   root.querySelector('[data-action="restart"]').click();
-  assert.deepEqual(routes, [["b4-can-chinh", { module: "cpr", variant: "nguoi-lon", cap: 1, skill: "ep-dung-nhip", prop: "goi" }]]);
+  assert.deepEqual(routes, [["b4-can-chinh", { module: "cpr", variant: "nguoi-lon", cap: 1, skill: "ep-dung-nhip", prop: "goi" }, { replace: true }]]);
 });
 
 test("B6 giữ cùng video qua C05 và mở đúng ID bản ghi interrupted", async (t) => {
@@ -100,7 +100,7 @@ test("B6 giữ cùng video qua C05 và mở đúng ID bản ghi interrupted", as
   await new Promise((done) => setImmediate(done));
   assert.equal(saved.length, 1);
   assert.equal(saved[0].outcome, "interrupted");
-  assert.deepEqual(routes, [["b7-ket-qua", { id: saved[0].id, state: "gian-doan" }]]);
+  assert.deepEqual(routes, [["b7-ket-qua", { id: saved[0].id, state: "gian-doan" }, { replace: true }]]);
 });
 
 test("B6 chuyển từ lost sang B21 sau hơn 30 giây mất khung và có thể tập tiếp", async (t) => {

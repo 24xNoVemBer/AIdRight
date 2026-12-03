@@ -675,7 +675,13 @@ export function createRouter(options) {
           : typeof screenDef.destroy === "function"
             ? () => screenDef.destroy()
             : null;
-      activeInstance = { destroy: destroyFn };
+      const onBrowserBack = mountedEl.onBrowserBack;
+      if (onBrowserBack && browserHistory?.pushState && browserIndex === 0) {
+        // Link thẳng đến B6 cần một mục cùng trang để Back có thể được xử lý.
+        updateBrowserHash(buildHash(resolveDefaultId()), { replace: true });
+        pushSessionHistory(normalizedHash);
+      }
+      activeInstance = { destroy: destroyFn, onBrowserBack, browserHash };
     }
 
     root.replaceChildren(mountedEl);
@@ -715,6 +721,12 @@ export function createRouter(options) {
       // Nút Quay lại cần biết mục trước có thuộc app, kể cả sau Back/Forward hoặc reload.
       browserHistory.replaceState({ ...browserHistory.state, aidrightRouteIndex: browserIndex }, "", targetHash);
     }
+  }
+
+  function pushSessionHistory(hash) {
+    browserHistory.pushState({ aidrightRouteIndex: browserIndex + 1 }, "", hash);
+    browserIndex += 1;
+    browserHash = hash;
   }
 
   /**
@@ -758,6 +770,13 @@ export function createRouter(options) {
     const raw = win?.location?.hash || "";
     const index = browserHistory?.state?.aidrightRouteIndex;
     if (raw === browserHash && (index === undefined || index === browserIndex)) return;
+    if (!pendingBack && browserHistory?.pushState && index === browserIndex - 1 &&
+        activeInstance?.browserHash === browserHash && activeInstance?.onBrowserBack?.()) {
+      // Back vừa lùi một mục. Khôi phục B6 tại vị trí cũ và giữ nguyên instance.
+      browserIndex = index;
+      pushSessionHistory(browserHash);
+      return;
+    }
     if (browserHistory && index === undefined) {
       // Trình duyệt tạo mục mới khi người dùng đổi fragment bên ngoài router.
       browserIndex += 1;

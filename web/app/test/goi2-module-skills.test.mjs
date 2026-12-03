@@ -269,8 +269,8 @@ test("Gói 2 · Toàn bộ 15 trạng thái (id × state) của A1, A1.1, A1.2, 
     const key = `${row.id}:${row.state}`;
     assertUniqueIds(root, key);
 
-    if (row.id === "a1-2-the-ky-nang" && ["thoi-2-hoi", "5-hoi-thoi-dau"].includes(row.state)) {
-      // POL-01: không hiện hình, chỉ chú thích
+    if (row.id === "a1-2-the-ky-nang" && ["ngua-dau-nang-cam", "thoi-2-hoi", "5-hoi-thoi-dau"].includes(row.state)) {
+      // MED-01 / POL-01: không hiện hình, chỉ giữ chú thích.
       assert.equal(root.querySelector(".goi2-figure-box img"), null);
       assert.equal(root.querySelector(".goi2-figure-box figcaption")?.textContent, expectedAlts[row.state]);
     } else if (row.id === "a1-2-the-ky-nang") {

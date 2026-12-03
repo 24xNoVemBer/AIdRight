@@ -172,18 +172,12 @@ export function render(ctx) {
     // Chế độ hướng dẫn đặt máy (CPR 79:50 hoặc Cầm máu 79:67)
     const isCpr = spec.module === "cpr";
     const isLeftHand = isCpr && dominantHand === "left";
-    const alt =
-      isLeftHand && spec.figureCaptionLeft ? spec.figureCaptionLeft : spec.figureCaption;
-
-    const figureBox = el("div", { className: "goi3-figure-box goi3-figure-box--setup" }, [
-      el("img", {
-        className: isLeftHand ? "goi3-figure-box__mirror" : null,
-        src: `./assets/illustrations/b2-dat-may-${spec.module}.webp`,
-        width: isCpr ? 326 : 358,
-        height: isCpr ? 200 : 174,
-        alt,
-      }),
-    ]);
+    // OD-B2: giữ hướng đặt máy đã có trong chú thích khi ảnh vẫn chờ duyệt.
+    const placementNote = el(
+      "p",
+      { className: "goi3-note" },
+      isLeftHand ? spec.figureCaptionLeft : spec.figureCaption
+    );
 
     const bulletList = el(
       "ul",
@@ -207,7 +201,7 @@ export function render(ctx) {
       el("main", { className: "goi3-body" }, [
         navRow,
         heading,
-        figureBox,
+        placementNote,
         bulletList,
         handNote,
         el("div", { className: "goi3-actions" }, [ctaBtn]),

@@ -6,6 +6,7 @@ import { createStore } from "../js/core/store.js";
 import b3Screen from "../js/screens/goi3/b3-xoay-ngang.js";
 import b4Screen from "../js/screens/goi3/b4-can-chinh.js";
 import b5Screen from "../js/screens/goi3/b5-muc-tieu.js";
+import b6BleedScreen from "../js/screens/goi4/b6-cam-mau.js";
 import { installDomShim } from "./dom-shim.js";
 
 function createHistoryWindow(initialHash = "") {
@@ -40,6 +41,7 @@ function createHistoryWindow(initialHash = "") {
   win.history = {
     get length() { return entries.length; },
     get state() { return entries[index].state; },
+    pushState(state, _title, hash = win.location.hash) { push(state, hash); },
     replaceState(state, _title, hash = win.location.hash) { entries[index] = { state, hash }; },
     back() { traverse(-1); },
     forward() { traverse(1); },
@@ -68,7 +70,7 @@ async function setup(t, { initialHash, screens = {} } = {}) {
   t.after(() => router.stop());
   await router.start();
   return {
-    router, root, win, visited,
+    router, root, win, visited, store,
     nextRoute: (id) => new Promise((resolve) => {
       resolveRoute = (route) => {
         if (!id || route.id === id) {
@@ -180,4 +182,83 @@ test("Browser Back và Forward giữ bộ lọc lịch sử qua backParams", { t
   win.history.forward();
   assert.equal((await rendered).params.id, "result-id");
   assert.equal((await router.back()).params.filter, "cam-mau");
+});
+
+test("Browser Back giữ phiên B6, mở C05 và chỉ lưu một Result ID khi kết thúc", async (t) => {
+  const { router, root, win, visited, store, nextRoute } = await setup(t, {
+    screens: { "b6-cam-mau": b6BleedScreen },
+  });
+  await store.updateSettings({ voiceVolume: 0 });
+  let emitFrame;
+  store.setActiveVision({
+    video: document.createElement("video"),
+    setFrameHandler(handler) { emitFrame = handler; },
+    stop() {},
+  });
+  await router.go("b2-dat-may", { module: "cam-mau" });
+  const session = await router.go("b6-cam-mau", { skill: "dat-khan" });
+  const practice = root.querySelector(".practice");
+  const length = win.history.length;
+  const action = (id) => root.querySelector(`[data-action="${id}"]`);
+  const advance = (start, stop) => {
+    for (let i = start; i < stop; i += 1) {
+      emitFrame({ t: i / 30, person_found: true, signals: { hand_lifted: false, off_target: false } });
+    }
+  };
+  advance(0, 90);
+  const elapsed = root.querySelector(".practice__timer")?.textContent;
+  const back = async () => {
+    win.history.back();
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+
+  await back();
+  assert.equal(win.location.hash, session.hash);
+  assert.equal(root.querySelector(".practice"), practice);
+  assert.equal(practice.getAttribute("data-state"), "paused");
+  assert.ok(elapsed);
+  assert.equal(root.querySelector(".practice__timer")?.textContent, elapsed);
+  await back();
+  assert.equal(practice.getAttribute("data-state"), "paused");
+  assert.equal(win.history.length, length);
+  assert.equal(store.getResults().length, 0);
+
+  action("resume-manual").click();
+  assert.equal(practice.getAttribute("data-state"), "hold");
+  advance(90, 120);
+  await back();
+  const end = action("end");
+  const completed = nextRoute("b7-ket-qua");
+  end.click();
+  end.click();
+  const resultRoute = await completed;
+  const [record] = store.getResults();
+  assert.equal(store.getResults().length, 1);
+  assert.equal(record.outcome, "interrupted");
+  assert.ok(record.metrics.holdDurationSec >= 3);
+  assert.equal(resultRoute.params.id, record.id);
+
+  await back();
+  assert.equal(visited.at(-1), "b2-dat-may");
+  const forward = nextRoute("b7-ket-qua");
+  win.history.forward();
+  assert.equal((await forward).params.id, record.id);
+  assert.equal(store.getResults().length, 1);
+});
+
+test("Browser Back từ link trực tiếp B6 fake giữ C05 và cho thoát về màn mặc định", async (t) => {
+  const { router, root, win, store, nextRoute } = await setup(t, {
+    initialHash: "#/b6-cam-mau?fake=dang-giu",
+    screens: { "b6-cam-mau": b6BleedScreen },
+  });
+  win.history.back();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(root.querySelector(".practice").getAttribute("data-state"), "paused");
+  const completed = nextRoute("b7-ket-qua");
+  root.querySelector('[data-action="end"]').click();
+  const result = await completed;
+  assert.equal(result.params.state, "gian-doan");
+  assert.ok(result.params.id);
+  assert.equal(store.getResults().length, 0);
+  assert.equal((await router.back()).id, "home");
 });
