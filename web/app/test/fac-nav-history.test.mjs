@@ -3,10 +3,15 @@ import assert from "node:assert/strict";
 import { createRouter } from "../js/core/router.js";
 import { createStorage } from "../js/core/storage.js";
 import { createStore } from "../js/core/store.js";
+import b1Screen from "../js/screens/goi3/b1-dao-cu.js";
+import b2Screen from "../js/screens/goi3/b2-dat-may.js";
 import b3Screen from "../js/screens/goi3/b3-xoay-ngang.js";
 import b4Screen from "../js/screens/goi3/b4-can-chinh.js";
 import b5Screen from "../js/screens/goi3/b5-muc-tieu.js";
 import b6BleedScreen from "../js/screens/goi4/b6-cam-mau.js";
+import b7Detail from "../js/screens/goi5/b7-ket-qua.js";
+import b7Summary from "../js/screens/goi5/b7-tom-tat.js";
+import { SAMPLE_RESULT_PASS } from "../js/fixtures/common.js";
 import { installDomShim } from "./dom-shim.js";
 
 function createHistoryWindow(initialHash = "") {
@@ -45,6 +50,7 @@ function createHistoryWindow(initialHash = "") {
     replaceState(state, _title, hash = win.location.hash) { entries[index] = { state, hash }; },
     back() { traverse(-1); },
     forward() { traverse(1); },
+    go(offset) { traverse(offset); },
   };
   return win;
 }
@@ -107,6 +113,46 @@ test("B3 Quay lại đi lùi trên lịch sử trình duyệt và giữ Forward"
   assert.equal((await router.back()).id, "b2-dat-may");
   assert.deepEqual(visited.slice(-5), ["b2-dat-may", "b1-dao-cu", "b2-dat-may", "b3-xoay-ngang", "b2-dat-may"]);
   assert.equal(win.history.length, length);
+});
+
+test("Back trên B2 và B1 đi về đạo cụ rồi thẻ kỹ năng, không lặp lại B2", { timeout: 2000 }, async (t) => {
+  const { router, root, win, nextRoute } = await setup(t, {
+    screens: { "b1-dao-cu": b1Screen, "b2-dat-may": b2Screen },
+  });
+  const params = { module: "cpr", variant: "nguoi-lon", cap: 1, skill: "dat-tay" };
+  await router.go("a1-2-the-ky-nang", params);
+  await router.go("b1-dao-cu", params);
+  await router.go("b2-dat-may", { ...params, prop: "goi" });
+  const length = win.history.length;
+
+  let rendered = nextRoute();
+  root.querySelector(".goi3-back-btn").click();
+  assert.equal((await rendered).id, "b1-dao-cu");
+  rendered = nextRoute();
+  root.querySelector(".goi3-back-btn").click();
+  assert.equal((await rendered).id, "a1-2-the-ky-nang");
+  assert.equal(win.history.length, length);
+});
+
+test("Chi tiết kết quả thay tóm tắt và Back về đúng module thay vì phần chuẩn bị", { timeout: 2000 }, async (t) => {
+  const { router, root, win, store, nextRoute } = await setup(t, {
+    screens: { "b7-ket-qua": b7Detail, "b7-tom-tat": b7Summary },
+  });
+  const result = { ...SAMPLE_RESULT_PASS, id: "closed-cpr", module: "cpr" };
+  await store.addSessionResult(result);
+  await router.go("a1-module", { state: "cpr" });
+  await router.go("b2-dat-may", { module: "cpr" });
+  await router.go("b7-tom-tat", { id: result.id });
+  const length = win.history.length;
+
+  let rendered = nextRoute();
+  root.querySelector(".b7-summary__actions button").click();
+  assert.equal((await rendered).params.id, result.id);
+  assert.equal(win.history.length, length);
+  rendered = nextRoute();
+  root.querySelector(".goi5-back-btn").click();
+  assert.equal((await rendered).id, "a1-module");
+  assert.ok(!root.querySelector("[data-result-id]"));
 });
 
 test("Các bước tự chuyển B3, B4 và B5 dùng chung một mục lịch sử", { timeout: 2000 }, async (t) => {
@@ -184,17 +230,37 @@ test("Browser Back và Forward giữ bộ lọc lịch sử qua backParams", { t
   assert.equal((await router.back()).params.filter, "cam-mau");
 });
 
+test("Back về Lịch sử sau reload dùng lại mục trước và giữ Forward đến cùng ID", { timeout: 2000 }, async (t) => {
+  const { router, win, nextRoute } = await setup(t);
+  await router.go("a2-tien-do");
+  const result = await router.go("b7-ket-qua", { id: "chosen", from: "history", filter: "cam-mau" }, {
+    backParams: { filter: "cam-mau" },
+  });
+  const resultIndex = win.history.state.aidrightRouteIndex;
+  router.stop();
+  await router.start();
+
+  assert.equal((await router.back("a2-tien-do", { filter: "cam-mau" })).params.filter, "cam-mau");
+  assert.equal(win.history.state.aidrightRouteIndex, resultIndex - 1);
+  const forward = nextRoute();
+  win.history.forward();
+  assert.equal((await forward).hash, result.hash);
+});
+
 test("Browser Back giữ phiên B6, mở C05 và chỉ lưu một Result ID khi kết thúc", async (t) => {
   const { router, root, win, visited, store, nextRoute } = await setup(t, {
     screens: { "b6-cam-mau": b6BleedScreen },
   });
   await store.updateSettings({ voiceVolume: 0 });
   let emitFrame;
-  store.setActiveVision({
+  let cameraCloses = 0;
+  const sharedCamera = {
     video: document.createElement("video"),
     setFrameHandler(handler) { emitFrame = handler; },
     stop() {},
-  });
+    close() { cameraCloses += 1; },
+  };
+  store.setActiveVision(sharedCamera);
   await router.go("b2-dat-may", { module: "cam-mau" });
   const session = await router.go("b6-cam-mau", { skill: "dat-khan" });
   const practice = root.querySelector(".practice");
@@ -222,6 +288,8 @@ test("Browser Back giữ phiên B6, mở C05 và chỉ lưu một Result ID khi 
   assert.equal(practice.getAttribute("data-state"), "paused");
   assert.equal(win.history.length, length);
   assert.equal(store.getResults().length, 0);
+  assert.equal(cameraCloses, 0);
+  assert.equal(store.getActiveVision(), sharedCamera);
 
   action("resume-manual").click();
   assert.equal(practice.getAttribute("data-state"), "hold");
@@ -237,6 +305,8 @@ test("Browser Back giữ phiên B6, mở C05 và chỉ lưu một Result ID khi 
   assert.equal(record.outcome, "interrupted");
   assert.ok(record.metrics.holdDurationSec >= 3);
   assert.equal(resultRoute.params.id, record.id);
+  assert.equal(cameraCloses, 1);
+  assert.equal(store.getActiveVision(), null);
 
   await back();
   assert.equal(visited.at(-1), "b2-dat-may");

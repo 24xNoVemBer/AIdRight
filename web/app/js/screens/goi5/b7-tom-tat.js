@@ -32,7 +32,7 @@ export function render(ctx) {
     }
     navigated = true;
     cleanupListeners();
-    ctx.go("b7-ket-qua", { id: result.id });
+    ctx.go("b7-ket-qua", { id: result.id }, { replace: true });
   }
 
   function schedulePortraitTransition() {

@@ -52,9 +52,11 @@ test("History opens the selected older ID even when a newer result exists", asyn
   assert.equal(rows.length, 2);
   rows[1].click();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(router.getCurrentHash(), "#/b7-ket-qua?id=older");
+  assert.equal(router.getCurrentHash(), "#/b7-ket-qua?id=older&from=history&filter=cpr");
   assert.ok(root.querySelector('[data-result-id="older"]'));
-  await router.back();
+  root.querySelector(".goi5-back-btn").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(router.getCurrentHash(), "#/a2-tien-do?filter=cpr");
   assert.equal(root.querySelector('[data-filter="cpr"]').getAttribute("aria-pressed"), "true");
   router.stop();
 });

@@ -98,7 +98,7 @@ export function render(ctx = {}) {
           go("a1-module", {
             module: moduleId,
             variant: variantId,
-          });
+          }, { back: true });
         }
       },
     }),

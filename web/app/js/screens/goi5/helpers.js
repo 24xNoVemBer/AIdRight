@@ -169,7 +169,7 @@ export function renderResultNotFound(ctx, { landscape = false } = {}) {
       className: landscape ? "b7-summary__stage" : "result-scroll",
       id: "main-content",
     }, [
-      createBackNav("Quay lại", () => ctx.back()),
+      createBackNav("Quay lại", () => ctx.back("a2-tien-do", { filter: ctx.params?.filter })),
       el("header", { className: "result-header" }, [
         el("h1", { className: "result-header__title" }, "Kết quả bài tập"),
       ]),

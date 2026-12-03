@@ -91,7 +91,7 @@ export function render(ctx) {
     timerText: introSpec.timerText,
     onPause: () => {
       forwardingVision = false;
-      back();
+      back("b2-dat-may", pickSessionFlowParams(params, { module: moduleKey }));
     },
   });
   const h1El = topBarNode.querySelector(".session-topbar__context");

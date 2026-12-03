@@ -123,10 +123,13 @@ export function render(ctx) {
   syncOptionSelection();
 
   const backLabel = params.backLabel || spec.backLabel;
+  const level = Number(params.cap || params.level || 1);
+  const parent = level === 3 ? "a1-3-cap-3" : level === 2 ? "a1-3-cap-2"
+    : params.skill ? "a1-2-the-ky-nang" : "a1-module";
   const navRow = el("div", { className: "goi3-nav-row" }, [
     createBackNavButton({
       label: backLabel,
-      onClick: () => back(),
+      onClick: () => back(parent, { module: variantKey, variant: params.variant, skill: params.skill }),
     }),
   ]);
 

@@ -671,10 +671,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
           fake: fakeMeta.scenario,
         }, { replace: true });
       } else {
-        sharedVision?.close?.();
-        if (sharedVision && sharedVision === store?.getActiveVision?.()) {
-          store.clearActiveVision?.();
-        }
+        releaseCamera();
         ctx.go("b4-can-chinh", pickSessionFlowParams(params, {
           module: moduleId, variant, cap: level, skill: skillId, prop,
         }), { replace: true });
@@ -869,7 +866,11 @@ export async function mountSessionScreen(ctx, screenCfg) {
           el("header", { className: "session-topbar" }, [
             el("h1", { className: "session-topbar__context" }, engine.getState().contextText, doc),
           ], doc),
-          createCameraRecoveryStage({ retry: startCamera, back: ctx.back, doc }),
+          createCameraRecoveryStage({
+            retry: startCamera,
+            back: () => ctx.back("b2-dat-may", pickSessionFlowParams(params, { module: moduleId })),
+            doc,
+          }),
         ], doc));
         return;
       }
@@ -922,7 +923,12 @@ export async function mountSessionScreen(ctx, screenCfg) {
   }
 
   function releaseCamera() {
-    if (mediaStream) {
+    if (sharedVision) {
+      if (sharedVision.close) sharedVision.close();
+      else activeVisionRef?.stop?.();
+      if (sharedVision === store?.getActiveVision?.()) store.clearActiveVision?.();
+      sharedVision = null;
+    } else if (mediaStream) {
       activeVisionRef?.close?.();
       mediaStream.getTracks().forEach((track) => track.stop());
       mediaStream = null;

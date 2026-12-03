@@ -26,6 +26,7 @@ export function render(ctx) {
   let activeState = VALID_STATES.includes(params.state) ? params.state : moduleKey;
   let detectedBatteryPct = B2_DAT_MAY_FIXTURES["pin-yeu"].batteryPct;
   let batteryChecked = false;
+  let destroyed = false;
 
   const settings = store?.getSettings?.() || {
     voiceVolume: 80,
@@ -58,6 +59,7 @@ export function render(ctx) {
         return;
       }
       const bat = await readBatteryStatus();
+      if (destroyed) return;
       if (bat.supported && !bat.charging && bat.pct !== null && bat.pct < 30) {
         detectedBatteryPct = bat.pct;
         activeState = "pin-yeu";
@@ -77,6 +79,7 @@ export function render(ctx) {
         timeoutId = setTimeout(() => resolve({ timedOut: true }), 600);
       }),
     ]).finally(() => clearTimeout(timeoutId));
+    if (destroyed) return;
     if (params.fakeMuted === "1" || res.mutedBySetting) {
       activeState = "loa-dang-tat";
       renderBody();
@@ -92,13 +95,17 @@ export function render(ctx) {
     const navRow = el("div", { className: "goi3-nav-row" }, [
       createBackNavButton({
         label: spec.backLabel,
-        onClick: () =>
-          go(
+        onClick: () => {
+          destroyed = true;
+          return go(
             "b1-dao-cu",
             pickSessionFlowParams(params, {
               module: moduleKey,
-            })
-          ),
+              prop: null,
+            }),
+            { back: true }
+          );
+        },
       }),
     ]);
 
@@ -210,6 +217,7 @@ export function render(ctx) {
   }
 
   renderBody();
+  frame.destroy = () => { destroyed = true; };
   return frame;
 }
 

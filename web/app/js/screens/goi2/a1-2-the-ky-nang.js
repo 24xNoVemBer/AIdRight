@@ -69,7 +69,7 @@ export function render(ctx = {}) {
           go("a1-1-ky-nang", {
             module: moduleId,
             variant: variantId,
-          });
+          }, { back: true });
         }
       },
     }),

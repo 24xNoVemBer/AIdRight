@@ -362,7 +362,7 @@ test("A2 Tiến độ: trống hiện A2 trống; có kết quả thì nhóm the
   // Bấm vào dòng đó -> mở đúng màn B7 Kết quả của phiên "hist-bleed-yesterday"
   root.querySelector(".history-row").click();
   await new Promise((r) => setTimeout(r, 0));
-  assert.equal(router.getCurrentHash(), "#/b7-ket-qua?id=hist-bleed-yesterday");
+  assert.equal(router.getCurrentHash(), "#/b7-ket-qua?id=hist-bleed-yesterday&from=history&filter=cam-mau");
   assert.equal(root.textContent.includes("Cầm máu · Cấp 1 · Giữ ép liên tục"), true);
 
   router.stop();

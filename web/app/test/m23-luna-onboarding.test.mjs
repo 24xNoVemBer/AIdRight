@@ -77,7 +77,7 @@ test("denial routes to the platform guide and keeps caller context for Back and 
     h.state.mediaDevices = { async getUserMedia() { throw new Error("denied"); } };
     const prompt = a0Camera.render({ store: h.store, go: h.go, params: caller });
     await tap(button(prompt, "Cho phép camera"));
-    assert.deepEqual(h.calls.at(-1), ["a0c-quyen-camera", { state: expected, ...caller }]);
+    assert.deepEqual(h.calls.at(-1), ["a0c-quyen-camera", { state: expected, ...caller }, { replace: true }]);
     assert.equal(detectCameraDeniedState(ua), expected);
     const denied = a0Camera.render({ store: h.store, go: h.go, params: { state: expected, ...caller } });
     await tap(button(denied, "Để sau"));

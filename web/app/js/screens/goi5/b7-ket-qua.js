@@ -350,7 +350,9 @@ export function render(ctx) {
     return renderResultNotFound(ctx);
   }
   const { retryParams, moduleParams } = buildB7NavigationTargets(result);
-  const backNav = createBackNav("Quay lại", () => ctx.back());
+  const backNav = createBackNav("Quay lại", () => ctx.params?.from === "history"
+    ? ctx.back("a2-tien-do", { filter: ctx.params.filter })
+    : ctx.back("a1-module", moduleParams));
   const sampleLabel = fromStore && !ctx.sampleResult ? null : el("p", { className: "result-header__meta" }, "Mẫu");
 
   // 1. Trạng thái phiên bị gián đoạn (Figma 79:311 — không tính chưa đạt, không trừ tiến độ)
@@ -380,7 +382,7 @@ export function render(ctx) {
         createButton({
           label: "Về module",
           kind: "secondary",
-          onClick: () => ctx.go("a1-module", moduleParams),
+          onClick: () => ctx.go("a1-module", moduleParams, { back: true }),
         }),
       ]),
     ]);
@@ -477,7 +479,7 @@ export function render(ctx) {
   const moduleButton = createButton({
     label: "Về module",
     kind: isPass ? "primary" : "secondary",
-    onClick: () => ctx.go("a1-module", moduleParams),
+    onClick: () => ctx.go("a1-module", moduleParams, { back: true }),
   });
   const retryButton = createButton({
     label: "Tập lại",

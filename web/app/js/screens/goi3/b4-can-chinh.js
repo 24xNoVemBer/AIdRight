@@ -60,7 +60,7 @@ export async function routeCameraDenial(error, { store, go }, isDestroyed) {
   if (!isDestroyed()) {
     await go("a0c-quyen-camera", {
       state: detectCameraDeniedState(globalThis.navigator?.userAgent),
-    });
+    }, { replace: true });
   }
   return true;
 }
@@ -138,6 +138,10 @@ export function render(ctx) {
   let forwardingVision = false;
   let lockAdvanceTimer = null;
   let ownedVisionHandle = null;
+  const backToSetup = () => {
+    forwardingVision = false;
+    return back("b2-dat-may", pickSessionFlowParams(params, { module: moduleKey }));
+  };
 
   const settings = store?.getSettings?.() || { voiceVolume: 80 };
 
@@ -175,16 +179,14 @@ export function render(ctx) {
   const topBarNode = createSessionTopBar({
     contextText: viewState.contextText,
     timerText: viewState.timerText,
-    onPause: () => {
-      back();
-    },
+    onPause: backToSetup,
   });
   const guide = el("div", { className: "practice__guide", "aria-hidden": "true" });
   let shell;
 
   function attachPracticeShell() {
     shell = createPracticeShell(frame, {
-      onPause: () => { forwardingVision = false; back(); },
+      onPause: backToSetup,
       onCheckToggle: moduleKey === "cam-mau" ? toggleBleedCondition : undefined,
     });
     shell.overlaySlot.appendChild(guide);
@@ -267,7 +269,7 @@ export function render(ctx) {
         frame.setAttribute("data-state", "camera-error");
         frame.replaceChildren(topBarNode, createCameraRecoveryStage({
           retry: startLiveOrFakeAlignment,
-          back,
+          back: backToSetup,
         }));
         return;
       }

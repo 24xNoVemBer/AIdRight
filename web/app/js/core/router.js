@@ -484,6 +484,7 @@ export function createRouter(options) {
   const probeModuleExists = createBrowserModuleProbe();
   const browserHistory = win?.history?.back && win.history.replaceState ? win.history : null;
   const historyStack = [];
+  const browserEntries = [];
   const sampleResultStores = new Map();
   let activeInstance = null;
   let activeSampleStore = null;
@@ -714,19 +715,31 @@ export function createRouter(options) {
     const changed = win.location.hash !== targetHash;
     browserHash = targetHash;
     if (changed && (!browserHistory || !replace)) {
-      if (browserHistory) browserIndex += 1;
+      if (browserHistory) {
+        browserIndex += 1;
+        browserEntries.length = browserIndex;
+      }
       win.location.hash = targetHash;
     }
     if (browserHistory && (changed || replace)) {
-      // Nút Quay lại cần biết mục trước có thuộc app, kể cả sau Back/Forward hoặc reload.
-      browserHistory.replaceState({ ...browserHistory.state, aidrightRouteIndex: browserIndex }, "", targetHash);
+      browserHistory.replaceState({
+        ...browserHistory.state,
+        aidrightRouteIndex: browserIndex,
+        aidrightPreviousHash: browserEntries[browserIndex - 1],
+      }, "", targetHash);
     }
+    if (browserHistory) browserEntries[browserIndex] = targetHash;
   }
 
   function pushSessionHistory(hash) {
-    browserHistory.pushState({ aidrightRouteIndex: browserIndex + 1 }, "", hash);
+    browserHistory.pushState({
+      aidrightRouteIndex: browserIndex + 1,
+      aidrightPreviousHash: win.location.hash,
+    }, "", hash);
     browserIndex += 1;
     browserHash = hash;
+    browserEntries.length = browserIndex;
+    browserEntries[browserIndex] = hash;
   }
 
   /**
@@ -734,7 +747,8 @@ export function createRouter(options) {
    * @param {string} id
    * @param {Record<string, any>} [params]
    */
-  async function go(id, params = {}, { backParams, replace = false } = {}) {
+  async function go(id, params = {}, { backParams, replace = false, back: returnToParent = false } = {}) {
+    if (returnToParent) return back(id, params);
     const nextHash = buildHash(id, params);
     if (browserHistory && !replace && backParams && nextHash !== win.location.hash) {
       const caller = parseHash(win.location.hash || currentHash);
@@ -744,26 +758,50 @@ export function createRouter(options) {
     return renderHash(nextHash, { pushHistory: !replace, backParams });
   }
 
-  /**
-   * Quay lại màn trước đó trong lịch sử phiên; nếu ở đầu lịch sử thì về màn mặc định.
-   */
-  async function back(fallbackId = resolveDefaultId(), fallbackParams = {}) {
+  function matchesBackTarget(hash, target) {
+    if (!hash) return false;
+    const entry = parseHash(hash, win?.location?.search);
+    if (entry.id !== target.id) return false;
+    if (entry.id === "a1-module") {
+      const moduleOf = ({ params }) => normalizeModuleId(params.module || params.state);
+      return moduleOf(entry) === moduleOf(target) &&
+        (!entry.params.variant || !target.params.variant || entry.params.variant === target.params.variant);
+    }
+    return Object.entries(target.params).every(([key, value]) => entry.params[key] === value);
+  }
+
+  /** Quay về màn nghiệp vụ chỉ định. Không truyền đích thì lùi theo lịch sử. */
+  async function back(id, params = {}) {
+    if (pendingBack) return pendingBack.promise;
+    const targetHash = buildHash(id || resolveDefaultId(), params);
+    const target = id ? parseHash(targetHash) : null;
     if (browserHistory && browserIndex > 0) {
-      if (pendingBack) return pendingBack.promise;
-      let resolve;
-      const promise = new Promise((done) => { resolve = done; });
-      pendingBack = { promise, resolve };
-      browserHistory.back();
-      return promise;
+      const previous = target
+        ? browserEntries.findLastIndex((hash, index) => index < browserIndex && matchesBackTarget(hash, target))
+        : browserIndex - 1;
+      const offset = previous - browserIndex;
+      if (previous >= 0 && (offset === -1 || typeof browserHistory.go === "function")) {
+        let resolve;
+        const promise = new Promise((done) => { resolve = done; });
+        pendingBack = { promise, resolve };
+        if (offset === -1) browserHistory.back();
+        else browserHistory.go(offset);
+        return promise;
+      }
     }
-    if (historyStack.length > 0) {
-      const prevHash = historyStack.pop();
-      updateBrowserHash(prevHash);
-      return renderHash(prevHash, { pushHistory: false });
+    if (!browserHistory && historyStack.length) {
+      const previous = target
+        ? historyStack.findLastIndex((hash) => matchesBackTarget(hash, target))
+        : historyStack.length - 1;
+      if (previous >= 0) {
+        const prevHash = historyStack[previous];
+        historyStack.length = previous;
+        updateBrowserHash(prevHash);
+        return renderHash(prevHash, { pushHistory: false });
+      }
     }
-    const fallbackHash = buildHash(fallbackId, fallbackParams);
-    updateBrowserHash(fallbackHash, { replace: true });
-    return renderHash(fallbackHash, { pushHistory: false });
+    updateBrowserHash(targetHash, { replace: true });
+    return renderHash(targetHash, { pushHistory: false });
   }
 
   function handleHashChange() {
@@ -780,10 +818,12 @@ export function createRouter(options) {
     if (browserHistory && index === undefined) {
       // Trình duyệt tạo mục mới khi người dùng đổi fragment bên ngoài router.
       browserIndex += 1;
+      browserEntries.length = browserIndex;
       updateBrowserHash(raw || buildHash(resolveDefaultId()), { replace: true });
     } else {
       if (browserHistory) browserIndex = index;
       browserHash = raw;
+      if (browserHistory) browserEntries[browserIndex] = raw;
     }
     // Hủy callback tự chuyển màn của bước chuẩn bị trước khi tải màn đích.
     cleanupActiveScreen();
@@ -808,6 +848,10 @@ export function createRouter(options) {
       const effectiveHash = startHash || buildHash(resolveDefaultId());
       if (browserHistory) {
         browserIndex = browserHistory.state?.aidrightRouteIndex ?? 0;
+        const previousHash = browserHistory.state?.aidrightPreviousHash;
+        if (browserIndex > 0 && typeof previousHash === "string") {
+          browserEntries[browserIndex - 1] = previousHash;
+        }
         updateBrowserHash(effectiveHash, { replace: true });
       } else if (win && !win.location.hash) {
         updateBrowserHash(effectiveHash);
@@ -819,6 +863,7 @@ export function createRouter(options) {
       win?.removeEventListener?.("popstate", handleHashChange);
       pendingBack?.resolve(null);
       pendingBack = null;
+      browserEntries.length = 0;
       cleanupActiveScreen();
       activeSampleStore = null;
       sampleResultStores.clear();

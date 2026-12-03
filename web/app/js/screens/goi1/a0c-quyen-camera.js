@@ -92,7 +92,7 @@ export const a0cQuyenCameraScreen = {
         }
         const deniedState = detectCameraDeniedState(resolveUserAgent(ctx));
         if (typeof ctx.go === "function") {
-          await ctx.go("a0c-quyen-camera", { ...ctx.params, state: deniedState });
+          await ctx.go("a0c-quyen-camera", { ...ctx.params, state: deniedState }, { replace: true });
         }
       } finally {
         busy = false;
@@ -113,7 +113,7 @@ export const a0cQuyenCameraScreen = {
 
     const handleOpenSettings = async () => {
       if (typeof ctx.go === "function") {
-        await ctx.go("a0c-quyen-camera", { state: "xin-quyen" });
+        await ctx.go("a0c-quyen-camera", { ...ctx.params, state: "xin-quyen" }, { replace: true });
       }
     };
 

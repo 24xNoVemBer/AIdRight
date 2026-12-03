@@ -50,7 +50,7 @@ export function render(ctx = {}) {
       label: modSpec.backLabel,
       onClick: () => {
         if (typeof go === "function") {
-          go("home");
+          go("home", {}, { back: true });
         }
       },
     }),

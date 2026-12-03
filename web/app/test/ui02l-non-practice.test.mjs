@@ -68,3 +68,21 @@ test("UI-02L #11 speaker test proceeds after resume stalls for 600ms", async () 
     else globalThis.AudioContext = previous;
   }
 });
+
+test("B2 does not advance after a learner backs out during speaker testing", async (t) => {
+  installDomShim();
+  t.mock.method(globalThis, "setTimeout", (callback) => setImmediate(callback));
+  const previous = globalThis.AudioContext;
+  globalThis.AudioContext = class { state = "suspended"; resume() { return new Promise(() => {}); } };
+  t.after(() => {
+    if (previous === undefined) delete globalThis.AudioContext;
+    else globalThis.AudioContext = previous;
+  });
+  const routes = [];
+  const view = b2.render({ params: { module: "cpr" }, go: (id) => routes.push(id) });
+  view.querySelectorAll("button").at(-1).click();
+  view.querySelector(".goi3-back-btn").click();
+  view.destroy?.();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(routes, ["b1-dao-cu"]);
+});

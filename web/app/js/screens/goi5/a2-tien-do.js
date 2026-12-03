@@ -137,9 +137,12 @@ export function render(ctx) {
             meta: rowModel.meta,
             chipStatus: rowModel.chipStatus,
             chipLabel: rowModel.chipLabel,
-            onClick: () => ctx.go("b7-ket-qua", { id: rowModel.id }, {
-              backParams: { filter: activeFilter === "all" ? null : activeFilter },
-            }),
+            onClick: () => {
+              const filter = activeFilter === "all" ? null : activeFilter;
+              return ctx.go("b7-ket-qua", { id: rowModel.id, from: "history", filter }, {
+                backParams: { filter },
+              });
+            },
           }),
         ]);
       });
