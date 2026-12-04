@@ -35,7 +35,7 @@
 
 | Hạng mục | Đợt 1 — Đ1 (Trước thí điểm) | Đợt 2 — Đ2 (Sau thí điểm) | Sau MVP |
 |---|---|---|---|
-| **Module sơ cứu** | Module 1: **CPR** (người lớn, trẻ em, đuối nước). Module 2: **Cầm máu bằng ép trực tiếp** (`AS-IS` UI/backend hỗ trợ `cpr`, `cam-mau`). | Hoàn thiện sau phản hồi thí điểm. | CPR nhũ nhi; Tư thế nằm nghiêng an toàn (gồm co giật); Hóc dị vật; Rắn cắn; Tai nạn giao thông. |
+| **Module sơ cứu** | Module 1: **CPR** (người lớn, trẻ em, đuối nước). Module 2: **Cầm máu bằng ép trực tiếp** (`AS-IS` UI/backend hỗ trợ `cpr`, `cam-mau`). | Hoàn thiện sau phản hồi thí điểm. | CPR nhũ nhi; Tư thế nằm nghiêng an toàn (gồm co giật); Hóc dị vật; Rắn cắn; Tai nạn giao thông; Đột quỵ (Owner thêm 04/12, chưa có spec). |
 | **Luồng học 3 cấp** | Cấp 1 (từng kỹ năng), Cấp 2 (quy trình có nhắc), Cấp 3 (tình huống không nhắc, chấm điểm). Lưu cục bộ trên thiết bị cho tự tập (`AS-IS`). | Nhắc ôn lại định kỳ 2–4 tuần. | — |
 | **App tự tập (Khu A–B)** | A0–A3 (chào, quyền camera, Trang chủ người mới & đang học, Tiến độ, Cá nhân), A1 (module & kỹ năng), B1–B7 (chọn đạo cụ, đặt máy, xoay ngang, căn chỉnh, đếm ngược, phiên tập, kết quả) — `AS-IS`. | Trang chủ trạng thái `"đến hạn ôn"` (`PLANNED`). | — |
 | **Chế độ trạm (Khu C)** | C1–C6: quét/nhập QR lớp, thiết lập trạm + PIN giảng viên, chọn tên / tạo tên tạm, phiên tập & bài kiểm tra (`C5t` ẩn điểm), hàng đợi offline cơ bản, đổi người làm lượt khi chưa đồng bộ (`AS-IS` baseline Đ1). | Xem mục **Điểm mâu thuẫn phạm vi chờ Owner chốt** bên dưới. | — |
