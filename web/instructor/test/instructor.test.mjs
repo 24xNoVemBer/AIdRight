@@ -9,9 +9,35 @@ import { expandInstructorStates } from "../js/manifest.js";
 import { createInstructorApi } from "../js/api.js";
 import { createInstructorRouter } from "../js/router.js";
 import { mountInstructorDevCatalog } from "../js/dev.js";
+import { d21ChiTietLopScreen } from "../js/screens/d2-1-chi-tiet-lop.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const INSTRUCTOR_DIR = path.resolve(__dirname, "..");
+
+test("D2.1 chỉ gửi yêu cầu xóa lớp nháp sau xác nhận", async () => {
+  installDomShim();
+  const calls = [];
+  const cls = { id: "draft", name: "Lớp nháp", status: "open", canDeleteDraft: true, sessions: [] };
+  const api = {
+    getClassDetail: async () => cls,
+    manageClassLifecycle: async (...args) => calls.push(args),
+  };
+  const root = await d21ChiTietLopScreen.render({ api, params: { classId: cls.id }, go() {} });
+  const deleteButton = root.querySelectorAll("button").find((button) => button.textContent === "Xóa lớp nháp");
+  assert.ok(deleteButton);
+  deleteButton.click();
+  const dialog = root.querySelector("#d21-delete-draft");
+  assert.equal(dialog.open, true);
+  assert.deepEqual(calls, []);
+  dialog.querySelectorAll("button").find((button) => button.textContent === "Xác nhận xóa").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, [[cls.id, "delete_draft"]]);
+
+  cls.canDeleteDraft = false;
+  const withHistory = await d21ChiTietLopScreen.render({ api, params: { classId: cls.id }, go() {} });
+  assert.equal(withHistory.querySelectorAll("button").some((button) => button.textContent === "Xóa lớp nháp"), false);
+  assert.equal(withHistory.querySelectorAll("button").some((button) => button.textContent === "Lưu trữ lớp"), true);
+});
 
 function setupTestEnv(options = {}) {
   const doc = installDomShim();
@@ -245,7 +271,7 @@ test("D3 Tạo lớp và bảo mật học viên dưới 18 tuổi: chỉ lưu v
   router.stop();
 });
 
-test("D4 Buổi học: SVG Mã QR giả, cập nhật lượt tập realtime từ fixture, ghép tên tạm và lớp dưới 18 chỉ hiện mã", async () => {
+test("D4 Buổi học: SVG Mã QR, cập nhật lượt tập realtime từ fixture, ghép tên tạm và lớp dưới 18 chỉ hiện mã", async () => {
   const { root, router } = setupTestEnv({ pollIntervalMs: 35 });
   await router.go("d4-buoi-hoc", { state: "dang-chay" });
 
@@ -283,6 +309,7 @@ test("D4 Buổi học: SVG Mã QR giả, cập nhật lượt tập realtime t�
 
   const selectEl = mergeDialog.querySelector("#d4-merge-select");
   setControlValue(selectEl, "do-khanh", "change");
+  setControlValue(mergeDialog.querySelector("#d4-merge-reason"), "Xác nhận cùng học viên");
   const mergeBtn = mergeDialog.querySelectorAll("button").find((b) => b.textContent === "Ghép");
   mergeBtn.click();
   await new Promise((r) => setTimeout(r, 15));
@@ -302,7 +329,7 @@ test("D4 Buổi học: SVG Mã QR giả, cập nhật lượt tập realtime t�
   router.stop();
 });
 
-test("D6 Xuất CSV thật & D8 Phiếu đồng ý: ẩn danh nghiên cứu, lọc đúng người có phiếu và xoá dữ liệu khi rút đồng ý", async () => {
+test("D6 Xuất CSV thật & D8 Phiếu đồng ý: ẩn danh nghiên cứu, lọc đúng người có phiếu và ngừng dùng khi rút đồng ý", async () => {
   const { root, router, downloads } = setupTestEnv();
 
   // 1. Xuất ở trạng thái ban đầu trên D6
@@ -377,10 +404,11 @@ test("D6 Xuất CSV thật & D8 Phiếu đồng ý: ẩn danh nghiên cứu, l�
   const withdrawDialog = root.querySelector("#d8-withdraw-dialog");
   assert.equal(withdrawDialog.open, true);
   assert.equal(withdrawDialog.textContent.includes("Rút đồng ý của Nguyễn An?"), true);
+  assert.match(withdrawDialog.textContent, /Bản ghi luyện tập của lớp được giữ lại/);
 
   const confirmWithdrawBtn = withdrawDialog
     .querySelectorAll("button")
-    .find((b) => b.textContent.includes("Rút và xoá"));
+    .find((b) => b.textContent.includes("Xác nhận rút đồng ý"));
   confirmWithdrawBtn.click();
   await new Promise((r) => setTimeout(r, 15));
 
@@ -393,6 +421,12 @@ test("D6 Xuất CSV thật & D8 Phiếu đồng ý: ẩn danh nghiên cứu, l�
   markLeChiBtn.click();
   await new Promise((r) => setTimeout(r, 15));
   assert.equal(root.textContent.includes("29/32"), true);
+
+  const reconsentAnBtn = root.querySelectorAll("button").find((b) =>
+    b.getAttribute("aria-label") === "Đánh dấu đã nộp — Nguyễn An");
+  reconsentAnBtn.click();
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(root.textContent.includes("30/32"), true);
 
   // Kiểm tra lại file xuất sau khi rút Nguyễn An và thêm Lê Chi
   await router.go("d6-xuat", { classId: "ctd-07" });
@@ -410,7 +444,7 @@ test("D6 Xuất CSV thật & D8 Phiếu đồng ý: ẩn danh nghiên cứu, l�
   const researchAfter = downloads[4];
   assert.equal(practiceAfter.content.includes("Nguyễn An"), true);
   assert.equal(researchAfter.content.includes("NC-101"), false);
-  assert.equal(researchAfter.content.includes("NC-103"), true);
+  assert.equal(researchAfter.content.includes("NC-103"), false);
 
   // 4. Màn D8 lớp dưới 18 tuổi hiện 2 cột Nhà trường & Phụ huynh, chỉ có mã HS-xx
   await router.go("d8-phieu-dong-y", { state: "lop-duoi-18" });

@@ -1,0 +1,929 @@
+/* ==========================================================================
+   Practice Mode Theme — R2 Refined + VISUAL_CONTRACT.md
+   Tokens: web/app/css/tokens.css (--v2-*). Layout geometry lives in practice-layout.css.
+   ========================================================================== */
+
+.practice[data-v2-mode="practice"],
+.practice {
+  --st: var(--v2-border-default);
+  --tempo: 545ms;
+
+  background-color: var(--v2-bg-app);
+  color: var(--v2-text-primary);
+  font-family: var(--font-sans);
+}
+
+/* ---- State edge token (--st) ---- */
+.practice[data-state="calibrating"],
+.practice[data-state="cal"] {
+  --st: var(--v2-text-brand);
+}
+
+.practice[data-state="measuring"],
+.practice[data-state="correct"],
+.practice[data-state="track"],
+.practice[data-state="hold"] {
+  --st: var(--v2-status-success-ink);
+}
+
+.practice[data-state="warning"],
+.practice[data-state="warn"],
+.practice[data-state="thermal"] {
+  --st: var(--v2-status-warning-ink);
+}
+
+.practice[data-state="lost"],
+.practice[data-state="unscored"] {
+  --st: var(--v2-text-secondary);
+}
+
+.practice[data-state="stopped"] {
+  --st: var(--v2-border-default);
+}
+
+.practice[data-state="paused"] {
+  --st: var(--v2-text-brand);
+}
+
+.practice[data-state="l3"],
+.practice[data-level="3"]:not([data-state="fatal"]):not([data-state="paused"]):not([data-state="lost"]):not([data-state="stopped"]):not([data-state="thermal"]) {
+  --st: var(--v2-text-secondary);
+}
+
+.practice[data-state="fatal"] {
+  --st: var(--v2-text-primary);
+}
+
+/* ---- Focus ring ---- */
+.practice :focus-visible {
+  outline: 3px solid var(--v2-border-focus);
+  outline-offset: 3px;
+}
+
+/* ---- Header (.practice__top) ---- */
+.practice__top {
+  background-color: var(--v2-bg-app);
+  color: var(--v2-text-primary);
+  box-shadow: inset 0 -2px 0 var(--st);
+}
+
+.practice__title {
+  margin: 0;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 16px/24px var(--font-sans);
+  color: var(--v2-text-primary);
+}
+
+.practice__top-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--v2-space-8, 8px);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.practice__notice {
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: 200px;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  text-align: right;
+  font: 400 12px/15px var(--font-sans);
+  color: var(--v2-status-warning-ink);
+}
+
+.practice__timer {
+  font: 400 13px/20px var(--font-sans);
+  color: var(--v2-text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+/* Streak n/3 (L1 only) */
+.practice__streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 13px/20px var(--font-sans);
+  color: var(--v2-status-success-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+
+.practice__streak-ratio {
+  color: var(--v2-status-success-ink);
+  font-weight: inherit;
+}
+
+@media (max-width: 759.98px) {
+  .practice__streak-prefix {
+    display: none;
+  }
+}
+
+/* State chip (.schip--*) */
+.practice .schip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 11px 2px 8px;
+  border-radius: var(--v2-radius-full, 999px);
+  border: 1.5px solid transparent;
+  font: 600 13px/20px var(--font-sans);
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 36%;
+}
+
+.practice .schip__icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.practice .schip__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.practice .schip--cal {
+  border-style: dashed;
+  border-color: var(--v2-text-brand);
+  color: var(--v2-text-brand);
+  background-color: transparent;
+}
+
+.practice .schip--track {
+  background-color: var(--v2-status-success-bg);
+  color: var(--v2-status-success-ink);
+}
+
+.practice .schip--warn {
+  background-color: var(--v2-status-warning-bg);
+  color: var(--v2-status-warning-ink);
+}
+
+.practice .schip--lost {
+  border-style: dashed;
+  border-color: var(--v2-text-secondary);
+  color: var(--v2-text-secondary);
+  background-color: transparent;
+}
+
+.practice .schip--unscored {
+  background-color: var(--v2-bg-surface);
+  border-color: var(--v2-border-default);
+  color: var(--v2-text-secondary);
+}
+
+.practice .schip--paused {
+  background-color: var(--v2-bg-surface);
+  border-color: var(--v2-text-brand);
+  color: var(--v2-text-brand);
+}
+
+.practice .schip--l3 {
+  background-color: var(--v2-bg-surface);
+  border-color: var(--v2-border-default);
+  color: var(--v2-text-primary);
+}
+
+.practice .schip--fatal {
+  background-color: var(--color-session-danger-badge-bg);
+  border-color: var(--color-session-danger-badge-border);
+  color: var(--v2-text-primary);
+}
+
+/* Pause button: 44px touch target, text + icon >= 640px, icon-only < 640px */
+.practice__pause-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--v2-size-touch-min, 44px);
+  min-height: var(--v2-size-touch-min, 44px);
+  padding: 0 14px;
+  border-radius: var(--v2-radius-12, 12px);
+  border: 1.5px solid var(--v2-border-default);
+  background-color: var(--v2-bg-surface);
+  color: var(--v2-text-primary);
+  font: 600 14px/20px var(--font-sans);
+  cursor: pointer;
+  flex: none;
+  white-space: nowrap;
+}
+
+.practice__pause-btn:hover {
+  border-color: var(--v2-text-brand);
+}
+
+/* Paused: coach holds Tiếp tục / Kết thúc CTAs; keep 44px header slot so timer stays aligned.
+   Lost stays visible & interactive (F-03 safety). */
+.practice[data-state="paused"] .practice__pause-btn {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.practice__pause-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+@media (max-width: 700px) {
+  .practice__title {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .practice .schip {
+    font-size: 12px;
+    line-height: 20px;
+    padding: 2px 8px;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .practice__pause-btn {
+    width: var(--v2-size-touch-min, 44px);
+    padding: 0;
+  }
+
+  .practice__pause-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .practice__notice {
+    max-width: 136px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+}
+
+/* ---- Camera pane surface (no text/banner inside, no scrim per D-2) ---- */
+.practice__camera {
+  background-color: var(--v2-bg-surface);
+}
+
+/* ---- Coach pane (.practice__coach) ---- */
+.practice__coach {
+  background-color: var(--v2-bg-app);
+  color: var(--v2-text-primary);
+  container-type: inline-size;
+}
+
+.practice__coach::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--st);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.practice[data-state="calibrating"] .practice__coach::before,
+.practice[data-state="cal"] .practice__coach::before {
+  background: repeating-linear-gradient(
+    180deg,
+    var(--st) 0 10px,
+    transparent 10px 16px
+  );
+}
+
+.practice[data-state="lost"] .practice__coach::before {
+  background: repeating-linear-gradient(
+    180deg,
+    var(--st) 0 3px,
+    transparent 3px 8px
+  );
+}
+
+.practice[data-state="paused"] .practice__coach::before {
+  opacity: 0.55;
+}
+
+.practice[data-state="warning"] .practice__coach::before,
+.practice[data-state="warn"] .practice__coach::before,
+.practice[data-state="thermal"] .practice__coach::before {
+  width: 6px;
+}
+
+.practice__step {
+  margin: 0;
+  font: 600 18px/26px var(--font-sans);
+  color: var(--v2-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Prompt clamp via container query on .practice__coach — never ellipsized or clipped */
+.practice__prompt {
+  margin: 0;
+  max-width: 100%;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: manual;
+  padding: 0.06em 0 0.14em;
+  font-family: var(--font-sans), "Segoe UI Symbol", "Noto Sans Symbols 2", system-ui, sans-serif;
+  font-weight: 700;
+  color: var(--v2-text-primary);
+  text-align: center;
+}
+
+.practice__prompt.p-s,
+.practice__prompt--s {
+  font-size: clamp(26px, 24cqw, 56px);
+  line-height: 1.14;
+}
+
+.practice__prompt.p-m,
+.practice__prompt--m {
+  font-size: clamp(20px, 18cqw, 42px);
+  line-height: 1.16;
+}
+
+.practice[data-state="paused"] .practice__prompt.p-m:has(.practice__prompt-glyph, .mk, .practice__glyph),
+.practice[data-state="paused"] .practice__prompt.practice__prompt--m:has(.practice__prompt-glyph, .mk, .practice__glyph) {
+  font-size: clamp(22px, 17cqw, 44px);
+}
+
+.practice__prompt.p-l,
+.practice__prompt--l,
+.practice[data-state="thermal"] .practice__prompt {
+  font-size: clamp(16px, 11.2cqw, 25px);
+  line-height: 1.22;
+}
+
+@container (max-width: 190px) {
+  .practice__prompt.p-s,
+  .practice__prompt--s {
+    font-size: clamp(24px, 22cqw, 40px);
+  }
+
+  .practice__prompt.p-m,
+  .practice__prompt--m {
+    font-size: clamp(19px, 17cqw, 32px);
+  }
+
+  .practice__prompt.p-l,
+  .practice__prompt--l,
+  .practice[data-state="thermal"] .practice__prompt {
+    font-size: clamp(15px, 10.8cqw, 20px);
+  }
+}
+
+.practice[data-state="stopped"] .practice__prompt {
+  font: 700 clamp(30px, 13vh, 64px)/1.1 var(--font-sans);
+}
+
+.practice__prompt .mk,
+.practice__prompt-glyph,
+.practice__glyph {
+  display: inline;
+  font-weight: 700;
+}
+
+.practice[data-state="correct"] .practice__prompt .mk,
+.practice[data-state="track"] .practice__prompt .mk,
+.practice__prompt-glyph[data-glyph="check"],
+.practice__glyph--check {
+  color: var(--v2-status-success-ink);
+}
+
+.practice[data-state="paused"] .practice__prompt .mk,
+.practice[data-state="lost"] .practice__prompt .mk,
+.practice__prompt-glyph[data-glyph="pause"],
+.practice__glyph--pause {
+  color: var(--v2-text-brand);
+}
+
+.practice[data-level="3"] .practice__prompt .mk,
+.practice[data-state="l3"] .practice__prompt .mk {
+  display: none;
+}
+
+.practice__caption {
+  margin: 0;
+  font: 600 clamp(12px, 7cqw, 16px)/1.3 var(--font-sans);
+  color: var(--v2-text-secondary);
+  text-align: center;
+}
+
+.practice[data-state="thermal"] .practice__caption {
+  font: 500 12px/1.35 var(--font-sans);
+  text-wrap: balance;
+}
+
+/* C11 Hold count-up metric (m:ss) */
+.practice[data-state="hold"] .practice__caption.tnum {
+  font: 700 clamp(40px, 24cqw, 64px)/1.12 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--v2-text-primary);
+}
+
+/* Calibration checklist in coach */
+.practice__check {
+  font: 600 14px/20px var(--font-sans);
+  color: var(--v2-text-primary);
+}
+
+.practice__check[data-status="ok"] {
+  color: var(--v2-status-success-ink);
+}
+
+.practice__check[data-status="pending"],
+.practice__check[data-status="unknown"] {
+  color: var(--v2-text-secondary);
+}
+
+.practice__check-icon {
+  border-radius: var(--v2-radius-full, 999px);
+}
+
+.practice__check--ok .practice__check-icon {
+  background-color: var(--v2-status-success-bg);
+  color: var(--v2-status-success-ink);
+}
+
+.practice__check--pending .practice__check-icon {
+  border: 1.5px dashed var(--v2-text-secondary);
+  color: var(--v2-text-secondary);
+}
+
+.practice__check--unknown .practice__check-icon {
+  border: 1.5px solid var(--v2-border-default);
+  color: var(--v2-text-secondary);
+}
+
+/* Coach actions (C05 / B21 / C11) */
+.practice__actions .btn {
+  min-height: var(--v2-size-button, 48px);
+  min-width: var(--v2-size-touch-min, 44px);
+}
+
+.practice__actions .btn--primary {
+  min-height: var(--v2-size-button-practice, 56px);
+  background-color: var(--v2-bg-brand);
+  color: var(--v2-text-on-brand);
+  border-color: var(--v2-border-button-secondary);
+}
+
+.practice__actions .btn--secondary {
+  background-color: var(--v2-bg-surface);
+  color: var(--v2-text-primary);
+  border-color: var(--v2-border-button-secondary);
+}
+
+/* ---- Rhythm ring (.practice-ring) ---- */
+@keyframes practice-ring-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.05);
+  }
+  35% {
+    transform: scale(1);
+  }
+}
+
+.practice-ring {
+  width: 128px;
+  height: 128px;
+  flex: none;
+}
+
+.practice[data-state="warning"] .practice-ring,
+.practice[data-state="warn"] .practice-ring,
+.practice[data-state="l3"] .practice-ring,
+.practice[data-level="3"] .practice-ring {
+  width: 104px;
+  height: 104px;
+}
+
+.practice-ring__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  animation: practice-ring-pulse var(--tempo, 545ms) ease-out infinite;
+}
+
+.practice-ring__track {
+  stroke: var(--v2-border-default);
+}
+
+.practice-ring__inner {
+  stroke: var(--v2-text-brand);
+  opacity: 0.35;
+}
+
+.practice-ring__tick {
+  stroke: var(--v2-text-brand);
+}
+
+.practice-ring--still .practice-ring__svg,
+.practice[data-state="paused"] .practice-ring__svg,
+.practice[data-state="lost"] .practice-ring__svg,
+.practice[data-state="l3"] .practice-ring__svg,
+.practice[data-level="3"] .practice-ring__svg {
+  animation: none;
+}
+
+.practice[data-state="paused"] .practice-ring {
+  opacity: 0.5;
+}
+
+.practice-ring--grey .practice-ring__svg,
+.practice[data-state="l3"] .practice-ring__svg,
+.practice[data-level="3"] .practice-ring__svg {
+  filter: grayscale(1) brightness(1.15);
+  opacity: 0.9;
+}
+
+/* ---- Warning band (.practice-band) ---- */
+.practice-band {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  min-width: 0;
+  background-color: transparent;
+  color: var(--v2-status-warning-ink);
+  visibility: hidden;
+  border-radius: 0;
+}
+
+.practice-band--active {
+  visibility: visible;
+  background-color: var(--v2-status-warning-bg);
+}
+
+.practice-band__icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--v2-status-warning-ink);
+}
+
+.practice-band__label {
+  min-width: 0;
+  white-space: nowrap;
+  font: 700 20px/26px var(--font-sans);
+  color: var(--v2-status-warning-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+@container (max-width: 190px) {
+  .practice-band {
+    padding: 0 10px;
+  }
+
+  .practice-band__label {
+    font-size: 14px;
+    line-height: 18px;
+  }
+}
+
+.practice-band--neutral.practice-band--active {
+  background-color: var(--v2-bg-surface);
+  color: var(--v2-text-primary);
+  border-top: 2px solid var(--v2-text-brand);
+}
+
+.practice-band--neutral .practice-band__icon,
+.practice-band--neutral .practice-band__label {
+  color: var(--v2-text-primary);
+}
+
+/* ---- Progress bar (.session-progress) — base rule BEFORE state overrides ---- */
+.practice .session-progress,
+.session-frame[data-v2-mode="practice"] .session-progress {
+  background-color: var(--v2-bg-app);
+}
+
+.practice .session-progress__seg,
+.session-frame[data-v2-mode="practice"] .session-progress__seg {
+  background-color: var(--v2-border-default);
+  border-radius: 0;
+  opacity: 1;
+}
+
+.practice .session-progress__seg--done,
+.session-frame[data-v2-mode="practice"] .session-progress__seg--done {
+  background-color: var(--v2-text-primary);
+  opacity: 1;
+}
+
+.practice .session-progress__seg--active,
+.practice .session-progress__seg--doing,
+.session-frame[data-v2-mode="practice"] .session-progress__seg--active,
+.session-frame[data-v2-mode="practice"] .session-progress__seg--doing {
+  background-color: var(--v2-text-secondary); /* spec 5.3 B6: xong trắng · đang làm xám · chưa làm xám mờ */
+  opacity: 1;
+}
+
+.practice[data-state="lost"] .session-progress__seg--done {
+  background-color: var(--v2-text-secondary);
+}
+
+.practice[data-state="lost"] .session-progress__seg--active,
+.practice[data-state="lost"] .session-progress__seg--doing {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--v2-text-secondary) 0 4px,
+    var(--v2-border-default) 4px 8px
+  );
+}
+
+.practice[data-state="paused"] .session-progress__seg--active,
+.practice[data-state="paused"] .session-progress__seg--doing {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--v2-text-brand) 0 4px,
+    var(--v2-border-default) 4px 8px
+  );
+}
+
+.practice[data-level="3"] .session-progress__seg,
+.practice[data-state="l3"] .session-progress__seg,
+.session-progress--neutral .session-progress__seg {
+  background-color: var(--v2-text-secondary);
+  opacity: 0.5;
+}
+
+/* ---- Fatal overlay (.practice__fatal) ---- */
+.practice__fatal,
+.practice__fatal .session-danger-overlay {
+  background-color: var(--color-session-danger-bg);
+  border-bottom: 2px solid var(--color-session-bg);
+  color: var(--v2-text-primary);
+}
+
+.practice__fatal .session-danger-overlay__badge {
+  min-height: 38px;
+  padding: 6px 14px;
+  background-color: var(--color-session-danger-badge-bg);
+  border: 1px solid var(--color-session-danger-badge-border);
+  color: var(--v2-text-primary);
+  font: 700 20px/1.2 var(--font-sans);
+  letter-spacing: 0.03em;
+}
+
+.practice__fatal .session-danger-overlay__command {
+  font: 700 54px/1.12 var(--font-sans);
+  letter-spacing: -0.02em;
+  color: var(--v2-text-primary);
+}
+
+.practice__fatal .session-danger-overlay__reason {
+  font: 600 24px/1.25 var(--font-sans);
+  color: var(--v2-text-primary);
+}
+
+.practice__fatal .session-danger-overlay__note {
+  font: 500 20px/1.3 var(--font-sans);
+  color: var(--color-session-danger-subtle);
+}
+
+/* ---- Compact landscape viewports: M (640x360) & S (568x320) ---- */
+@media (max-height: 380px) {
+  .practice__step {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .practice-ring {
+    width: 88px;
+    height: 88px;
+  }
+
+  .practice[data-state="warning"] .practice-ring,
+  .practice[data-state="warn"] .practice-ring,
+  .practice[data-state="l3"] .practice-ring,
+  .practice[data-level="3"] .practice-ring {
+    width: 76px;
+    height: 76px;
+  }
+
+  .practice-band {
+    padding: 0 10px;
+  }
+
+  .practice-band__label {
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .practice__fatal .session-danger-overlay__badge {
+    font-size: 16px;
+  }
+
+  .practice__fatal .session-danger-overlay__command {
+    font-size: 40px;
+  }
+
+  .practice__fatal .session-danger-overlay__reason {
+    font-size: 20px;
+  }
+
+  .practice__fatal .session-danger-overlay__note {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 620px), (max-height: 340px) {
+  .practice__title {
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .practice__timer {
+    font-size: 11px;
+    line-height: 16px;
+  }
+
+  .practice__step {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .practice-ring {
+    width: 60px;
+    height: 60px;
+  }
+
+  .practice[data-state="warning"] .practice-ring,
+  .practice[data-state="warn"] .practice-ring,
+  .practice[data-state="l3"] .practice-ring,
+  .practice[data-level="3"] .practice-ring {
+    width: 56px;
+    height: 56px;
+  }
+
+  .practice-band__icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .practice-band {
+    padding: 0 10px;
+  }
+
+  .practice-band__label {
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .practice__check {
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .practice__fatal .session-danger-overlay__badge {
+    font-size: 14px;
+  }
+
+  .practice__fatal .session-danger-overlay__command {
+    font-size: 30px;
+  }
+
+  .practice__fatal .session-danger-overlay__reason {
+    font-size: 16px;
+  }
+
+  .practice__fatal .session-danger-overlay__note {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice .practice-ring__svg {
+    animation: none !important;
+  }
+
+  .practice * {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   B6 theo spec 5.3: lớp tối 74% (color/session/bg) trên camera, lời nhắc 52px,
+   vòng nhịp có số nhịp 48px và màu theo vùng nhịp.
+   ========================================================================== */
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__camera-overlay {
+  background-color: color-mix(in srgb, var(--v2-bg-app) 74%, transparent);
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__coach {
+  background-color: transparent;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__coach::before {
+  display: none;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__prompt {
+  text-align: left;
+  text-wrap: balance;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__prompt:is(.p-s, .p-m) {
+  font-size: clamp(32px, 6.2cqw, 52px);
+  line-height: 1.1;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__prompt.p-l {
+  font-size: clamp(26px, 4.6cqw, 40px);
+  line-height: 1.15;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__caption {
+  font: 500 16px/1.35 var(--font-sans);
+}
+
+.practice .practice-ring[data-zone] {
+  position: relative;
+  width: 152px;
+  height: 152px;
+}
+
+.practice-ring[data-zone] { --zone: var(--v2-border-default); }
+
+.practice-ring[data-zone="ok"] { --zone: var(--v2-status-success-ink); }
+.practice-ring[data-zone="slow"],
+.practice-ring[data-zone="fast"] { --zone: var(--v2-status-warning-ink); }
+
+.practice-ring[data-zone] .practice-ring__track {
+  stroke: var(--zone);
+}
+
+.practice-ring[data-zone] :is(.practice-ring__inner, .practice-ring__tick) {
+  display: none;
+}
+
+.practice-ring__value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.practice-ring__bpm {
+  font: 700 48px/1 var(--font-sans);
+  color: var(--v2-text-primary);
+}
+
+.practice-ring__unit {
+  font: 500 14px/1.2 var(--font-sans);
+  color: var(--v2-text-secondary);
+}
+
+@media (max-height: 340px) {
+  .practice .practice-ring[data-zone] {
+    width: 120px;
+    height: 120px;
+  }
+
+  .practice-ring__bpm {
+    font-size: 38px;
+  }
+}

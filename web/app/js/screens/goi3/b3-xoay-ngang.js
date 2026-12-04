@@ -9,6 +9,7 @@ import { createProgressBar } from "../../components/progress-bar.js";
 import { createStatusChip } from "../../components/status-chip.js";
 import { B3_XOAY_NGANG_FIXTURES } from "../../fixtures/goi3.js";
 import {
+  createBackNavButton,
   isStaticStatePreview,
   isViewportLandscape,
   pickSessionFlowParams,
@@ -23,7 +24,7 @@ import {
 const VALID_STATES = ["xoay-ngang", "tai-bo-nhan-dien", "loi-mang"];
 
 export function render(ctx) {
-  const { params = {}, store, go } = ctx;
+  const { params = {}, store, go, back } = ctx;
   const isStatic = isStaticStatePreview(params, VALID_STATES);
   const isFake = params.fake === "1";
 
@@ -60,7 +61,8 @@ export function render(ctx) {
     if (destroyed) {
       return;
     }
-    go("b4-can-chinh", pickSessionFlowParams(params));
+    // Các bước tự chuyển B3–B6 giữ chung mục lịch sử được tạo khi đi tiếp từ B2.
+    go("b4-can-chinh", pickSessionFlowParams(params), { replace: true });
   }
 
   function updateDownloadDom(info) {
@@ -222,6 +224,10 @@ export function render(ctx) {
 
       frame.replaceChildren(
         el("main", { className: "goi3-body" }, [
+          createBackNavButton({
+            label: "Quay lại",
+            onClick: () => back("b2-dat-may", pickSessionFlowParams(params)),
+          }),
           figureBox,
           el("h1", { className: "goi3-title", id: "b3-heading" }, spec.title),
           el("p", { className: "goi3-lead" }, spec.body),
@@ -267,6 +273,14 @@ export function render(ctx) {
 
     // Trạng thái lỗi mạng (79:131)
     const spec = B3_XOAY_NGANG_FIXTURES["loi-mang"];
+    const offlineArt = el("div", { className: "goi3-offline-art", "aria-hidden": "true" }, [
+      el("img", {
+        src: "./assets/illustrations/mat-mang.webp",
+        alt: "",
+        width: 220,
+        height: 165,
+      }),
+    ]);
     const card = el("section", { className: "clinical-panel goi3-card" }, [
       createStatusChip({ status: spec.chipStatus, label: spec.chipLabel }),
       el("p", { className: "goi3-card__body" }, spec.body),
@@ -284,6 +298,7 @@ export function render(ctx) {
     frame.replaceChildren(
       el("main", { className: "goi3-body" }, [
         el("h1", { className: "goi3-title", id: "b3-heading" }, spec.title),
+        offlineArt,
         card,
         el("div", { className: "goi3-actions" }, [retryBtn]),
       ])

@@ -7,6 +7,26 @@
 import { el } from "../components/dom.js";
 import { createButton } from "../components/button.js";
 import { SCREEN_MANIFEST, getScreenEntry } from "../screens/manifest.js";
+import { isFakeVisionRequested, resolveScenarioMeta } from "../session/fake-vision.js";
+import { createStorage } from "./storage.js";
+import { createStore } from "./store.js";
+import {
+  evaluateVariantProgress,
+  normalizeModuleId,
+  normalizeVariantId,
+} from "../screens/goi2/progress-logic.js";
+
+const PRACTICE_FLOW_IDS = new Set([
+  "b1-dao-cu",
+  "b2-dat-may",
+  "b3-xoay-ngang",
+  "b4-can-chinh",
+  "b5-muc-tieu",
+  "b6-cpr",
+  "b6-cam-mau",
+]);
+const SESSION_RESULT_ROUTES = new Set(["b7-tom-tat", "b7-ket-qua"]);
+const PRACTICE_SESSION_IDS = new Set(["b6-cpr", "b6-cam-mau", "b6x"]);
 
 /**
  * Tách chuỗi hash dạng `#/<id>?state=...` thành `{ id, params }`.
@@ -392,6 +412,35 @@ export function renderPlaceholderScreen({ id, params, entry, go, doc }) {
   );
 }
 
+/**
+ * Chặn deep link vào Cấp 2/3 còn khoá. Trả về hash màn module để chuyển tới, hoặc null nếu được đi tiếp.
+ * Thứ tự suy ra module / biến thể / cấp bám theo B6 (goi4/session-view.js).
+ */
+function lockedLevelRedirect(id, params, store, session) {
+  const rawLevel = params.cap || params.level;
+  if (!PRACTICE_FLOW_IDS.has(id) || !rawLevel || Number(rawLevel) === 1) {
+    return null;
+  }
+  const level = Number(rawLevel) === 3 ? 3 : 2;
+  const inSession = id === "b6-cpr" || id === "b6-cam-mau";
+  const defaultModule = id === "b6-cam-mau" ? "cam-mau" : "cpr";
+  const fakeMeta = isFakeVisionRequested(params.fake) && inSession
+    ? resolveScenarioMeta(params.fake, defaultModule)
+    : null;
+  const module = normalizeModuleId(
+    fakeMeta?.module || (params.state === "cam-mau" && !inSession
+      ? "cam-mau"
+      : params.module || session?.module || defaultModule)
+  );
+  const rawVariant =
+    params.variant || fakeMeta?.variant || session?.variant || store?.getProgress?.(module)?.activeVariant;
+  const variant = normalizeVariantId(module, rawVariant);
+  if (evaluateVariantProgress(store, module, variant).levels[level].unlocked) {
+    return null;
+  }
+  return buildHash("a1-module", { module, variant });
+}
+
 function normalizeLoadedModule(mod) {
   if (!mod || typeof mod !== "object") {
     return null;
@@ -433,12 +482,17 @@ export function createRouter(options) {
   }
 
   const probeModuleExists = createBrowserModuleProbe();
+  const browserHistory = win?.history?.back && win.history.replaceState ? win.history : null;
   const historyStack = [];
+  const browserEntries = [];
+  const sampleResultStores = new Map();
   let activeInstance = null;
+  let activeSampleStore = null;
   let currentHash = "";
   let navSeq = 0;
-  let started = false;
-  let ignoreHashEvent = false;
+  let browserHash;
+  let browserIndex = 0;
+  let pendingBack = null;
 
   function resolveDefaultId() {
     if (typeof defaultRoute === "function") {
@@ -515,7 +569,7 @@ export function createRouter(options) {
     root.setAttribute("data-route-ready", `${id}:${params.state || ""}`);
   }
 
-  async function renderHash(rawHash, { pushHistory = true } = {}) {
+  async function renderHash(rawHash, { pushHistory = true, backParams } = {}) {
     const seq = ++navSeq;
     const pageSearch = win?.location?.search || "";
     const parsed = parseHash(rawHash, pageSearch);
@@ -523,7 +577,37 @@ export function createRouter(options) {
     const params = parsed.params;
     const normalizedHash = buildHash(id, params);
 
+    const fixturePreview = new URLSearchParams(pageSearch).get("preview") === "fixtures";
+    const fakeRequested = isFakeVisionRequested(params.fake);
     const entry = getScreenEntry(id, manifest);
+    const sampleResultStore = SESSION_RESULT_ROUTES.has(id) ? sampleResultStores.get(params.id) : null;
+    const isSample = fixturePreview || fakeRequested || Boolean(sampleResultStore);
+    // Seed each sample flow from the current learner snapshot; writes stay in memory.
+    const screenStore = isSample ? sampleResultStore || activeSampleStore || createStore({
+      initialState: store?.getState?.(),
+      storage: createStorage({ indexedDB: null, localStorage: null }),
+    }) : store;
+    const session = !fixturePreview && PRACTICE_FLOW_IDS.has(id)
+      ? screenStore?.getRuntime?.("sessionConfig", null)
+      : null;
+    const runtimeLevel = Number(session?.level);
+    const screenParams =
+      !params.cap && !params.level && (runtimeLevel === 2 || runtimeLevel === 3)
+        ? { module: session.module, variant: session.variant, ...params, cap: String(runtimeLevel) }
+        : params;
+    // Station screens have their own sync storage. Do not enter them from a sample URL.
+    let redirectHash = null;
+    if (isSample && entry?.goi === 6) {
+      redirectHash = buildHash("home");
+    } else if (!fixturePreview || fakeRequested) {
+      redirectHash = lockedLevelRedirect(id, screenParams, screenStore, session);
+    }
+    if (redirectHash) {
+      // Thay mục lịch sử trình duyệt để nút Back không quay lại link bị khoá.
+      updateBrowserHash(redirectHash, { replace: true });
+      return renderHash(redirectHash, { pushHistory, backParams });
+    }
+
     if (entry?.goi) {
       await ensurePackageStylesheet(doc, entry.goi);
     }
@@ -534,9 +618,13 @@ export function createRouter(options) {
     }
 
     cleanupActiveScreen();
+    activeSampleStore = isSample ? screenStore : null;
 
-    if (pushHistory && currentHash && currentHash !== normalizedHash) {
-      historyStack.push(currentHash);
+    if (!browserHistory && pushHistory && currentHash && currentHash !== normalizedHash) {
+      const caller = parseHash(currentHash);
+      historyStack.push(backParams
+        ? buildHash(caller.id, { ...caller.params, ...backParams })
+        : currentHash);
     }
     currentHash = normalizedHash;
 
@@ -548,9 +636,16 @@ export function createRouter(options) {
     const ctx = {
       id,
       entry,
-      params: { ...params },
-      store,
-      go,
+      params: { ...screenParams },
+      fixturePreview,
+      sampleResult: Boolean(sampleResultStore),
+      store: screenStore,
+      go: isSample && PRACTICE_SESSION_IDS.has(id) ? (target, next, options) => {
+        if (SESSION_RESULT_ROUTES.has(target) && next?.id) {
+          sampleResultStores.set(next.id, screenStore);
+        }
+        return go(target, next, options);
+      } : go,
       back,
     };
 
@@ -581,7 +676,13 @@ export function createRouter(options) {
           : typeof screenDef.destroy === "function"
             ? () => screenDef.destroy()
             : null;
-      activeInstance = { destroy: destroyFn };
+      const onBrowserBack = mountedEl.onBrowserBack;
+      if (onBrowserBack && browserHistory?.pushState && browserIndex === 0) {
+        // Link thẳng đến B6 cần một mục cùng trang để Back có thể được xử lý.
+        updateBrowserHash(buildHash(resolveDefaultId()), { replace: true });
+        pushSessionHistory(normalizedHash);
+      }
+      activeInstance = { destroy: destroyFn, onBrowserBack, browserHash };
     }
 
     root.replaceChildren(mountedEl);
@@ -607,14 +708,38 @@ export function createRouter(options) {
     return routeInfo;
   }
 
-  function updateBrowserHash(targetHash) {
+  function updateBrowserHash(targetHash, { replace = false } = {}) {
     if (!win || !win.location) {
       return;
     }
-    if (win.location.hash !== targetHash) {
-      ignoreHashEvent = true;
+    const changed = win.location.hash !== targetHash;
+    browserHash = targetHash;
+    if (changed && (!browserHistory || !replace)) {
+      if (browserHistory) {
+        browserIndex += 1;
+        browserEntries.length = browserIndex;
+      }
       win.location.hash = targetHash;
     }
+    if (browserHistory && (changed || replace)) {
+      browserHistory.replaceState({
+        ...browserHistory.state,
+        aidrightRouteIndex: browserIndex,
+        aidrightPreviousHash: browserEntries[browserIndex - 1],
+      }, "", targetHash);
+    }
+    if (browserHistory) browserEntries[browserIndex] = targetHash;
+  }
+
+  function pushSessionHistory(hash) {
+    browserHistory.pushState({
+      aidrightRouteIndex: browserIndex + 1,
+      aidrightPreviousHash: win.location.hash,
+    }, "", hash);
+    browserIndex += 1;
+    browserHash = hash;
+    browserEntries.length = browserIndex;
+    browserEntries[browserIndex] = hash;
   }
 
   /**
@@ -622,33 +747,90 @@ export function createRouter(options) {
    * @param {string} id
    * @param {Record<string, any>} [params]
    */
-  async function go(id, params = {}) {
+  async function go(id, params = {}, { backParams, replace = false, back: returnToParent = false } = {}) {
+    if (returnToParent) return back(id, params);
     const nextHash = buildHash(id, params);
-    updateBrowserHash(nextHash);
-    return renderHash(nextHash, { pushHistory: true });
+    if (browserHistory && !replace && backParams && nextHash !== win.location.hash) {
+      const caller = parseHash(win.location.hash || currentHash);
+      updateBrowserHash(buildHash(caller.id, { ...caller.params, ...backParams }), { replace: true });
+    }
+    updateBrowserHash(nextHash, { replace });
+    return renderHash(nextHash, { pushHistory: !replace, backParams });
   }
 
-  /**
-   * Quay lại màn trước đó trong lịch sử phiên; nếu ở đầu lịch sử thì về màn mặc định.
-   */
-  async function back() {
-    if (historyStack.length > 0) {
-      const prevHash = historyStack.pop();
-      updateBrowserHash(prevHash);
-      return renderHash(prevHash, { pushHistory: false });
+  function matchesBackTarget(hash, target) {
+    if (!hash) return false;
+    const entry = parseHash(hash, win?.location?.search);
+    if (entry.id !== target.id) return false;
+    if (entry.id === "a1-module") {
+      const moduleOf = ({ params }) => normalizeModuleId(params.module || params.state);
+      return moduleOf(entry) === moduleOf(target) &&
+        (!entry.params.variant || !target.params.variant || entry.params.variant === target.params.variant);
     }
-    const fallbackHash = buildHash(resolveDefaultId());
-    updateBrowserHash(fallbackHash);
-    return renderHash(fallbackHash, { pushHistory: false });
+    return Object.entries(target.params).every(([key, value]) => entry.params[key] === value);
+  }
+
+  /** Quay về màn nghiệp vụ chỉ định. Không truyền đích thì lùi theo lịch sử. */
+  async function back(id, params = {}) {
+    if (pendingBack) return pendingBack.promise;
+    const targetHash = buildHash(id || resolveDefaultId(), params);
+    const target = id ? parseHash(targetHash) : null;
+    if (browserHistory && browserIndex > 0) {
+      const previous = target
+        ? browserEntries.findLastIndex((hash, index) => index < browserIndex && matchesBackTarget(hash, target))
+        : browserIndex - 1;
+      const offset = previous - browserIndex;
+      if (previous >= 0 && (offset === -1 || typeof browserHistory.go === "function")) {
+        let resolve;
+        const promise = new Promise((done) => { resolve = done; });
+        pendingBack = { promise, resolve };
+        if (offset === -1) browserHistory.back();
+        else browserHistory.go(offset);
+        return promise;
+      }
+    }
+    if (!browserHistory && historyStack.length) {
+      const previous = target
+        ? historyStack.findLastIndex((hash) => matchesBackTarget(hash, target))
+        : historyStack.length - 1;
+      if (previous >= 0) {
+        const prevHash = historyStack[previous];
+        historyStack.length = previous;
+        updateBrowserHash(prevHash);
+        return renderHash(prevHash, { pushHistory: false });
+      }
+    }
+    updateBrowserHash(targetHash, { replace: true });
+    return renderHash(targetHash, { pushHistory: false });
   }
 
   function handleHashChange() {
-    if (ignoreHashEvent) {
-      ignoreHashEvent = false;
+    const raw = win?.location?.hash || "";
+    const index = browserHistory?.state?.aidrightRouteIndex;
+    if (raw === browserHash && (index === undefined || index === browserIndex)) return;
+    if (!pendingBack && browserHistory?.pushState && index === browserIndex - 1 &&
+        activeInstance?.browserHash === browserHash && activeInstance?.onBrowserBack?.()) {
+      // Back vừa lùi một mục. Khôi phục B6 tại vị trí cũ và giữ nguyên instance.
+      browserIndex = index;
+      pushSessionHistory(browserHash);
       return;
     }
-    const raw = win?.location?.hash || "";
-    renderHash(raw, { pushHistory: true });
+    if (browserHistory && index === undefined) {
+      // Trình duyệt tạo mục mới khi người dùng đổi fragment bên ngoài router.
+      browserIndex += 1;
+      browserEntries.length = browserIndex;
+      updateBrowserHash(raw || buildHash(resolveDefaultId()), { replace: true });
+    } else {
+      if (browserHistory) browserIndex = index;
+      browserHash = raw;
+      if (browserHistory) browserEntries[browserIndex] = raw;
+    }
+    // Hủy callback tự chuyển màn của bước chuẩn bị trước khi tải màn đích.
+    cleanupActiveScreen();
+    const completion = pendingBack;
+    pendingBack = null;
+    const rendering = renderHash(raw, { pushHistory: !browserHistory });
+    completion?.resolve(rendering);
   }
 
   return {
@@ -659,27 +841,32 @@ export function createRouter(options) {
       return currentHash;
     },
     async start(initialHash) {
-      if (started && win) {
-        win.removeEventListener("hashchange", handleHashChange);
-      }
-      started = true;
-      if (win && typeof win.addEventListener === "function") {
-        win.addEventListener("hashchange", handleHashChange);
-      }
+      win?.addEventListener?.("hashchange", handleHashChange);
+      win?.addEventListener?.("popstate", handleHashChange);
       const startHash =
         initialHash !== undefined ? initialHash : win?.location?.hash || "";
       const effectiveHash = startHash || buildHash(resolveDefaultId());
-      if (win && !win.location.hash) {
+      if (browserHistory) {
+        browserIndex = browserHistory.state?.aidrightRouteIndex ?? 0;
+        const previousHash = browserHistory.state?.aidrightPreviousHash;
+        if (browserIndex > 0 && typeof previousHash === "string") {
+          browserEntries[browserIndex - 1] = previousHash;
+        }
+        updateBrowserHash(effectiveHash, { replace: true });
+      } else if (win && !win.location.hash) {
         updateBrowserHash(effectiveHash);
       }
       return renderHash(effectiveHash, { pushHistory: false });
     },
     stop() {
-      if (win && typeof win.removeEventListener === "function") {
-        win.removeEventListener("hashchange", handleHashChange);
-      }
+      win?.removeEventListener?.("hashchange", handleHashChange);
+      win?.removeEventListener?.("popstate", handleHashChange);
+      pendingBack?.resolve(null);
+      pendingBack = null;
+      browserEntries.length = 0;
       cleanupActiveScreen();
-      started = false;
+      activeSampleStore = null;
+      sampleResultStores.clear();
     },
   };
 }

@@ -31,7 +31,8 @@ export function render(ctx = {}) {
   const { snapshot, fromFixture } = resolveGoi2StateSnapshot(
     "a1-module",
     params,
-    store
+    store,
+    ctx.fixturePreview
   );
 
   let currentSource = fromFixture ? snapshot : store || snapshot;
@@ -49,7 +50,7 @@ export function render(ctx = {}) {
       label: modSpec.backLabel,
       onClick: () => {
         if (typeof go === "function") {
-          go("home");
+          go("home", {}, { back: true });
         }
       },
     }),
@@ -76,6 +77,7 @@ export function render(ctx = {}) {
 
   function syncDynamicView() {
     const vm = evaluateVariantProgress(currentSource, moduleId, selectedVariant);
+    const allDone = vm.levelSteps.every((step) => step.state === "done");
 
     if (variantSectionHost && modSpec.hasVariants) {
       const pillButtons = [];
@@ -171,7 +173,7 @@ export function render(ctx = {}) {
     levelCardHost.replaceChildren(levelPathNode);
 
     const primaryCta = createButton({
-      label: vm.ctaLabel,
+      label: allDone ? "Tập lại" : vm.ctaLabel,
       kind: "primary",
       size: "lg",
       onClick: () => navigateToLevelScreen(vm.ctaTarget),
@@ -230,6 +232,7 @@ export function render(ctx = {}) {
         el("header", { className: "goi2-header" }, [
           el("h1", { className: "goi2-title", id: "a1-heading" }, modSpec.title),
           el("p", { className: "goi2-lead" }, modSpec.whenToUse),
+          ctx.fixturePreview ? el("p", { className: "goi2-meta" }, "Mẫu") : null,
         ]),
         variantSectionHost,
         levelCardHost,

@@ -11,10 +11,61 @@ import { createStorage } from "../../core/storage.js";
 import { getSupabasePublishableKey, getSupabaseUrl } from "../../../../shared/api-config.js";
 
 const DEFAULT_QUEUE_KEY = "station_pending_queue_v1";
+const QUEUE_LOCK_NAME = "aidright:station-queue";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const SHA256_RE = /^[0-9a-f]{64}$/;
+const SERVER_MATCHES = new Set([
+  "server_record_match", "server_match_without_source_station",
+  "server_match_without_receiving_station", "server_match_other_receiving_station",
+]);
+
+function reviewReceiptMatches(receipt, id, fingerprint) {
+  if (receipt?.result_id !== id || receipt.fingerprint !== fingerprint || !SHA256_RE.test(fingerprint) ||
+      typeof receipt.reviewed_at !== "string" || !Number.isFinite(Date.parse(receipt.reviewed_at))) return false;
+  if (receipt.status === "confirmed_existing") return SERVER_MATCHES.has(receipt.verification);
+  return ["accepted_late", "rejected"].includes(receipt.status) && receipt.verification === "teacher_attested";
+}
+
+let inProcessQueueLockChain = Promise.resolve();
+
+function runWithQueueLock(taskFn) {
+  const execute = async () => {
+    const locks = globalThis.navigator?.locks;
+    if (locks && typeof locks.request === "function") {
+      let started = false;
+      try {
+        return await locks.request(QUEUE_LOCK_NAME, () => { started = true; return taskFn(); });
+      } catch (error) {
+        if (started) throw error;
+        return taskFn();
+      }
+    }
+    return taskFn();
+  };
+
+  const next = inProcessQueueLockChain.then(execute, execute);
+  inProcessQueueLockChain = next.catch(() => {});
+  return next;
+}
 
 function cloneSafe(value) {
   return JSON.parse(JSON.stringify(value));
+}
+
+function canonicalEnvelope(raw) {
+  const item = {classId: raw?.classId, sessionId: raw?.sessionId ?? null, studentId: raw?.studentId ?? null,
+    ...(typeof raw?.stationId === "string" && UUID_RE.test(raw.stationId) ? {stationId: raw.stationId} : {}), result: raw?.result};
+  return JSON.stringify(item, function (key, value) {
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]])) : value;
+  });
+}
+
+async function envelopeDigest(item) {
+  if (!globalThis.crypto?.subtle) throw new Error("digest_unavailable");
+  const hash = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalEnvelope(item)));
+  return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
 }
 
 function normalizeBaseUrl(rawBaseUrl) {
@@ -51,12 +102,16 @@ export function ensureResultUuid(rawId) {
 
 async function readQueueFromStorage(storage, key) {
   try {
-    if (!storage) {
-      return [];
+    if (!storage) throw new Error("storage_read_failed");
+    if (typeof storage.getDurable === "function") {
+      const result = await storage.getDurable(key);
+      if (!result.ok || (result.value !== undefined && !Array.isArray(result.value))) throw new Error("storage_read_failed");
+      return result.value === undefined ? [] : cloneSafe(result.value);
     }
     if (typeof storage.get === "function") {
       const val = await storage.get(key, []);
-      return Array.isArray(val) ? cloneSafe(val) : [];
+      if (!Array.isArray(val)) throw new Error("storage_read_failed");
+      return cloneSafe(val);
     }
     if (typeof storage.getItem === "function") {
       const raw = storage.getItem(key);
@@ -64,12 +119,13 @@ async function readQueueFromStorage(storage, key) {
         return [];
       }
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) throw new Error("storage_read_failed");
+      return parsed;
     }
   } catch {
-    return [];
+    throw new Error("storage_read_failed");
   }
-  return [];
+  throw new Error("storage_read_failed");
 }
 
 async function writeQueueToStorage(storage, key, list) {
@@ -78,6 +134,7 @@ async function writeQueueToStorage(storage, key, list) {
     if (!storage) {
       return false;
     }
+    if (typeof storage.setDurable === "function") return Boolean(await storage.setDurable(key, clean));
     if (typeof storage.set === "function") {
       return Boolean(await storage.set(key, clean));
     }
@@ -89,6 +146,18 @@ async function writeQueueToStorage(storage, key, list) {
     return false;
   }
   return false;
+}
+
+function confirmsResult(res, id) {
+  return (res.status === 200 || res.status === 201) &&
+    typeof res.data?.id === "string" && res.data.id.toLowerCase() === String(id || "").toLowerCase();
+}
+
+function isPermanentResultError(res) {
+  return (res.status === 400 && ["invalid_json", "invalid_result", "invalid_session_id", "invalid_student_id", "invalid_result_id", "invalid_outcome"].includes(res.error)) ||
+    (res.status === 404 && res.error === "student_not_found") ||
+    (res.status === 409 && res.error === "result_id_conflict") ||
+    (res.status === 413 && res.error === "payload_too_large");
 }
 
 async function parseResponseBody(res) {
@@ -129,6 +198,8 @@ export function createStationRemote(options = {}) {
   const publishableKey =
     options.publishableKey !== undefined ? options.publishableKey : getSupabasePublishableKey();
   const queueKey = options.queueKey || DEFAULT_QUEUE_KEY;
+  const reviewKey = `${queueKey}:reviews_v1`;
+  const now = typeof options.now === "function" ? options.now : () => Date.now();
 
   let stationToken = "";
   let sessionContext = null;
@@ -202,64 +273,119 @@ export function createStationRemote(options = {}) {
     }
   }
 
-  function matchClassFilter(item, classId) {
-    if (!classId) {
-      return true;
+  function matchQueueFilter(item, { sessionId = null, classId = null } = {}) {
+    if (sessionId) {
+      return Boolean(item?.sessionId) && item.sessionId === sessionId;
     }
-    if (!item.classId) {
-      return true;
+    if (classId) {
+      return Boolean(item?.classId) && item.classId === classId;
     }
-    return item.classId === classId;
+    return true;
   }
 
-  async function getQueue({ classId = null } = {}) {
-    const all = await readQueueFromStorage(storage, queueKey);
-    if (!classId) {
+  async function getQueue({ sessionId = null, classId = null } = {}) {
+    let all;
+    try { all = await readQueueFromStorage(storage, queueKey); }
+    catch { return null; }
+    if (!sessionId && !classId) {
       return all;
     }
-    return all.filter((item) => matchClassFilter(item, classId));
+    return all.filter((item) => matchQueueFilter(item, { sessionId, classId }));
   }
 
-  async function getPendingCount({ classId = null } = {}) {
-    const list = await getQueue({ classId });
-    return list.length;
+  async function getPendingQueue({ sessionId = null, classId = null } = {}) {
+    return runWithQueueLock(async () => {
+      try {
+        const list = await readQueueFromStorage(storage, queueKey);
+        const markers = await readReviewMarkers();
+        const resolved = await resolvedIds(list, markers);
+        return list.filter(item => matchQueueFilter(item, {sessionId, classId}) && !resolved.has(item));
+      } catch { return null; }
+    });
   }
 
-  async function enqueueResult({ studentId, isTest = false, result = {}, classId = null, meta = null } = {}) {
+  async function getPendingCount(filter = {}) {
+    const list = await getPendingQueue(filter);
+    return list === null ? null : list.length;
+  }
+
+  async function enqueueResult({
+    sessionId = null,
+    studentId,
+    isTest = false,
+    result = {},
+    classId = null,
+    meta = null,
+    reconciliation = null,
+    sourceStationId = null,
+  } = {}) {
     const id = ensureResultUuid(result?.id);
     const cleanResult = cloneSafe({ ...result, id });
-    const queue = await readQueueFromStorage(storage, queueKey);
-
+    const effectiveSessionId = sessionId || sessionContext?.session?.id || null;
     const effectiveClassId = classId || sessionContext?.class?.id || null;
-    const existingIdx = queue.findIndex((item) => item?.result?.id === id);
-    const entry = {
-      id,
-      classId: effectiveClassId,
-      studentId: String(studentId || ""),
-      isTest: Boolean(isTest),
-      result: cleanResult,
-      ...(meta ? { meta: cloneSafe(meta) } : {}),
-      queuedAt: new Date().toISOString(),
-    };
 
-    if (existingIdx >= 0) {
-      queue[existingIdx] = entry;
-    } else {
+    return runWithQueueLock(async () => {
+      let prevQueue, markers;
+      try { prevQueue = await readQueueFromStorage(storage, queueKey); markers = await readReviewMarkers(); }
+      catch { return { ok: false, queued: false, persisted: false, error: "storage_read_failed", id }; }
+      const queue = cloneSafe(prevQueue);
+      const existingIdx = queue.findIndex((item) => item?.result?.id === id);
+      const entry = {
+        id,
+        sessionId: effectiveSessionId,
+        classId: effectiveClassId,
+        studentId: String(studentId || ""),
+        isTest: Boolean(isTest),
+        ...(sourceStationId ? { stationId: sourceStationId } : {}),
+        result: cleanResult,
+        ...(meta ? { meta: cloneSafe(meta) } : {}),
+        ...(reconciliation ? { reconciliation: cloneSafe(reconciliation) } : {}),
+        queuedAt: new Date().toISOString(),
+      };
+
+      if (markers.some(marker => marker.id === id)) {
+        const originals = prevQueue.filter(item => String(item?.result?.id || "").toLowerCase() === id);
+        if (!originals.length) return {ok:false, queued:false, persisted:false, error:"source_missing", id};
+        const matches = originals.every(item => canonicalEnvelope(item) === canonicalEnvelope(entry));
+        return {ok:false, queued:matches, persisted:matches, error:matches ? "review_held" : "result_id_conflict", id};
+      }
+
+      if (existingIdx >= 0) {
+        const existing = queue[existingIdx];
+        const same = existing.sessionId === entry.sessionId && existing.studentId === entry.studentId &&
+          JSON.stringify(existing.result) === JSON.stringify(entry.result);
+        if (!same) return { ok: false, queued: false, persisted: false, error: "result_id_conflict", id };
+        if (reconciliation && existing.reconciliation?.kind !== "permanent") {
+          queue[existingIdx] = { ...existing, reconciliation: cloneSafe(reconciliation) };
+          if (!await writeQueueToStorage(storage, queueKey, queue)) {
+            return { ok: false, queued: true, persisted: true, error: "storage_write_failed", id, entry: existing,
+              pendingCount: prevQueue.filter((item) => matchQueueFilter(item, { sessionId: effectiveSessionId, classId: effectiveSessionId ? null : effectiveClassId })).length };
+          }
+        }
+        return { ok: false, queued: true, persisted: true, id, entry: queue[existingIdx],
+          pendingCount: queue.filter((item) => matchQueueFilter(item, { sessionId: effectiveSessionId, classId: effectiveSessionId ? null : effectiveClassId })).length };
+      }
       queue.push(entry);
-    }
 
-    await writeQueueToStorage(storage, queueKey, queue);
-    const pendingCount = effectiveClassId
-      ? queue.filter((item) => matchClassFilter(item, effectiveClassId)).length
-      : queue.length;
+      const persisted = await writeQueueToStorage(storage, queueKey, queue);
+      const activeQueue = persisted ? queue : prevQueue;
+      const pendingCount = activeQueue.filter((item) =>
+        matchQueueFilter(item, {
+          sessionId: effectiveSessionId,
+          classId: effectiveSessionId ? null : effectiveClassId,
+        })
+      ).length;
 
-    return {
-      ok: false,
-      queued: true,
-      id,
-      entry,
-      pendingCount,
-    };
+      return {
+        ok: false,
+        queued: persisted,
+        persisted,
+        ...(persisted ? {} : { error: "storage_write_failed" }),
+        id,
+        entry,
+        pendingCount,
+      };
+    });
   }
 
   async function open({ qrToken, stationNumber } = {}) {
@@ -321,6 +447,7 @@ export function createStationRemote(options = {}) {
   }
 
   async function heartbeat({ currentStudentId = null, pendingCount = 0 } = {}) {
+    if (pendingCount === null) return { ok: false, error: "storage_read_failed" };
     const res = await requestEndpoint("POST", "/heartbeat", {
       body: {
         currentStudentId: currentStudentId || null,
@@ -357,82 +484,201 @@ export function createStationRemote(options = {}) {
     };
   }
 
-  async function sendResult({ studentId, isTest = false, result = {}, classId = null, meta = null } = {}) {
+  async function readReviewMarkers() {
+    const markers = await readQueueFromStorage(storage, reviewKey);
+    const ids = new Set();
+    for (const marker of markers) {
+      if (!marker || typeof marker.id !== "string" || !UUID_RE.test(marker.id) ||
+          marker.id !== marker.id.toLowerCase() || typeof marker.fingerprint !== "string" || !marker.fingerprint ||
+          !["accept", "reject"].includes(marker.decision) || ids.has(marker.id)) throw new Error("invalid_review_markers");
+      ids.add(marker.id);
+    }
+    return markers;
+  }
+
+  async function resolvedIds(items, markers) {
+    const resolved = new Set();
+    for (const item of items) {
+      const id = String(item?.result?.id || "").toLowerCase();
+      const marker = markers.find(m => m.id === id);
+      const receipt = marker?.receipt;
+      if (!marker || !reviewReceiptMatches(receipt, id, marker.fingerprint) ||
+          !SHA256_RE.test(marker.envelopeDigest || "")) continue;
+      try { if (await envelopeDigest(item) === marker.envelopeDigest) resolved.add(item); } catch { /* remain pending */ }
+    }
+    return resolved;
+  }
+
+  // Review markers contain identifiers and disposition only, never the source payload or reason.
+  async function reviewRecovery({ item, fingerprint, decision, call }) {
+    const id = String(item?.result?.id || "").toLowerCase();
+    if (!UUID_RE.test(id) || typeof fingerprint !== "string" || !SHA256_RE.test(fingerprint) ||
+        !["accept", "reject"].includes(decision) || typeof call !== "function") return {ok:false, error:"invalid_review"};
+    const prepared = await runWithQueueLock(async () => {
+      try {
+        const copies = await storage.getDurableCopiesForExport(queueKey);
+        if (!copies?.ok || !Array.isArray(copies.copies) || copies.issues?.length) return {ok:false, error:"storage_read_failed"};
+        let found = false;
+        for (const copy of copies.copies) {
+          if (!Array.isArray(copy.value)) return {ok:false, error:"storage_read_failed"};
+          for (const raw of copy.value) if (String(raw?.result?.id || "").toLowerCase() === id) {
+            found = true;
+            if (canonicalEnvelope(raw) !== canonicalEnvelope(item)) return {ok:false, error:"result_id_conflict"};
+          }
+        }
+        if (!found) return {ok:false, error:"source_missing"};
+        const digest = await envelopeDigest(item);
+        const markers = await readReviewMarkers();
+        const previous = markers.find(m => m.id === id);
+        if (previous && (previous.fingerprint !== fingerprint || previous.decision !== decision || previous.envelopeDigest !== digest)) return {ok:false, error:"review_conflict"};
+        if (previous?.receipt) {
+          const resolved = await resolvedIds([item], [previous]);
+          return resolved.has(item) ? {ok:true, receipt:previous.receipt} : {ok:false, error:"invalid_receipt"};
+        }
+        if (!previous) {
+          markers.push({id, fingerprint, decision, envelopeDigest:digest});
+          if (!await writeQueueToStorage(storage, reviewKey, markers)) return {ok:false, error:"storage_write_failed"};
+        }
+        return {ready:true, digest};
+      } catch { return {ok:false, error:"storage_read_failed"}; }
+    });
+    if (!prepared.ready) return prepared;
+    let receipt;
+    try { receipt = await call(); } catch (error) {
+      const denials = ["review_window_expired", "review_not_eligible", "fingerprint_mismatch", "result_id_conflict", "assessment_required", "not_owner", "reason_required", "evidence_required"];
+      return {ok:false, error:denials.includes(error?.reviewDenial) ? error.reviewDenial : "ack_unknown"};
+    }
+    if (!reviewReceiptMatches(receipt, id, fingerprint)) return {ok:false, error:"invalid_ack"};
+    const clean = {result_id:id, fingerprint, status:receipt.status, verification:receipt.verification, reviewed_at:receipt.reviewed_at};
+    return runWithQueueLock(async () => {
+      try {
+        const markers = await readReviewMarkers();
+        const current = markers.find(m => m.id === id);
+        if (!current || current.fingerprint !== fingerprint || current.decision !== decision || current.envelopeDigest !== prepared.digest) {
+          return {ok:false, error:"review_conflict", serverAcknowledged:true};
+        }
+        if (current.receipt) {
+          const resolved = await resolvedIds([item], [current]);
+          return resolved.has(item) ? {ok:true, receipt:current.receipt} : {ok:false, error:"invalid_receipt", serverAcknowledged:true};
+        }
+        const next = markers.map(m => m.id === id ? {...m, receipt:clean} : m);
+        if (!await writeQueueToStorage(storage, reviewKey, next)) return {ok:false, error:"receipt_write_failed", serverAcknowledged:true};
+        return {ok:true, receipt:clean};
+      } catch { return {ok:false, error:"storage_read_failed", serverAcknowledged:true}; }
+    });
+  }
+
+  async function sendResult({
+    sessionId = null,
+    studentId,
+    isTest = false,
+    result = {},
+    classId = null,
+    meta = null,
+    captureMode = null,
+  } = {}) {
     const id = ensureResultUuid(result?.id);
     const cleanResult = cloneSafe({ ...result, id });
+    const effectiveSessionId = sessionId || sessionContext?.session?.id || null;
     const effectiveClassId = classId || sessionContext?.class?.id || null;
+
+    const sourceStationId = effectiveSessionId === sessionContext?.session?.id
+      ? sessionContext.stationId : null;
 
     if (!stationToken) {
       const queuedRes = await enqueueResult({
+        sessionId: effectiveSessionId,
         studentId,
         isTest,
         result: cleanResult,
         classId: effectiveClassId,
         meta,
+        sourceStationId,
       });
       return {
         ok: false,
-        queued: true,
+        queued: queuedRes.queued,
+        persisted: queuedRes.persisted,
         status: 401,
-        error: "station_closed",
+        error: queuedRes.persisted ? "station_closed" : queuedRes.error || "storage_write_failed",
         isNetworkError: false,
         id,
         pendingCount: queuedRes.pendingCount,
       };
     }
 
-    const res = await requestEndpoint("POST", "/results", {
-      body: {
-        studentId: String(studentId || ""),
-        isTest: Boolean(isTest),
-        result: cleanResult,
-      },
-      requireAuth: true,
+    const attempt = await runWithQueueLock(async () => {
+      let markers;
+      try { markers = await readReviewMarkers(); }
+      catch { return {blocked: "storage_read_failed"}; }
+      if (markers.some(m => m.id === id.toLowerCase())) return {blocked: "review_held"};
+      const res = await requestEndpoint("POST", "/results", {
+        body: { ...(effectiveSessionId ? { sessionId: effectiveSessionId } : {}),
+          studentId: String(studentId || ""), result: cleanResult,
+          ...(captureMode === "live" ? { captureMode } : {}) }, requireAuth: true,
+      });
+      if (!confirmsResult(res, id)) return {res};
+      try {
+        const all = await readQueueFromStorage(storage, queueKey);
+        const filtered = all.filter(item => !( (item?.result?.id === id || item?.id === id) &&
+          item.sessionId === effectiveSessionId && item.studentId === String(studentId || "") &&
+          JSON.stringify(item.result) === JSON.stringify(cleanResult)));
+        const saved = filtered.length === all.length || await writeQueueToStorage(storage, queueKey, filtered);
+        const active = saved ? filtered : all;
+        const resolved = await resolvedIds(active, markers);
+        return {res, pendingCount:active.filter(item => matchQueueFilter(item, {sessionId:effectiveSessionId,
+          classId:effectiveSessionId ? null : effectiveClassId}) && !resolved.has(item)).length, queueError:saved ? null : "storage_write_failed"};
+      } catch { return {res, queueError:"storage_read_failed"}; }
     });
-
-    if (res.status === 200 || res.status === 201) {
-      const pendingCount = await getPendingCount({ classId: effectiveClassId });
-      return {
-        ok: true,
-        queued: false,
-        duplicate: res.status === 200,
-        status: res.status,
-        id,
-        data: res.data,
-        pendingCount,
-      };
-    }
+    if (attempt.blocked) return {ok:false, queued:false, persisted:false, id, error:attempt.blocked};
+    const res = attempt.res;
+    const invalidAck = (res.status === 200 || res.status === 201) && !confirmsResult(res, id);
+    if (confirmsResult(res, id)) return {ok:true, queued:false, persisted:true, duplicate:res.status === 200,
+      status:res.status, id, data:res.data, pendingCount:attempt.pendingCount ?? null,
+      ...(attempt.queueError ? {queueError:attempt.queueError} : {})};
 
     const shouldQueue =
+      invalidAck ||
       res.isNetworkError ||
       res.status === 0 ||
       res.status >= 500 ||
       res.status === 401 ||
-      res.status === 429;
+      res.status === 429 ||
+      isPermanentResultError(res);
 
     if (shouldQueue) {
       const queuedRes = await enqueueResult({
+        sessionId: effectiveSessionId,
         studentId,
         isTest,
         result: cleanResult,
         classId: effectiveClassId,
         meta,
+        sourceStationId,
+        reconciliation: isPermanentResultError(res)
+          ? { kind: "permanent", status: res.status, error: res.error }
+          : null,
       });
       return {
         ok: false,
-        queued: true,
+        queued: queuedRes.queued,
+        persisted: queuedRes.persisted,
         status: res.status,
-        error: res.error,
+        error: queuedRes.error || (queuedRes.persisted ? (invalidAck ? "invalid_ack" : res.error) : "storage_write_failed"),
         isNetworkError: res.isNetworkError,
         id,
         pendingCount: queuedRes.pendingCount,
       };
     }
 
-    const pendingCount = await getPendingCount({ classId: effectiveClassId });
+    const pendingCount = await getPendingCount({
+      sessionId: effectiveSessionId,
+      classId: effectiveSessionId ? null : effectiveClassId,
+    });
     return {
       ok: false,
       queued: false,
+      persisted: false,
       status: res.status,
       error: res.error,
       isNetworkError: false,
@@ -441,95 +687,171 @@ export function createStationRemote(options = {}) {
     };
   }
 
-  async function flushQueue({ classId = null } = {}) {
-    const all = await readQueueFromStorage(storage, queueKey);
-    if (all.length === 0) {
-      return { ok: true, sentCount: 0, remainingCount: 0, pendingCount: 0 };
-    }
-
-    if (!stationToken) {
-      const remainingForClass = classId
-        ? all.filter((item) => matchClassFilter(item, classId)).length
-        : all.length;
-      return {
-        ok: false,
-        error: "station_closed",
-        sentCount: 0,
-        remainingCount: remainingForClass,
-        pendingCount: remainingForClass,
-      };
-    }
-
-    let sentCount = 0;
-    const remainingAll = [];
-    let aborted = false;
-    let lastError = null;
-
-    for (let i = 0; i < all.length; i += 1) {
-      const item = all[i];
-      if (!matchClassFilter(item, classId)) {
-        remainingAll.push(item);
-        continue;
-      }
-
-      if (aborted) {
-        remainingAll.push(item);
-        continue;
-      }
-
-      const res = await requestEndpoint("POST", "/results", {
-        body: {
-          studentId: item.studentId,
-          isTest: Boolean(item.isTest),
-          result: item.result,
-        },
-        requireAuth: true,
-      });
-
-      if (res.status === 200 || res.status === 201) {
-        sentCount += 1;
-        continue;
-      }
-
-      // Giữ nguyên thứ tự FIFO khi gặp lỗi mạng / lỗi máy chủ / phiên đóng
-      aborted = true;
-      lastError = res.error;
-      remainingAll.push(item);
-    }
-
-    await writeQueueToStorage(storage, queueKey, remainingAll);
-
-    const remainingForClass = classId
-      ? remainingAll.filter((item) => matchClassFilter(item, classId)).length
-      : remainingAll.length;
-
-    return {
-      ok: !aborted,
-      ...(lastError ? { error: lastError } : {}),
-      sentCount,
-      remainingCount: remainingForClass,
-      pendingCount: remainingForClass,
+  async function flushQueue({ sessionId = null, classId = null } = {}) {
+    const effectiveSessionId = sessionId ?? sessionContext?.session?.id ?? null;
+    const filter = {
+      sessionId: effectiveSessionId,
+      classId: effectiveSessionId ? null : classId,
     };
-  }
 
-  async function updateQueuedStudent(resultId, newStudentId, metaPatch = null) {
-    const all = await readQueueFromStorage(storage, queueKey);
-    let updated = false;
-    const next = all.map((item) => {
-      if (item?.result?.id === resultId || item?.id === resultId) {
-        updated = true;
+    return runWithQueueLock(async () => {
+      let all;
+      try { all = await readQueueFromStorage(storage, queueKey); }
+      catch { return { ok: false, error: "storage_read_failed", sentCount: 0, remainingCount: null, pendingCount: null }; }
+      let markers;
+      try { markers = await readReviewMarkers(); }
+      catch { return { ok: false, error: "storage_read_failed", sentCount: 0, remainingCount: null, pendingCount: null }; }
+      if (all.length === 0) {
+        return { ok: true, sentCount: 0, remainingCount: 0, pendingCount: 0 };
+      }
+      if (!stationToken) {
+        const resolved = await resolvedIds(all, markers);
+        const remainingForFilter = all.filter((item) => matchQueueFilter(item, filter) && !resolved.has(item)).length;
         return {
-          ...item,
-          studentId: String(newStudentId || item.studentId),
-          ...(metaPatch ? { meta: { ...(item.meta || {}), ...cloneSafe(metaPatch) } } : {}),
+          ok: false,
+          error: "station_closed",
+          sentCount: 0,
+          remainingCount: remainingForFilter,
+          pendingCount: remainingForFilter,
         };
       }
-      return item;
+
+      let sentCount = 0;
+      const remainingAll = [];
+      let aborted = false;
+      let lastError = null;
+
+      for (const item of all) {
+        if (!matchQueueFilter(item, filter) || aborted || item.reconciliation?.kind === "permanent" || markers.some(m => m.id === String(item?.result?.id || "").toLowerCase())) {
+          remainingAll.push(item);
+          continue;
+        }
+        if (item.retry?.nextAttemptAt > now()) {
+          aborted = true;
+          lastError = "retry_later";
+          remainingAll.push(item);
+          continue;
+        }
+        // Không suy đoán session cho mục cũ thiếu sessionId.
+        if (!item.sessionId) {
+          remainingAll.push({ ...item, reconciliation: { kind: "permanent", error: "missing_session_id" } });
+          continue;
+        }
+        const res = await requestEndpoint("POST", "/results", {
+          body: { sessionId: item.sessionId, studentId: item.studentId, result: item.result },
+          requireAuth: true,
+        });
+        const invalidAck = (res.status === 200 || res.status === 201) && !confirmsResult(res, item.result?.id);
+        if (confirmsResult(res, item.result?.id)) {
+          sentCount += 1;
+          continue;
+        }
+        if (isPermanentResultError(res)) {
+          remainingAll.push({ ...item, reconciliation: { kind: "permanent", status: res.status, error: res.error } });
+          continue;
+        }
+        aborted = true;
+        lastError = invalidAck ? "invalid_ack" : res.error;
+        if (invalidAck || res.isNetworkError || res.status === 0 || res.status === 429 || res.status >= 500) {
+          const attempts = Math.min(16, Math.max(0, Number(item.retry?.attempts) || 0) + 1);
+          const delay = Math.min(60_000, 1000 * 2 ** (attempts - 1));
+          remainingAll.push({ ...item, retry: { attempts, nextAttemptAt: now() + delay } });
+        } else {
+          remainingAll.push(item);
+        }
+      }
+
+      const persisted = JSON.stringify(all) === JSON.stringify(remainingAll) || await writeQueueToStorage(storage, queueKey, remainingAll);
+      const active = persisted ? remainingAll : all;
+      const resolved = await resolvedIds(active, markers);
+      const remainingForFilter = active.filter((item) => matchQueueFilter(item, filter) && !resolved.has(item)).length;
+      const heldCount = active.filter(item => matchQueueFilter(item, filter) && !resolved.has(item) && markers.some(m => m.id === String(item?.result?.id || "").toLowerCase())).length;
+      const quarantinedCount = active.filter((item) => matchQueueFilter(item, filter) && !resolved.has(item) && item.reconciliation?.kind === "permanent").length;
+      return {
+        ok: persisted && !aborted && quarantinedCount === 0 && heldCount === 0,
+        ...(!persisted ? { error: "storage_write_failed" } : lastError ? { error: lastError } : heldCount ? {error:"review_held"} : {}),
+        sentCount,
+        remainingCount: remainingForFilter,
+        pendingCount: remainingForFilter,
+        quarantinedCount,
+      };
     });
-    if (updated) {
-      await writeQueueToStorage(storage, queueKey, next);
-    }
-    return updated;
+  }
+
+  async function exportReconciliation({ classId = null } = {}) {
+    if (typeof classId !== "string" || !UUID_RE.test(classId)) return { ok: false, error: "unsupported_scope" };
+    return runWithQueueLock(async () => {
+      if (typeof storage?.getDurableCopiesForExport !== "function") return { ok: false, error: "storage_read_failed" };
+      let read;
+      try { read = await storage.getDurableCopiesForExport(queueKey); }
+      catch { return { ok: false, error: "storage_read_failed" }; }
+      if (!read?.ok || !Array.isArray(read.copies)) return { ok: false, error: "storage_read_failed" };
+      const topKeys = new Set(["id","module","variant","level","skillId","prop","timestamp","durationSec","outcome","interruptionReason","score","steps","metrics","dangerErrors","timeline","fps","comparisonText","unlockedLevel","recommendedSkill"]);
+      const shapes = {
+        steps: ["id","label","status","detail"],
+        metrics: ["meanRateBpm","inTargetPct","longestPauseSec","handsOffCount","depth","holdDurationSec","liftCount","offTargetSec"],
+        dangerErrors: ["code","label","shortLabel","atSec","resolvedAfterSec"],
+        timeline: ["atSec","label","severity","chipLabel"],
+        fps: ["avg","min","throttled"],
+        recommendedSkill: ["module","level","skillId","label"],
+      };
+      const encoder = new TextEncoder();
+      function safeObject(obj, allowed) {
+        if (!obj || typeof obj !== "object") return false;
+        const proto = Object.getPrototypeOf(obj);
+        return (proto === Object.prototype || proto === null) && Object.keys(obj).every(k => allowed.has(k));
+      }
+      function safeScalar(value) {
+        return value === null || typeof value === "boolean" ||
+          (typeof value === "number" && Number.isFinite(value) && !String(value).includes("e")) ||
+          (typeof value === "string" && !/[\u0000\uD800-\uDFFF]/u.test(value) && encoder.encode(value).length <= 256);
+      }
+      function safeResult(result) {
+        if (!safeObject(result, topKeys)) return false;
+        for (const [key, keys] of Object.entries(shapes)) {
+          const value = result[key];
+          if (!Object.hasOwn(result, key) || value === null) continue;
+          const arrayShape = ["steps", "dangerErrors", "timeline"].includes(key);
+          if (Array.isArray(value) !== arrayShape) return false;
+          if (arrayShape) {
+            const indices = Object.keys(value);
+            if (indices.length !== value.length || indices.some((key, index) => key !== String(index))) return false;
+          }
+          const entries = arrayShape ? value : [value];
+          if (!entries.every(entry => safeObject(entry, new Set(keys)) && Object.values(entry).every(safeScalar))) return false;
+        }
+        return Object.entries(result).every(([key, value]) => key in shapes || safeScalar(value)) &&
+          encoder.encode(JSON.stringify(result)).length <= 65536;
+      }
+      const copies = [];
+      const issues = Array.isArray(read.issues) ? [...read.issues] : [];
+      for (const copy of read.copies) {
+        if (!["indexeddb", "localStorage"].includes(copy.source)) return { ok: false, error: "invalid_queue" };
+        if (!Array.isArray(copy.value)) { issues.push({source: copy.source, error: "invalid_queue"}); continue; }
+        const items = [];
+        let excludedCount = 0;
+        for (const item of copy.value) {
+          if (!item || typeof item.classId !== "string" || !UUID_RE.test(item.classId)) { excludedCount++; continue; }
+          if (item.classId.toLowerCase() !== classId.toLowerCase()) continue;
+          if (!safeResult(item.result) || [item.sessionId, item.studentId].some(value => value != null && (typeof value !== "string" || !UUID_RE.test(value)))) { excludedCount++; continue; }
+          items.push({
+            classId: item.classId, sessionId: item.sessionId ?? null, studentId: item.studentId ?? null,
+            ...(typeof item.stationId === "string" && UUID_RE.test(item.stationId) ? { stationId: item.stationId } : {}),
+            result: cloneSafe(item.result),
+          });
+        }
+        // Leave headroom for PostgreSQL JSONB's additional whitespace.
+        if (items.length > 100 || encoder.encode(JSON.stringify(items)).length > 524288) {
+          issues.push({ source: copy.source, error: "export_too_large" });
+          continue;
+        }
+        copies.push({ source: copy.source, items, excludedCount });
+      }
+      if (!copies.length && issues.length === 1 && issues[0].error === "export_too_large") {
+        return { ok: false, error: "export_too_large", issues };
+      }
+      return { ok: true, copies, issues };
+    });
   }
 
   async function close() {
@@ -558,8 +880,11 @@ export function createStationRemote(options = {}) {
     flushQueue,
     close,
     getQueue,
+    getPendingQueue,
+    exportReconciliation,
+    reviewRecovery,
+    getReviewMarkers: () => runWithQueueLock(readReviewMarkers),
     getPendingCount,
-    updateQueuedStudent,
     getToken: () => stationToken,
     setToken: (nextToken) => {
       stationToken = String(nextToken || "");

@@ -4,11 +4,12 @@
  *
  * Quy tắc bắt buộc:
  * - Tái sử dụng luồng camera + đối tượng `vision` đang mở từ B4 qua `store.getActiveVision()`.
- * - Đếm ngược xong -> `ctx.go("b6-cpr" | "b6-cam-mau", {...})` (không mở camera lần hai).
+ * - Đếm ngược xong -> thay mục lịch sử bằng B6 và dùng tiếp camera hiện tại.
  */
 
 import { el, tnum } from "../../components/dom.js";
 import { createSessionTopBar } from "../../components/session-topbar.js";
+import { promptSizeClass } from "../../components/session-hud.js";
 import { B5_MUC_TIEU_FIXTURES, LIVE_B5_PRESETS } from "../../fixtures/goi3.js";
 import {
   createSessionCameraBackdrop,
@@ -71,6 +72,7 @@ export function render(ctx) {
 
   const frame = el("section", {
     className: "session-frame goi3-session",
+    "data-v2-mode": "practice",
     dataset: {
       screen: "b5-muc-tieu",
       state: initialStateKey,
@@ -89,7 +91,7 @@ export function render(ctx) {
     timerText: introSpec.timerText,
     onPause: () => {
       forwardingVision = false;
-      back();
+      back("b2-dat-may", pickSessionFlowParams(params, { module: moduleKey }));
     },
   });
   const h1El = topBarNode.querySelector(".session-topbar__context");
@@ -138,7 +140,7 @@ export function render(ctx) {
     mainStageEl.replaceChildren(
       el("div", { className: "goi3-b5-content" }, [
         el("p", { className: "goi3-b5-label" }, introSpec.label),
-        el("p", { className: "goi3-b5-prompt" }, introSpec.prompt),
+        el("p", { className: `goi3-b5-prompt ${promptSizeClass(introSpec.prompt, { mediumMax: 56 })}` }, introSpec.prompt),
         subLineNode,
       ])
     );
@@ -154,7 +156,8 @@ export function render(ctx) {
       targetB6Id,
       pickSessionFlowParams(params, {
         module: moduleKey,
-      })
+      }),
+      { replace: true }
     );
   }
 

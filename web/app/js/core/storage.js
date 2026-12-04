@@ -49,6 +49,28 @@ function openIdb(idbFactory, dbName, storeName) {
   });
 }
 
+// Recovery inspection must never create or upgrade a database.
+function openIdbForExport(idbFactory, dbName) {
+  return new Promise((resolve) => {
+    try {
+      const req = idbFactory.open(dbName);
+      let settled = false, absent = false;
+      const finish = (result) => {
+        if (settled) { result.db?.close?.(); return; }
+        settled = true;
+        resolve(result);
+      };
+      req.onupgradeneeded = (event) => {
+        // oldVersion zero means the requested database did not exist before this read.
+        try { req.transaction.abort(); absent = event?.oldVersion === 0; } catch { finish({error:"storage_read_failed"}); }
+      };
+      req.onsuccess = () => finish(req.result ? {db:req.result} : {error:"storage_read_failed"});
+      req.onerror = () => finish(absent ? {absent:true} : {error:"storage_read_failed"});
+      req.onblocked = () => finish({error:"storage_read_failed"});
+    } catch { resolve({error:"storage_read_failed"}); }
+  });
+}
+
 function runIdbRequest(db, storeName, mode, executor) {
   return new Promise((resolve) => {
     try {
@@ -67,6 +89,19 @@ function runIdbRequest(db, storeName, mode, executor) {
       };
     } catch {
       resolve({ ok: false, value: undefined });
+    }
+  });
+}
+
+function writeIdbDurable(db, storeName, key, value) {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(storeName, "readwrite");
+      tx.oncomplete = () => resolve(true);
+      tx.onabort = tx.onerror = () => resolve(false);
+      tx.objectStore(storeName).put(value, key);
+    } catch {
+      resolve(false);
     }
   });
 }
@@ -106,7 +141,9 @@ export function createStorage(options = {}) {
 
   function getDb() {
     if (!dbPromise) {
-      dbPromise = openIdb(idbFactory, dbName, storeName);
+      const attempt = openIdb(idbFactory, dbName, storeName);
+      dbPromise = attempt;
+      attempt.then((db) => { if (!db && dbPromise === attempt) dbPromise = null; });
     }
     return dbPromise;
   }
@@ -178,7 +215,86 @@ export function createStorage(options = {}) {
     }
   }
 
+  async function readDurableCopies(db, key) {
+    const localRaw = localStore?.getItem?.(keyPrefix + key) ?? null;
+    const localValue = localRaw === null ? undefined : JSON.parse(localRaw);
+    if (!db) return { ok: Boolean(localStore?.getItem), value: localValue };
+
+    const idb = await runIdbRequest(db, storeName, "readonly", (store) => store.get(key));
+    if (!idb.ok) return { ok: false };
+    if (idb.value !== undefined && localValue !== undefined &&
+        JSON.stringify(idb.value) !== JSON.stringify(localValue)) {
+      // Old versions could write localStorage while an older IndexedDB value remained.
+      return { ok: false, error: "storage_copies_diverged" };
+    }
+    return {
+      ok: true,
+      value: idb.value === undefined ? localValue : cloneSafe(idb.value),
+      hasIdbValue: idb.value !== undefined,
+      localRaw,
+    };
+  }
+
   return {
+    // Chỉ đọc hai bản legacy riêng rẽ; tuyệt đối không sửa hoặc chọn bản thắng.
+    async getDurableCopiesForExport(key) {
+      const copies = [];
+      const issues = [];
+      try {
+        if (!localStore || typeof localStore.getItem !== "function") {
+          issues.push({ source: "localStorage", error: "storage_read_failed" });
+        } else {
+          const raw = localStore.getItem(keyPrefix + key);
+          if (raw !== null && raw !== undefined) {
+            try { copies.push({ source: "localStorage", value: JSON.parse(raw) }); }
+            catch { issues.push({ source: "localStorage", error: "invalid_queue" }); }
+          }
+        }
+      } catch { issues.push({ source: "localStorage", error: "storage_read_failed" }); }
+      try {
+        const opened = idbFactory ? await openIdbForExport(idbFactory, dbName) : {absent:true};
+        const db = opened.db;
+        if (opened.error) issues.push({ source: "indexeddb", error: "storage_read_failed" });
+        else if (db) {
+          const idb = await runIdbRequest(db, storeName, "readonly", (store) => store.get(key));
+          if (!idb.ok) issues.push({ source: "indexeddb", error: "storage_read_failed" });
+          else if (idb.value !== undefined) copies.unshift({ source: "indexeddb", value: idb.value });
+          db.close?.();
+        }
+      } catch { issues.push({ source: "indexeddb", error: "storage_read_failed" }); }
+      return { ok: true, copies, issues };
+    },
+
+    // Hàng đợi cần phân biệt đọc lỗi với không có dữ liệu và chỉ xác nhận khi transaction commit.
+    async getDurable(key) {
+      try {
+        const db = await getDb();
+        if (idbFactory && !db) return { ok: false };
+        const { ok, value, error } = await readDurableCopies(db, key);
+        return ok ? { ok, value } : { ok, error };
+      } catch { return { ok: false }; }
+    },
+
+    async setDurable(key, value) {
+      try {
+        const clean = cloneSafe(value);
+        if (clean === undefined) return false;
+        const db = await getDb();
+        if (idbFactory && !db) return false;
+        if (db) {
+          const previous = await readDurableCopies(db, key);
+          if (!previous.ok) return false;
+          if (previous.localRaw !== null) {
+            // Make the original durable in IndexedDB before removing its exact duplicate.
+            if (!previous.hasIdbValue && !await writeIdbDurable(db, storeName, key, previous.value)) return false;
+            if (localStore.getItem(keyPrefix + key) !== previous.localRaw || !removeLocal(key)) return false;
+          }
+          return await writeIdbDurable(db, storeName, key, clean);
+        }
+        return writeLocal(key, clean);
+      } catch { return false; }
+    },
+
     async get(key, fallback = null) {
       try {
         const db = await getDb();
@@ -220,7 +336,7 @@ export function createStorage(options = {}) {
             return true;
           }
         }
-        return savedLocal || true;
+        return savedLocal;
       } catch {
         return false;
       }

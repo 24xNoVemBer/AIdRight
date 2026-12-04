@@ -18,6 +18,7 @@ import {
 import {
   computeRgbaLuminance,
   createCprAlignmentTracker,
+  createVideoBrightnessMeter,
   wrapSharedVisionHandle,
 } from "../js/screens/goi3/alignment-logic.js";
 import b1Screen from "../js/screens/goi3/b1-dao-cu.js";
@@ -58,7 +59,7 @@ function createFakeWin() {
   };
 }
 
-function createGoi3Router({ doc, root, store, win }) {
+function createGoi3Router({ doc, root, store, win, onScreenStore }) {
   return createRouter({
     root,
     store,
@@ -67,7 +68,8 @@ function createGoi3Router({ doc, root, store, win }) {
     manifest: SCREEN_MANIFEST,
     moduleLoader: async (_modulePath, entry) => {
       if (GOI3_MODULES[entry.id]) {
-        return GOI3_MODULES[entry.id];
+        const screen = GOI3_MODULES[entry.id];
+        return { ...screen, render(ctx) { onScreenStore?.(ctx.store); return screen.render(ctx); } };
       }
       throw new Error(`Stubbed placeholder for ${entry.id}`);
     },
@@ -157,15 +159,20 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
     "b1-dao-cu:cpr": ["Bạn tập trên gì?", "Búp bê tập CPR", "Lần trước bạn chọn", "Tiếp"],
     "b1-dao-cu:cam-mau": ["Bạn tập với gì?", "Khăn sạch", "Làm dấu vết thương", "Tiếp"],
     "b2-dat-may:cpr": ["Đặt điện thoại", "Cao ngang thắt lưng (0,8–1,2 m)", "Đã đặt xong · thử loa"],
-    "b2-dat-may:cam-mau": ["Đặt điện thoại", "Ngồi cạnh bàn, đặt cẳng tay lên bàn", "Đã đặt xong · thử loa"],
+    "b2-dat-may:cam-mau": [
+      "Đặt điện thoại",
+      "Máy dựng trên bàn, cách khoảng 1 m, nhìn thấy hai tay",
+      "Ngồi cạnh bàn, đặt cẳng tay lên bàn",
+      "Đã đặt xong · thử loa",
+    ],
     "b2-dat-may:loa-dang-tat": ["Không nghe thấy tiếng bíp?", "Thử loa lại", "Tôi nghe rõ rồi"],
     "b2-dat-may:pin-yeu": ["Pin còn 24%", "Đã cắm sạc", "Vẫn tiếp tục"],
     "b3-xoay-ngang:xoay-ngang": ["Xoay ngang điện thoại"],
-    "b3-xoay-ngang:tai-bo-nhan-dien": ["Đang chuẩn bị", "Đã tải", "4,5", "9", "MB"],
+    "b3-xoay-ngang:tai-bo-nhan-dien": ["Đang chuẩn bị", "khoảng 19 MB", "Đã tải", "9,5", "19", "MB"],
     "b3-xoay-ngang:loi-mang": ["Không tải được", "Mất kết nối mạng", "Thử lại"],
-    "b4-can-chinh:chua-dat": ["CPR · Chuẩn bị", "Chưa thấy hai vai", "Gối nằm trong khung", "Đủ sáng", "Lùi máy ra một chút, tôi chưa thấy vai bạn"],
-    "b4-can-chinh:dang-khoa": ["CPR · Chuẩn bị", "Thấy hai vai", "Đã khoá vị trí gối", "Giữ nguyên… Đã khoá vị trí"],
-    "b4-can-chinh:cam-mau": ["Cầm máu · Chuẩn bị", "Thấy hai bàn tay", "Thấy dấu vết thương", "Chưa thấy khăn", "Đưa khăn vào trong khung"],
+    "b4-can-chinh:chua-dat": ["CPR · Chuẩn bị", "Chưa thấy hai vai", "Đặt gối vào khung này", "Chưa đọc được", "Lùi máy ra một chút, tôi chưa thấy vai bạn"],
+    "b4-can-chinh:dang-khoa": ["CPR · Chuẩn bị", "Thấy hai vai", "Giữ nguyên… Đã khoá vị trí"],
+    "b4-can-chinh:cam-mau": ["Cầm máu · Chuẩn bị", "Thấy hai bàn tay", "Thấy dấu vết thương", "Khăn sạch", "Đưa khăn vào trong khung"],
     "b5-muc-tieu:muc-tieu-cap-1": ["CPR · Cấp 1 · Ép đúng nhịp", "Mục tiêu", "Ép 30 lần, 100–120 lần/phút", "2/3"],
     "b5-muc-tieu:tinh-huong-cap-3": ["CPR · Cấp 3 · Đuối nước", "Tình huống · không có lời nhắc", "Bé vừa được vớt lên ở hồ bơi. Bé không cử động."],
     "b5-muc-tieu:dem-nguoc": ["CPR · Cấp 1 · Ép đúng nhịp", "Sắp bắt đầu", "3"],
@@ -186,16 +193,16 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
       for (const img of images) assert.equal(img.getAttribute("alt"), "");
     }
     const figure = root.querySelector(".goi3-figure-box img");
-    const figureAlts = {
-      "b2-dat-may:cpr": "Máy đặt chéo 45° so với gối, bên phải bạn, cách khoảng 2 m",
-      "b2-dat-may:cam-mau": "Máy dựng trên bàn, cách khoảng 1 m, nhìn thấy hai tay",
-      "b3-xoay-ngang:xoay-ngang": "Xoay ngang điện thoại trên chân máy",
-    };
-    if (figureAlts[key]) {
-      const file = row.id === "b2-dat-may" ? `b2-dat-may-${row.state}` : row.id;
-      assert.equal(figure?.getAttribute("src"), `./assets/illustrations/${file}.webp`);
-      assert.equal(figure?.getAttribute("alt"), figureAlts[key]);
-      assert.equal(text.includes(figureAlts[key]), false);
+    if (row.id === "b2-dat-may") {
+      assert.equal(figure, null, "OD-B2: không hiện bản xuất minh họa chưa được duyệt");
+      if (row.state === "cpr") {
+        assert.ok(text.includes("Máy đặt chéo 45° so với gối, bên phải bạn, cách khoảng 2 m"));
+      }
+    }
+    if (key === "b3-xoay-ngang:xoay-ngang") {
+      assert.equal(figure?.getAttribute("src"), "./assets/illustrations/b3-xoay-ngang.webp");
+      assert.equal(figure?.getAttribute("alt"), "Xoay ngang điện thoại trên chân máy");
+      assert.equal(text.includes("Xoay ngang điện thoại trên chân máy"), false);
     }
     for (const snippet of expectedTexts[key] || []) {
       assert.equal(
@@ -222,8 +229,13 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
       assert.ok(accessibleName.length > 0, `Nút bấm thiếu nhãn trợ năng ở ${key}`);
     }
 
-    // Màn B4 & B5 khi chụp trạng thái tĩnh bắt buộc dùng camera-room-neutral.svg + lớp tối 74%
-    if (row.id === "b4-can-chinh" || row.id === "b5-muc-tieu") {
+    // B4 chỉ hiện guide trong suốt khi chưa có camera. B5 giữ lớp tối 74%.
+    if (row.id === "b4-can-chinh") {
+      const camera = root.querySelector(".practice__camera");
+      assert.ok(camera.querySelector(".practice__guide"), `Thiếu khung căn chỉnh ở ${key}`);
+      assert.equal(camera.querySelector("img"), null);
+      assert.equal(camera.querySelector(".session-camera__scrim"), null);
+    } else if (row.id === "b5-muc-tieu") {
       const sceneImg = root.querySelector(".session-camera__scene");
       const scrim = root.querySelector(".session-camera__scrim");
       assert.notEqual(sceneImg, null, `Thiếu nền phòng trung tính ở ${key}`);
@@ -319,6 +331,56 @@ test("B4 Căn chỉnh: điều kiện liên tục đúng 2 giây mới khoá, đ
   assert.equal(lockedCount, 1);
   assert.equal(s.prompt, "Giữ nguyên… Đã khoá vị trí");
   assert.equal(s.frameLabel, "Đã khoá vị trí gối");
+});
+
+test("B4 CPR giữ trạng thái chưa đọc khi thiếu mẫu độ sáng", () => {
+  const tracker = createCprAlignmentTracker();
+  const msg = { person_found: true, debug: { shoulders_visible: true } };
+
+  tracker.update(msg, { nowMs: 0 });
+  const snapshot = tracker.update(msg, { nowMs: 2000 });
+  assert.deepEqual(snapshot.conditions.find(({ id }) => id === "light"), {
+    id: "light", met: false, status: "unknown", label: "Chưa đọc được",
+  });
+  assert.equal(snapshot.allMet, false);
+  assert.equal(snapshot.locked, false);
+});
+
+test("B4 CPR đọc lỗi thì đặt lại bộ đếm và chỉ khóa sau khi đọc đủ sáng liên tục", () => {
+  let unreadable = false;
+  const context = {
+    drawImage() {},
+    getImageData() {
+      if (unreadable) throw new Error("Canvas read failed");
+      return { data: new Uint8ClampedArray([42, 42, 42, 255]) };
+    },
+  };
+  const measureBrightness = createVideoBrightnessMeter({
+    createElement: () => ({ getContext: () => context }),
+  });
+  const video = { videoWidth: 640, videoHeight: 480, readyState: 2 };
+  const msg = { person_found: true, debug: { shoulders_visible: true } };
+  const tracker = createCprAlignmentTracker();
+  const update = (nowMs) => tracker.update(msg, { brightness: measureBrightness(video), nowMs });
+  const light = (snapshot) => snapshot.conditions.find(({ id }) => id === "light");
+
+  assert.equal(measureBrightness({ ...video, readyState: 1 }), null);
+  const bright = update(0);
+  assert.deepEqual(light(bright), { id: "light", met: true, status: "ok", label: "Đủ sáng" });
+  assert.equal(bright.allMet, true);
+
+  unreadable = true;
+  const failed = update(2000);
+  assert.equal(light(failed).status, "unknown");
+  assert.equal(failed.allMet, false);
+  assert.equal(failed.holdElapsedMs, 0);
+  assert.equal(failed.locked, false);
+  assert.equal(update(4000).locked, false);
+
+  unreadable = false;
+  assert.equal(update(5000).locked, false);
+  assert.equal(update(6999).locked, false);
+  assert.equal(update(7000).locked, true);
 });
 
 test("B3 Tải trước bộ nhận diện theo byte vào Cache Storage + sw.js phục vụ lại khi mất mạng + nút Thử lại khi lỗi mạng", async () => {
@@ -435,7 +497,11 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
 
   const store = createTestStore();
   const win = createFakeWin();
-  const router = createGoi3Router({ doc, root, store, win });
+  let sampleStore;
+  const router = createGoi3Router({ doc, root, store, win, onScreenStore: (value) => { sampleStore = value; } });
+
+  await store.setProgress("cpr", "duoi-nuoc", 1, { state: "done", pct: 100 }); // seed: đạt Cấp 1 -> mở Cấp 2
+  await store.updateSettings({ voiceVolume: 0 });
 
   // 1. B1: chọn "Búp bê tập CPR", lưu vào store và chuyển sang B2
   await router.go("b1-dao-cu", { module: "cpr", cap: "2", fake: "1" });
@@ -450,11 +516,11 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
   b1NextBtn.click();
   await new Promise((r) => setTimeout(r, 30));
 
-  assert.equal(store.getProfile().lastProp.cpr, "bup-be");
+  assert.equal(sampleStore.getProfile().lastProp.cpr, "bup-be");
+  assert.equal(store.getProfile().lastProp.cpr, "goi");
   assert.equal(win.location.hash.startsWith("#/b2-dat-may"), true);
 
   // 2. B2: thử khi âm lượng = 0 -> hiện cảnh báo loa tắt -> bấm "Tôi nghe rõ rồi" + pin yếu 24% -> bấm "Vẫn tiếp tục" -> sang B3
-  await store.updateSettings({ voiceVolume: 0 });
   await router.go("b2-dat-may", {
     module: "cpr",
     prop: "bup-be",
@@ -491,7 +557,8 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
   }
 
   assert.equal(win.location.hash.startsWith("#/b6-cpr"), true);
-  const handedOffVision = store.getActiveVision();
+  const handedOffVision = sampleStore.getActiveVision();
+  assert.equal(store.getActiveVision(), null);
   assert.notEqual(handedOffVision, null, "Phải giữ sẵn đối tượng vision trong store cho B6");
   assert.equal(typeof handedOffVision.setOnFrame, "function");
   assert.equal(typeof handedOffVision.attach, "function");
@@ -504,7 +571,7 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
   assert.equal(receivedInB6.length, 1);
   assert.equal(receivedInB6[0].person_found, true);
   handedOffVision.close();
-  store.clearActiveVision();
+  sampleStore.clearActiveVision();
 
   // 4. Luồng Cầm máu: tự xác nhận ở B4 -> đếm ngược B5 -> sang đúng id "b6-cam-mau"
   await router.go("b4-can-chinh", {
@@ -514,11 +581,12 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
     fast: "1",
   });
   await new Promise((r) => setTimeout(r, 25));
-  const selfConfirmBtn = [...root.querySelectorAll("button")].find((b) =>
-    b.textContent.includes("Tôi đã làm được")
-  );
-  assert.notEqual(selfConfirmBtn, null);
-  selfConfirmBtn.click();
+  assert.doesNotMatch(root.textContent, /Tôi đã làm được/);
+  for (const id of ["hands", "wound", "cloth"]) {
+    const row = root.querySelector(`[data-check="${id}"] button`);
+    assert.equal(row.getAttribute("aria-pressed"), "false");
+    row.click();
+  }
 
   const bleedDeadline = Date.now() + 3000;
   while (Date.now() < bleedDeadline && !win.location.hash.startsWith("#/b6-cam-mau")) {
@@ -526,10 +594,10 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
   }
   assert.equal(win.location.hash.startsWith("#/b6-cam-mau"), true);
 
-  const bleedVision = store.getActiveVision();
+  const bleedVision = sampleStore.getActiveVision();
   assert.notEqual(bleedVision, null);
   bleedVision.close();
-  store.clearActiveVision();
+  sampleStore.clearActiveVision();
 
   // 5. Khi người tập bấm thoát/quay lại ở B4 (không vào B5/B6), vision phải được đóng sạch
   let closedCalled = false;
@@ -546,14 +614,14 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
     },
     isFake: true,
   });
-  store.setActiveVision(trackedHandle);
+  sampleStore.setActiveVision(trackedHandle);
   await router.go("b4-can-chinh", { module: "cpr", fake: "1" });
   await new Promise((r) => setTimeout(r, 25));
-  const pauseBackBtn = root.querySelector(".session-pause-btn");
+  const pauseBackBtn = root.querySelector(".practice__pause-btn");
   pauseBackBtn.click();
   await new Promise((r) => setTimeout(r, 25));
   assert.equal(closedCalled, true);
-  assert.equal(store.getActiveVision(), null);
+  assert.equal(sampleStore.getActiveVision(), null);
 
   router.stop();
 });

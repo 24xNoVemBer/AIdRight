@@ -375,7 +375,7 @@ test("Mục 1 · pwa.js controllerchange: tự tải lại đúng một lần kh
   }
 });
 
-test("Mục 2 · B4 chế độ giả (mọi giá trị fake): không chạm navigator.mediaDevices, không gọi createVision, dùng nền camera-room-neutral.svg", async () => {
+test("Mục 2 · B4 chế độ giả (mọi giá trị fake): không chạm navigator.mediaDevices, không gọi createVision, chỉ hiện khung căn chỉnh", async () => {
   const doc = installDomShim();
   const root = doc.createElement("div");
   root.id = "app-root";
@@ -410,6 +410,7 @@ test("Mục 2 · B4 chế độ giả (mọi giá trị fake): không chạm nav
     removeEventListener() {},
   };
 
+  let calibrationStore;
   const router = createRouter({
     root,
     store,
@@ -418,7 +419,10 @@ test("Mục 2 · B4 chế độ giả (mọi giá trị fake): không chạm nav
     manifest: SCREEN_MANIFEST,
     moduleLoader: async (_modulePath, entry) => {
       if (entry.id === "b4-can-chinh") {
-        return b4Screen;
+        return { ...b4Screen, render(ctx) {
+          calibrationStore = ctx.store;
+          return b4Screen.render(ctx);
+        } };
       }
       if (entry.id === "b5-muc-tieu") {
         return b5Screen;
@@ -451,21 +455,20 @@ test("Mục 2 · B4 chế độ giả (mọi giá trị fake): không chạm nav
         null,
         "B4 chế độ giả không được gắn thẻ <video>"
       );
-      const sceneImg = root.querySelector(".session-camera__scene");
-      assert.notEqual(sceneImg, null);
-      assert.equal(
-        sceneImg.getAttribute("src"),
-        "./assets/scene/camera-room-neutral.svg"
-      );
-      assert.notEqual(root.querySelector(".session-camera__scrim"), null);
+      const camera = root.querySelector(".practice__camera");
+      assert.ok(camera.querySelector(".practice__guide"));
+      assert.equal(camera.querySelector("img"), null);
+      assert.equal(camera.textContent, "");
+      assert.equal(root.querySelector(".session-camera__scrim"), null);
 
-      const visionHandle = store.getActiveVision();
+      const visionHandle = calibrationStore.getActiveVision();
+      assert.equal(store.getActiveVision(), null, "Vision mẫu chỉ tồn tại trong luồng mẫu");
       assert.notEqual(visionHandle, null);
       assert.equal(visionHandle.isFake, true);
       assert.equal(visionHandle.video, null);
 
       visionHandle.close();
-      store.clearActiveVision();
+      calibrationStore.clearActiveVision();
     }
   } finally {
     router.stop();

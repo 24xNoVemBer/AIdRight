@@ -250,6 +250,48 @@ test("login-goi-auth", async () => {
   });
 });
 
+test("CSV luyện tập và nghiên cứu lấy mỗi loại một snapshot", async () => {
+  const cls = { id: "cls-large", name: "Lớp mẫu", kind: "thi-diem-can-thiep", under18: true };
+  const practice = Array.from({ length: 1250 }, (_, i) => ({ code: `HS-${i + 1}`, display_name:null, session_kind:null, recorded_on:null, module:null, level:null, outcome:null, main_errors:null }));
+  const research = Array.from({ length: 1000 }, (_, i) => ({
+    participant_ref: `ref-${i + 1}`,
+    session_kind: "kiem-tra-truoc",
+    score: 70,
+  })).concat({ participant_ref: "ref-1000", session_kind: "kiem-tra-sau", score: 95 });
+  const calls = [];
+  let failPractice = false;
+  const client = createFakeSupabaseClient({
+    tables: { classes: () => ({ data: cls, error: null }) },
+  });
+  client.rpc = (name, { p_class_id }) => {
+    assert.equal(p_class_id, cls.id);
+    calls.push(name);
+    if (name === "export_research_snapshot") return Promise.resolve({ data: {
+      scope: "class", exported_at: "2026-11-28T08:00:00Z",
+      rows: research.map((row) => ({...row, class_name: cls.name, class_ref: "class-ref"})),
+    }, error: null });
+    assert.equal(name, "export_practice_snapshot");
+    return Promise.resolve(failPractice ? {error:{message:"Snapshot failed"}} : {data:{class_id:cls.id,class_name:cls.name,under18:cls.under18,rows:practice},error:null});
+  };
+  const api = createSupabaseInstructorApi(client);
+  const practiceCsv = await api.exportPracticeCsv(cls.id);
+  assert.equal(practiceCsv.rows.length, 1250);
+  assert.equal(practiceCsv.rows.at(-1)[1], "HS-1250");
+  const researchCsv = await api.exportResearchCsv(cls.id);
+  assert.equal(researchCsv.rows.length, 1000);
+  assert.deepEqual(researchCsv.rows.at(-1).slice(3, 5), ["70 điểm", "95 điểm"]);
+  assert.equal(researchCsv.exportedAt, "2026-11-28T08:00:00Z");
+  assert.equal(researchCsv.scope, "class");
+  assert.match(researchCsv.content, /2026-11-28T08:00:00Z/);
+  assert.equal(calls.filter((name) => name === "export_practice_snapshot").length, 1);
+  assert.equal(calls.filter((name) => name === "export_research_snapshot").length, 1);
+  failPractice = true;
+  await assert.rejects(api.exportPracticeCsv(cls.id), /Snapshot failed/);
+  failPractice = false;
+  practice.push(practice[0]);
+  await assert.rejects(api.exportPracticeCsv(cls.id), /Không thể xuất bản ghi luyện tập đầy đủ/);
+});
+
 test("quen-mat-khau-goi-reset", async () => {
   const client = createFakeSupabaseClient();
   const api = createSupabaseInstructorApi(client);
@@ -421,6 +463,8 @@ test("bat-dau-buoi-goi-rpc", async () => {
 
   // getLiveSession giữ qr_token vừa nhận trong bộ nhớ phiên để cấp cho D4
   const live = await api.getLiveSession("cls-uuid-1");
+  const reloaded = await createSupabaseInstructorApi(client).getLiveSession("cls-uuid-1");
+  assert.equal(reloaded.qrSeed, null, "A reload without the plaintext token cannot render a QR");
   assert.equal(live.classId, "cls-uuid-1");
   assert.equal(live.qrSeed, "tok-qr-phien-1-abc");
   assert.equal(live.qrSeq, 1);
@@ -445,9 +489,16 @@ test("bat-dau-buoi-goi-rpc", async () => {
   assert.equal(refreshed.qrSeq, 2);
 
   // pollLiveSession giữ mã QR mới sau khi refresh
+  sessionRow.qr_expires_at = "2027-03-10T04:00:00Z";
   const polled = await api.pollLiveSession("cls-uuid-1");
   assert.equal(polled.qrSeed, "tok-qr-phien-2-xyz");
   assert.equal(polled.qrSeq, 2);
+
+  sessionRow.qr_expires_at = "2027-03-10T05:00:00Z";
+  assert.equal((await api.pollLiveSession("cls-uuid-1")).qrSeed, null, "Another tab rotated the token");
+  sessionRow.id = "different-session";
+  assert.equal((await api.pollLiveSession("cls-uuid-1")).qrSeed, null, "An earlier session token cannot be reused");
+  sessionRow.id = "sess-uuid-2";
 
   // endSession gọi rpc end_class_session
   await api.endSession("cls-uuid-1");
@@ -458,82 +509,66 @@ test("bat-dau-buoi-goi-rpc", async () => {
   assert.deepEqual(endRpc.params, { p_session_id: "sess-uuid-2" });
 });
 
-test("duoi-18-khong-gui-ten", async () => {
+test("createClass gửi một RPC nguyên tử và giữ danh sách dưới 18 chỉ có mã", async () => {
   const client = createFakeSupabaseClient({
-    tables: {
-      classes: {
-        insert: ({ payload }) => ({
-          data: {
-            id: "cls-u18-1",
-            created_at: "2027-03-12T01:00:00Z",
-            ...payload,
-          },
-          error: null,
-        }),
-      },
-      students: {
-        insert: ({ payload }) => ({
-          data: payload.map((row, i) => ({ id: `stu-u18-${i + 1}`, ...row })),
-          error: null,
-        }),
-      },
-      class_sessions: {
-        insert: ({ payload }) => ({
-          data: payload.map((row, i) => ({ id: `sess-u18-${i + 1}`, ...row })),
-          error: null,
-        }),
-      },
-    },
+    tables: { classes: { insert: ({ payload }) => ({ data: { id: "legacy", ...payload }, error: null }) } },
+    rpc: { create_class_atomic: ({ p_class, p_students, p_sessions }) => ({
+      data: {
+        class: { id: "cls-u18-1", status: "open", created_at: "2027-03-12T01:00:00Z", ...p_class },
+        students: p_students.map((row, i) => ({ id: `stu-${i}`, class_id: "cls-u18-1", ...row })),
+        sessions: p_sessions.map((row, i) => ({ id: `sess-${i}`, class_id: "cls-u18-1", status: "chua-bat-dau", ...row })),
+      }, error: null,
+    }) },
   });
-
   const api = createSupabaseInstructorApi(client);
-
   const res = await api.createClass({
-    name: "THPT-A2",
-    org: "Trường THPT Nguyễn Trãi",
-    date: "12/3/2027",
-    location: "Phòng thể chất",
-    type: "Thường",
-    stationCount: "4",
-    module: "CPR",
-    level: "Cấp 2",
-    prop: "Búp bê tập CPR",
-    under18: true,
-    rosterText: "Nguyễn Văn A\nTrần Thị B",
-    under18Codes: [
-      { code: "HS-01", displayName: "Nguyễn Văn A" },
-      { code: "hs-02", displayName: "Trần Thị B" },
+    name: "THPT-A2", org: "Trường Nguyễn Trãi", date: "12/3/2027", location: "Phòng thể chất",
+    type: "Thường", stationCount: "4", module: "CPR", level: "Cấp 2", prop: "Búp bê tập CPR",
+    under18: true, rosterText: "Nguyễn Văn A", under18Codes: [
+      { code: "HS-01", displayName: "Nguyễn Văn A" }, { code: "hs-02", displayName: "Trần Thị B" }, { code: "HS-01" },
     ],
   });
-
   assert.equal(res.ok, true);
   assert.equal(res.classItem.under18, true);
   assert.equal(res.classItem.studentCount, 2);
+  assert.equal(res.classItem.org, "Trường Nguyễn Trãi");
+  assert.equal(res.classItem.location, "Phòng thể chất");
+  assert.ok(res.classItem.students.every((s) => !("displayName" in s)));
+  const calls = client.calls.filter((c) => c.kind === "rpc");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].fnName, "create_class_atomic");
+  assert.deepEqual(calls[0].params.p_students, [
+    { code: "HS-01", is_temp: false }, { code: "HS-02", is_temp: false },
+  ]);
+  assert.deepEqual(calls[0].params.p_sessions, [{ kind: "tap", scheduled_on: "2027-03-12" }]);
+  assert.equal("instructor_id" in calls[0].params.p_class, false);
+  assert.equal("status" in calls[0].params.p_class, false);
+  assert.equal(client.calls.some((c) => c.kind === "from" && c.action === "insert"), false);
+});
 
-  const studentInsert = client.calls.find(
-    (c) => c.kind === "from" && c.table === "students" && c.action === "insert"
-  );
-  assert.ok(studentInsert, "Phải chèn danh sách học sinh vào bảng students");
-  assert.equal(studentInsert.payload.length, 2);
+test("createClass giữ lịch đối chứng và danh sách người lớn rỗng", async () => {
+  const client = createFakeSupabaseClient({ tables: { classes: { insert: ({ payload }) => ({ data: { id: "legacy", ...payload }, error: null }) } }, rpc: { create_class_atomic: ({ p_class, p_sessions }) => ({
+    data: { class: { id: "cls", status: "open", ...p_class }, students: [],
+      sessions: p_sessions.map((s, i) => ({ id: `s${i}`, status: "chua-bat-dau", ...s })) }, error: null,
+  }) } });
+  const result = await createSupabaseInstructorApi(client).createClass({
+    name: "Lớp", org: "Đơn vị", type: "Đối chứng", date: "12/3/2027",
+    testPre: "10/3/2027", testPost: "13/3/2027", testDelayed: "27/3/2027", rosterText: "",
+  });
+  assert.equal(result.classItem.studentCount, 0);
+  const { p_students, p_sessions } = client.calls.find((c) => c.fnName === "create_class_atomic").params;
+  assert.deepEqual(p_students, []);
+  assert.deepEqual(p_sessions, [
+    { kind: "kiem-tra-truoc", scheduled_on: "2027-03-10" },
+    { kind: "kiem-tra-sau", scheduled_on: "2027-03-13" },
+    { kind: "kiem-tra-sau-2-tuan", scheduled_on: "2027-03-27" },
+  ]);
+});
 
-  for (const row of studentInsert.payload) {
-    assert.equal(
-      Object.prototype.hasOwnProperty.call(row, "display_name"),
-      false,
-      "Lớp dưới 18 tuyệt đối không được gửi cột display_name lên máy chủ"
-    );
-    assert.equal(
-      JSON.stringify(row).includes("Nguyễn Văn A"),
-      false,
-      "Lớp dưới 18 không được gửi tên học sinh"
-    );
-    assert.match(row.code, /^HS-0[12]$/);
-  }
-
-  for (const stu of res.classItem.students) {
-    assert.equal("displayName" in stu, false);
-    assert.match(stu.code, /^HS-0[12]$/);
-  }
+test("createClass báo lỗi RPC và không thử ghi riêng từng bảng", async () => {
+  const client = createFakeSupabaseClient({ tables: { classes: { insert: ({ payload }) => ({ data: { id: "legacy", ...payload }, error: null }) } }, rpc: { create_class_atomic: { data: null, error: { message: "atomic failure" } } } });
+  await assert.rejects(createSupabaseInstructorApi(client).createClass({ name: "Lớp", org: "Đơn vị" }), /atomic failure/);
+  assert.equal(client.calls.some((c) => c.kind === "from" && c.action === "insert"), false);
 });
 
 test("xuat-csv-tu-rpc", async () => {
@@ -576,10 +611,10 @@ test("xuat-csv-tu-rpc", async () => {
       },
     },
     rpc: {
-      export_practice_rows: ({ p_class_id }) => {
+      export_practice_snapshot: ({ p_class_id }) => {
         if (p_class_id === "cls-thpta2") {
           return {
-            data: [
+            data: {class_id:p_class_id,class_name:u18Class.name,under18:true,rows:[
               {
                 code: "HS-01",
                 display_name: null,
@@ -590,12 +625,12 @@ test("xuat-csv-tu-rpc", async () => {
                 outcome: "pass",
                 main_errors: "–",
               },
-            ],
+            ]},
             error: null,
           };
         }
         return {
-          data: [
+          data: {class_id:p_class_id,class_name:adultClass.name,under18:false,rows:[
             {
               code: "HV-01",
               display_name: "Nguyễn An",
@@ -606,14 +641,16 @@ test("xuat-csv-tu-rpc", async () => {
               outcome: "pass",
               main_errors: "Tay rời ngực giữa các lần ép",
             },
-          ],
+          ]},
           error: null,
         };
       },
-      export_research_rows: ({ p_class_id }) => {
-        if (p_class_id === "cls-ctd07") {
-          return {
-            data: [
+      export_research_snapshot: ({ p_class_id }) => {
+        assert.equal(p_class_id, null);
+        return { data: {
+          exported_at: "2026-11-28T08:00:00Z",
+          scope: "all_owned_pilot_classes",
+          rows: [
               {
                 participant_ref: "a1b2c3d4e5",
                 study_group: "can-thiep",
@@ -632,11 +669,8 @@ test("xuat-csv-tu-rpc", async () => {
                 score: 92,
                 metrics: { dangerErrorCount: 0 },
               },
-            ],
-            error: null,
-          };
-        }
-        return { data: [], error: null };
+            ].map((row) => ({...row, class_name: "CTĐ-07", class_ref: "class-a"})),
+        }, error: null };
       },
     },
   });
@@ -661,26 +695,26 @@ test("xuat-csv-tu-rpc", async () => {
   assert.deepEqual(liveU18.headers, fixtureU18.headers);
   assert.equal(liveU18.content.includes("HS-01"), true);
 
-  // Xuất dữ liệu nghiên cứu ẩn danh từ RPC export_research_rows
+  // Xuất dữ liệu nghiên cứu ẩn danh từ RPC export_research_snapshot
   const fixtureResearch = await fixtureApi.exportResearchCsv();
   const liveResearch = await api.exportResearchCsv();
-  assert.deepEqual(liveResearch.headers, fixtureResearch.headers);
+  assert.deepEqual(liveResearch.headers.slice(0, -2), fixtureResearch.headers);
   assert.equal(liveResearch.content.startsWith("\uFEFF"), true);
   assert.equal(liveResearch.content.includes("a1b2c3d4e5"), true);
   assert.equal(liveResearch.content.includes("Thí điểm – can thiệp"), true);
   assert.equal(liveResearch.content.includes("Nguyễn An"), false);
 
   const practiceRpcCalls = client.calls.filter(
-    (c) => c.kind === "rpc" && c.fnName === "export_practice_rows"
+    (c) => c.kind === "rpc" && c.fnName === "export_practice_snapshot"
   );
   assert.equal(practiceRpcCalls.length, 2);
   assert.deepEqual(practiceRpcCalls[0].params, { p_class_id: "cls-ctd07" });
 
   const researchRpcCalls = client.calls.filter(
-    (c) => c.kind === "rpc" && c.fnName === "export_research_rows"
+    (c) => c.kind === "rpc" && c.fnName === "export_research_snapshot"
   );
   assert.equal(researchRpcCalls.length, 1);
-  assert.deepEqual(researchRpcCalls[0].params, { p_class_id: "cls-ctd07" });
+  assert.deepEqual(researchRpcCalls[0].params, { p_class_id: null });
 });
 
 test("che-do-mac-dinh-fixtures", async () => {
@@ -810,6 +844,8 @@ test("ghep-ten-tam-va-dong-y-va-vendor-esm", async () => {
     },
     rpc: {
       resolve_temp_student: () => ({ data: null, error: null }),
+      promote_temp_student: () => ({ data: null, error: null }),
+      submit_consent: () => ({ data: { student_id: "stu-1" }, error: null }),
       withdraw_consent: () => ({ data: null, error: null }),
       live_session_view: () => ({
         data: {
@@ -832,11 +868,20 @@ test("ghep-ten-tam-va-dong-y-va-vendor-esm", async () => {
 
   const api = createSupabaseInstructorApi(client);
 
+  const missingReason = await api.resolveTempStudent("cls-1", {
+    tempId: "stu-temp",
+    targetStudentId: "stu-1",
+    reason: "  ",
+  });
+  assert.equal(missingReason.ok, false);
+  assert.equal(client.calls.some((c) => c.fnName === "resolve_temp_student"), false);
+
   // Ghép tên tạm gọi RPC resolve_temp_student
   const mergeRes = await api.resolveTempStudent("cls-1", {
     tempId: "stu-temp",
     mode: "merge",
     targetStudentId: "stu-1",
+    reason: "  Đã xác minh với học viên  ",
   });
   assert.equal(mergeRes.ok, true);
   assert.ok(mergeRes.live);
@@ -846,29 +891,41 @@ test("ghep-ten-tam-va-dong-y-va-vendor-esm", async () => {
   assert.deepEqual(mergeRpc.params, {
     p_temp_id: "stu-temp",
     p_target_id: "stu-1",
+    p_reason: "Đã xác minh với học viên",
   });
 
-  // Thêm học viên mới từ tên tạm cập nhật is_temp = false
+  // Xác nhận học viên tạm qua RPC chuyên biệt
   const addNewRes = await api.resolveTempStudent("cls-1", {
     tempId: "stu-temp",
     mode: "add_new",
   });
   assert.equal(addNewRes.ok, true);
-  const tempUpdate = client.calls.find(
-    (c) => c.kind === "from" && c.table === "students" && c.action === "update"
+  const promotion = client.calls.find(
+    (c) => c.kind === "rpc" && c.fnName === "promote_temp_student"
   );
-  assert.deepEqual(tempUpdate.payload, { is_temp: false });
+  assert.deepEqual(promotion.params, { p_student_id: "stu-temp" });
 
-  // Đánh dấu đã nộp phiếu đồng ý upsert bảng consents
+  // Đánh dấu đã nộp phiếu đồng ý gọi RPC submit_consent (không upsert trực tiếp bảng consents)
   const consentAfterMark = await api.markConsentSubmitted("cls-1", "stu-1", "10/3/2027");
   assert.equal(consentAfterMark.classId, "cls-1");
   assert.equal(consentAfterMark.submittedCount, 1);
-  const consentUpsert = client.calls.find(
+  const directConsentUpsert = client.calls.find(
     (c) => c.kind === "from" && c.table === "consents" && c.action === "upsert"
   );
-  assert.equal(consentUpsert.payload.student_id, "stu-1");
-  assert.equal(consentUpsert.payload.adult_on, "2027-03-10");
-  assert.equal(consentUpsert.payload.withdrawn_at, null);
+  assert.equal(
+    directConsentUpsert,
+    undefined,
+    "D8 không được gọi trực tiếp client.from('consents').upsert(...)"
+  );
+  const submitConsentRpc = client.calls.find(
+    (c) => c.kind === "rpc" && c.fnName === "submit_consent"
+  );
+  assert.ok(submitConsentRpc, "markConsentSubmitted phải gọi RPC submit_consent");
+  assert.deepEqual(submitConsentRpc.params, {
+    p_class_id: "cls-1",
+    p_student_id: "stu-1",
+    p_submitted_on: "2027-03-10",
+  });
 
   // Rút đồng ý gọi RPC withdraw_consent
   await api.withdrawConsent("cls-1", "stu-1");
@@ -996,8 +1053,10 @@ test("danh-sach-lop-chi-tiet-hoc-vien-va-phieu-duoi-18", async () => {
           ],
           error: null,
         }),
-        upsert: () => ({ data: null, error: null }),
       },
+    },
+    rpc: {
+      submit_consent: () => ({ data: { student_id: "stu-hs01", under18: true }, error: null }),
     },
   });
 
@@ -1022,18 +1081,237 @@ test("danh-sach-lop-chi-tiet-hoc-vien-va-phieu-duoi-18", async () => {
   assert.equal(defaults.org, "Trường THPT Nguyễn Trãi");
   assert.equal(defaults.under18Codes.length, 4);
 
-  // Lớp dưới 18 đánh dấu đã nộp phải ghi cả school_on lẫn parent_on
+  // Lớp dưới 18 đánh dấu đã nộp phải đi qua RPC submit_consent (không upsert trực tiếp)
   const u18Consent = await api.markConsentSubmitted("cls-u18", "stu-hs01", "12/3/2027");
   assert.equal(u18Consent.under18, true);
   assert.equal(u18Consent.submittedCount, 1);
   assert.equal("displayName" in u18Consent.rows[0], false);
-  const upsertCall = client.calls.find(
+  const u18UpsertCall = client.calls.find(
     (c) => c.kind === "from" && c.table === "consents" && c.action === "upsert"
   );
-  assert.equal(upsertCall.payload.school_on, "2027-03-12");
-  assert.equal(upsertCall.payload.parent_on, "2027-03-12");
+  assert.equal(u18UpsertCall, undefined);
+  const u18SubmitRpc = client.calls.find(
+    (c) => c.kind === "rpc" && c.fnName === "submit_consent"
+  );
+  assert.ok(u18SubmitRpc);
+  assert.deepEqual(u18SubmitRpc.params, {
+    p_class_id: "cls-u18",
+    p_student_id: "stu-hs01",
+    p_submitted_on: "2027-03-12",
+  });
 
   const tpl = await api.exportConsentTemplate(true);
   assert.equal(tpl.filename, "mau-phieu-dong-y-duoi-18.txt");
   assert.equal(tpl.content.startsWith("\uFEFF"), true);
+});
+
+test("createClass giữ UUID cho retry mơ hồ qua reload và tách payload, tài khoản, lượt tạo mới", async () => {
+  const savedStorage = globalThis.sessionStorage;
+  const entries = new Map();
+  globalThis.sessionStorage = {
+    getItem: (key) => entries.get(key) ?? null,
+    setItem: (key, value) => entries.set(key, String(value)),
+    removeItem: (key) => entries.delete(key),
+  };
+  let userId = "instructor-a";
+  let shouldFail = true;
+  let release;
+  let waitForRelease = false;
+  const client = createFakeSupabaseClient({
+    getUser: () => ({ data: { user: { id: userId } }, error: null }),
+    rpc: { create_class_atomic: async ({ p_class, p_students, p_sessions }) => {
+      if (waitForRelease) await new Promise((resolve) => { release = resolve; });
+      if (shouldFail) return { data: null, error: { message: "network failure" } };
+      return { data: { class: { id: "cls", status: "open", ...p_class },
+        students: p_students.map((s, i) => ({ id: `student-${i}`, ...s })),
+        sessions: p_sessions.map((s, i) => ({ id: `session-${i}`, status: "chua-bat-dau", ...s })) }, error: null };
+    } },
+  });
+  const payload = { name: "Lớp", org: "Đơn vị", date: "12/3/2027", rosterText: "Tên bí mật" };
+  const requests = () => client.calls.filter((c) => c.fnName === "create_class_atomic");
+  try {
+    let api = createSupabaseInstructorApi(client);
+    await assert.rejects(api.createClass(payload), /network failure/);
+    const first = requests().at(-1).params;
+    assert.match(first.p_request_id, /^[0-9a-f-]{36}$/i);
+    assert.equal(JSON.stringify([...entries]).includes("Tên bí mật"), false);
+    const reloadedModule = await import(`../js/api-supabase.js?reload=${Date.now()}`);
+    api = reloadedModule.createSupabaseInstructorApi(client);
+    await assert.rejects(api.createClass(payload), /network failure/);
+    assert.deepEqual(requests().at(-1).params, first);
+    await assert.rejects(api.createClass({ ...payload, name: "Lớp khác" }), /network failure/);
+    assert.notEqual(requests().at(-1).params.p_request_id, first.p_request_id);
+    userId = "instructor-b";
+    await assert.rejects(api.createClass(payload), /network failure/);
+    assert.notEqual(requests().at(-1).params.p_request_id, first.p_request_id);
+    userId = "instructor-a";
+    shouldFail = false;
+    waitForRelease = true;
+    const before = requests().length;
+    const one = api.createClass(payload);
+    const two = api.createClass(payload);
+    while (!release) await new Promise((resolve) => setTimeout(resolve, 0));
+    release();
+    await Promise.all([one, two]);
+    assert.equal(requests().length, before + 1);
+    assert.equal(requests().at(-1).params.p_request_id, first.p_request_id);
+    waitForRelease = false;
+    await api.createClass(payload);
+    assert.notEqual(requests().at(-1).params.p_request_id, first.p_request_id);
+  } finally {
+    if (savedStorage === undefined) delete globalThis.sessionStorage;
+    else globalThis.sessionStorage = savedStorage;
+  }
+});
+
+test("D3 giữ cùng mã yêu cầu sau mất ACK và reload, chỉ đổi khi bắt đầu yêu cầu mới", async () => {
+  const previousStorage = globalThis.sessionStorage;
+  const values = new Map();
+  globalThis.sessionStorage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  };
+  const requests = new Map();
+  let loseAck = true;
+  let waitForAuth = null;
+  const client = createFakeSupabaseClient({
+    getUser: async () => {
+      if (waitForAuth) await waitForAuth;
+      return { data: { user: { id: "instructor-d3-draft" } }, error: null };
+    },
+    rpc: { create_class_atomic({p_class, p_request_id}) {
+      const existing = requests.get(p_request_id);
+      if (existing && existing.name !== p_class.name) return { error: { message: "class_creation_request_conflict" } };
+      const cls = existing || { ...p_class, id: `class-${requests.size + 1}`, status: "open" };
+      requests.set(p_request_id, cls);
+      if (loseAck) { loseAck = false; return { error: { message: "network failure" } }; }
+      return { data: { class: cls, students: [], sessions: [] }, error: null };
+    } },
+  });
+  const payload = { name: "Lớp", org: "Đơn vị", date: "12/3/2027", useSavedDraft: true };
+  try {
+    let api = createSupabaseInstructorApi(client);
+    await assert.rejects(api.createClass(payload), /network failure/);
+    const reloaded = await import(`../js/api-supabase.js?draft-reload=${Date.now()}`);
+    api = reloaded.createSupabaseInstructorApi(client);
+    await assert.rejects(api.createClass({ ...payload, name: "Nội dung khác" }), /class_creation_request_conflict/);
+    assert.equal(requests.size, 1);
+    assert.ok(await api.getCreateClassDraft());
+    assert.equal((await api.createClass(payload)).classItem.id, "class-1");
+    assert.equal(await api.getCreateClassDraft(), null);
+    assert.equal((await api.createClass(payload)).classItem.id, "class-2");
+    assert.equal(requests.size, 2);
+
+    let releaseAuth;
+    waitForAuth = new Promise((resolve) => { releaseAuth = resolve; });
+    const discard = api.discardCreateClassDraft();
+    const competingSave = api.createClass(payload);
+    releaseAuth();
+    await Promise.all([discard, assert.rejects(competingSave, /class_request_busy/)]);
+    assert.equal(requests.size, 2);
+  } finally {
+    if (previousStorage === undefined) delete globalThis.sessionStorage;
+    else globalThis.sessionStorage = previousStorage;
+  }
+});
+
+test("createClass gộp lần gửi đang chờ xác thực dù yêu cầu đầu đã hoàn tất", async () => {
+  let resolveSecondAuth;
+  let resolveFirstRpc;
+  let notifyFirstRpc;
+  let notifySecondAuth;
+  let authCalls = 0;
+  const firstRpcStarted = new Promise((resolve) => { notifyFirstRpc = resolve; });
+  const secondAuthStarted = new Promise((resolve) => { notifySecondAuth = resolve; });
+  const profile = { data: { user: { id: "review-instructor" } }, error: null };
+  const client = createFakeSupabaseClient({
+    getUser: () => {
+      if (++authCalls !== 2) return profile;
+      notifySecondAuth();
+      return new Promise((resolve) => { resolveSecondAuth = resolve; });
+    },
+    rpc: {
+      create_class_atomic: () => {
+        if (authCalls > 1) {
+          return { data: { class: { id: "duplicate" }, students: [], sessions: [] }, error: null };
+        }
+        notifyFirstRpc();
+        return new Promise((resolve) => { resolveFirstRpc = resolve; });
+      },
+    },
+  });
+  const api = createSupabaseInstructorApi(client);
+  const payload = { name: "Lớp chờ xác thực", org: "Đơn vị mẫu", date: "26/11/2026" };
+  const first = api.createClass(payload);
+  await firstRpcStarted;
+  const second = api.createClass(payload);
+  await secondAuthStarted;
+  resolveFirstRpc({ data: { class: { id: "one-class" }, students: [], sessions: [] }, error: null });
+  assert.equal((await first).classItem.id, "one-class");
+  resolveSecondAuth(profile);
+  assert.equal((await second).classItem.id, "one-class");
+  assert.equal(client.calls.filter((call) => call.fnName === "create_class_atomic").length, 1);
+});
+
+
+test("createClass giữ khóa khi server trả kết quả thiếu class id và storage từ chối", async () => {
+  const original = globalThis.sessionStorage;
+  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: {
+    getItem() { throw new Error("denied"); }, setItem() { throw new Error("denied"); },
+  } });
+  let valid = false;
+  const client = createFakeSupabaseClient({ rpc: { create_class_atomic: ({ p_class, p_students, p_sessions }) => ({
+    data: { class: { ...(valid ? { id: "cls" } : {}), ...p_class }, students: p_students, sessions: p_sessions }, error: null,
+  }) } });
+  const api = createSupabaseInstructorApi(client);
+  const input = { name: "Lớp không storage", org: "Đơn vị", date: "12/3/2027" };
+  try {
+    await assert.rejects(api.createClass(input), /xác nhận/);
+    const first = client.calls.find((c) => c.fnName === "create_class_atomic").params.p_request_id;
+    valid = true;
+    await api.createClass(input);
+    assert.equal(client.calls.filter((c) => c.fnName === "create_class_atomic").at(-1).params.p_request_id, first);
+  } finally {
+    if (original === undefined) delete globalThis.sessionStorage;
+    else Object.defineProperty(globalThis, "sessionStorage", { configurable: true, writable: true, value: original });
+  }
+});
+
+test("createClass vẫn giữ khóa trong memory khi SHA-256 không khả dụng", async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  const randomUUID = globalThis.crypto.randomUUID.bind(globalThis.crypto);
+  Object.defineProperty(globalThis, "crypto", { configurable: true, value: {
+    randomUUID, subtle: { digest: async () => { throw new Error("unavailable"); } },
+  } });
+  let failing = true;
+  const client = createFakeSupabaseClient({ rpc: { create_class_atomic: ({ p_class, p_students, p_sessions }) =>
+    failing ? { data: null, error: { message: "network failure" } } :
+      { data: { class: { id: "cls", ...p_class }, students: p_students, sessions: p_sessions }, error: null },
+  } });
+  const api = createSupabaseInstructorApi(client);
+  const payload = { name: "Lớp thiếu digest", org: "Đơn vị", date: "12/3/2027" };
+  try {
+    await assert.rejects(api.createClass(payload), /network failure/);
+    const first = client.calls.find((c) => c.fnName === "create_class_atomic").params.p_request_id;
+    failing = false;
+    await api.createClass(payload);
+    assert.equal(client.calls.filter((c) => c.fnName === "create_class_atomic").at(-1).params.p_request_id, first);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "crypto", descriptor);
+    else delete globalThis.crypto;
+  }
+});
+
+test('practice CSV uses one validated class snapshot and fails closed on malformed or denied responses', async () => {
+  const rows=Array.from({length:1250},(_,i)=>({code:`S-${i}`,display_name:null,session_kind:null,recorded_on:null,module:null,level:null,outcome:null,main_errors:null}));
+  let data={class_id:'class-1',class_name:'Lớp',under18:true,rows}; let error=null; const calls=[];
+  const api=createSupabaseInstructorApi({rpc:async(name,args)=>{calls.push([name,args]);return {data,error};}});
+  const csv=await api.exportPracticeCsv('class-1');
+  assert.equal(csv.rows.length,1250); assert.equal(csv.rows.at(-1)[1],'S-1249');
+  assert.deepEqual(calls,[['export_practice_snapshot',{p_class_id:'class-1'}]]);
+  for (const invalid of [null,{}, {...data,class_id:'other'}, {...data,under18:'false'}, {...data,rows:[null]}, {...data,rows:[{code:'x'}]}]) {
+    data=invalid; await assert.rejects(api.exportPracticeCsv('class-1'));
+  }
+  error={message:'not_owner'}; await assert.rejects(api.exportPracticeCsv('class-1'),/not_owner/);
 });

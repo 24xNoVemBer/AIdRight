@@ -123,7 +123,10 @@ function startHeartbeatLoop(store) {
       if (!remote.getToken?.()) {
         return;
       }
-      const pendingCount = await remote.getPendingCount({ classId: session.classKey });
+      const pendingCount = await remote.getPendingCount({
+        sessionId: session.sessionId || session.classInfo?.sessionId || null,
+        classId: session.classKey,
+      });
       await remote.heartbeat({
         currentStudentId: session.turnInProgress ? session.activeLearner?.id || null : null,
         pendingCount,
@@ -664,12 +667,20 @@ export async function openStationSession(
       store.setRuntime(RUNTIME_STATION_SESSION, clone(session));
     }
 
-    // Nếu mở lại trạm của cùng lớp khi đang có mạng, tự đồng bộ các kết quả còn nằm chờ trên máy
+    // Nếu mở lại trạm của cùng buổi khi đang có mạng, tự đồng bộ các kết quả còn nằm chờ trên máy
     if (isStationOnline(store)) {
-      await remote.flushQueue({ classId: classInfo.classKey }).catch(() => {});
+      await remote
+        .flushQueue({
+          sessionId: classInfo.sessionId || null,
+          classId: classInfo.classKey,
+        })
+        .catch(() => {});
     }
 
-    const pendingCount = await remote.getPendingCount({ classId: classInfo.classKey });
+    const pendingCount = await remote.getPendingCount({
+      sessionId: classInfo.sessionId || null,
+      classId: classInfo.classKey,
+    });
     await remote.heartbeat({ currentStudentId: null, pendingCount }).catch(() => {});
     startHeartbeatLoop(store);
 
@@ -832,7 +843,10 @@ export async function getClassRoster(store, { classKey = null } = {}) {
       }
     }
 
-    const pendingCount = await remote.getPendingCount({ classId: effectiveInfo.classKey });
+    const pendingCount = await remote.getPendingCount({
+      sessionId: session.sessionId || effectiveInfo.sessionId || null,
+      classId: effectiveInfo.classKey,
+    });
 
     return {
       classInfo: effectiveInfo,
@@ -910,7 +924,10 @@ export async function selectStationLearner(store, learner, { classKey = null } =
 
   if (isLiveApiMode() && (session.live || getStationRemote().getToken?.())) {
     const remote = getStationRemote();
-    const pendingCount = await remote.getPendingCount({ classId: next.classKey });
+    const pendingCount = await remote.getPendingCount({
+      sessionId: next.sessionId || classInfo.sessionId || null,
+      classId: next.classKey,
+    });
     await remote
       .heartbeat({
         currentStudentId: safeLearner?.id || null,
@@ -977,7 +994,10 @@ export async function registerTempStudent(store, rawInput, { classKey = null } =
       classKey || "ctd-07-tap"
     );
 
-    const pendingCount = await remote.getPendingCount({ classId: classInfo.classKey });
+    const pendingCount = await remote.getPendingCount({
+      sessionId: session.sessionId || classInfo.sessionId || null,
+      classId: classInfo.classKey,
+    });
     await remote
       .heartbeat({
         currentStudentId: safeLearner?.id || null,
@@ -1102,15 +1122,19 @@ export async function recordStationTurnResult(store, turnPayload = {}, options =
       fps: turnPayload.result?.fps ? clone(turnPayload.result.fps) : { avg: null, min: null, throttled: false },
     };
 
+    const effectiveSessionId =
+      turnPayload.sessionId || session.sessionId || classInfo.sessionId || null;
+
     const record = {
       turnId: resultId,
+      sessionId: effectiveSessionId,
       classKey: classInfo.classKey,
       classCode: classInfo.classCode,
       stationNumber: session.stationNumber || 2,
       sessionKind: classInfo.sessionKind,
       sessionTitle: classInfo.sessionTitle,
       isAssessment,
-      includeInResearch,
+      includeInResearch: false,
       learnerId: learner.id,
       learnerLabel: learner.label,
       isTempLearner: Boolean(learner.isTemp),
@@ -1126,10 +1150,13 @@ export async function recordStationTurnResult(store, turnPayload = {}, options =
       dangerErrors: clone(sessionResultPayload.dangerErrors),
       metrics: clone(sessionResultPayload.metrics),
       synced: false,
+      persisted: false,
     };
 
     if (!online) {
-      await remote.enqueueResult({
+      const qRes = await remote.enqueueResult({
+        sessionId: effectiveSessionId,
+        sourceStationId: effectiveSessionId === session.sessionId ? session.stationId : null,
         classId: classInfo.classKey,
         studentId: learner.id,
         isTest: isAssessment,
@@ -1137,42 +1164,62 @@ export async function recordStationTurnResult(store, turnPayload = {}, options =
         meta: { learnerLabel: learner.label },
       });
       record.synced = false;
+      record.persisted = Boolean(qRes.queued && qRes.persisted !== false);
     } else {
       const sendRes = await remote.sendResult({
+        sessionId: effectiveSessionId,
         classId: classInfo.classKey,
         studentId: learner.id,
         isTest: isAssessment,
         result: sessionResultPayload,
+        captureMode: options.liveCapture === true ? "live" : null,
         meta: { learnerLabel: learner.label },
       });
       if (sendRes.ok) {
         record.synced = true;
+        record.persisted = true;
         if (sendRes.data && typeof sendRes.data.includeInResearch === "boolean") {
           record.includeInResearch = sendRes.data.includeInResearch;
         }
-        // Đồng bộ nốt hàng đợi cũ nếu trước đó bị mất mạng
+        // Đồng bộ nốt hàng đợi cũ của cùng buổi nếu trước đó bị mất mạng
         if (sendRes.pendingCount > 0) {
-          await remote.flushQueue({ classId: classInfo.classKey }).catch(() => {});
+          await remote
+            .flushQueue({
+              sessionId: effectiveSessionId,
+              classId: classInfo.classKey,
+            })
+            .catch(() => {});
         }
       } else {
         record.synced = false;
+        record.persisted = Boolean(sendRes.queued && sendRes.persisted !== false);
       }
     }
 
     if (store) {
-      await updateStationSession(store, (s) => {
-        const completed = new Set(s.completedLearnerIds || []);
-        completed.add(learner.id);
-        return {
+      if (record.synced || record.persisted) {
+        await updateStationSession(store, (s) => {
+          const completed = new Set(s.completedLearnerIds || []);
+          completed.add(learner.id);
+          return {
+            ...s,
+            turnInProgress: false,
+            completedLearnerIds: [...completed],
+            lastTurnRecord: record,
+          };
+        });
+      } else {
+        await updateStationSession(store, (s) => ({
           ...s,
           turnInProgress: false,
-          completedLearnerIds: [...completed],
-          lastTurnRecord: record,
-        };
-      });
+        }));
+      }
     }
 
-    const pendingCount = await remote.getPendingCount({ classId: classInfo.classKey });
+    const pendingCount = await remote.getPendingCount({
+      sessionId: effectiveSessionId,
+      classId: classInfo.classKey,
+    });
     if (online) {
       await remote.heartbeat({ currentStudentId: null, pendingCount }).catch(() => {});
     }
@@ -1256,29 +1303,8 @@ export async function reassignLastTurnLearner(store, newLearner) {
     includeInResearch: Boolean(classInfo.pilot && safeNew.consent !== false),
   };
 
-  if (isLiveApiMode() && (session.live || getStationRemote().getToken?.())) {
-    if (!prevRecord.synced) {
-      const remote = getStationRemote();
-      await remote.updateQueuedStudent(updatedRecord.turnId, safeNew.id, {
-        learnerLabel: safeNew.label,
-      });
-    }
-    if (store) {
-      await updateStationSession(store, (s) => {
-        const completed = new Set(
-          (s.completedLearnerIds || []).filter((id) => id !== prevRecord.learnerId)
-        );
-        completed.add(safeNew.id);
-        return {
-          ...s,
-          activeLearner: safeNew,
-          completedLearnerIds: [...completed],
-          lastTurnRecord: updatedRecord,
-        };
-      });
-    }
-    return clone(updatedRecord);
-  }
+  // Kể cả khi thiếu ACK, UUID và học viên ban đầu vẫn là bằng chứng để đối soát.
+  if (isLiveApiMode() && (session.live || getStationRemote().getToken?.())) return null;
 
   if (store) {
     const pendingMap = getPendingMap(store);
@@ -1317,14 +1343,25 @@ export async function reassignLastTurnLearner(store, newLearner) {
 /**
  * Lấy danh sách các lượt tập đang chờ gửi về lớp (storage bền vững ở live, store ở fixtures).
  */
-export async function getPendingStationResults(store, classKey = null) {
+export async function getPendingStationResults(store, classKey = null, options = {}) {
   if (isLiveApiMode()) {
     const remote = getStationRemote();
     const activeSession = store?.getRuntime?.(RUNTIME_STATION_SESSION, null);
     const effectiveKey = classKey || activeSession?.classKey || null;
-    const queued = await remote.getQueue({ classId: effectiveKey });
+    const effectiveSessionId =
+      options.sessionId ??
+      (activeSession?.sessionId && (!classKey || classKey === activeSession.classKey)
+        ? activeSession.sessionId
+        : null);
+    const getPending = typeof remote.getPendingQueue === "function" ? remote.getPendingQueue.bind(remote) : remote.getQueue.bind(remote);
+    const queued = await getPending({
+      sessionId: effectiveSessionId,
+      classId: effectiveSessionId ? null : effectiveKey,
+    });
+    if (queued === null) return null;
     return queued.map((item) => ({
       turnId: item.result?.id || item.id,
+      sessionId: item.sessionId || effectiveSessionId,
       classKey: item.classId || effectiveKey,
       learnerId: item.studentId,
       learnerLabel: item.meta?.learnerLabel || item.studentId,
@@ -1372,11 +1409,18 @@ export async function retrySyncPendingResults(store, options = {}) {
   if (isLiveApiMode()) {
     const { session } = await getStationSession(store);
     const classKey = options.classKey || (session.live ? session.classKey : null);
+    const sessionId = options.sessionId ?? (session.live ? session.sessionId : null);
     const online =
       typeof options.online === "boolean" ? options.online : isStationOnline(store);
     const remote = getStationRemote();
 
-    const currentQueue = await remote.getQueue({ classId: classKey });
+    const currentQueue = await remote.getQueue({
+      sessionId,
+      classId: sessionId ? null : classKey,
+    });
+    if (currentQueue === null) {
+      return { ok: false, error: "storage_read_failed", sentCount: 0, remainingCount: null };
+    }
     if (currentQueue.length === 0) {
       return { ok: true, sentCount: 0, remainingCount: 0 };
     }
@@ -1388,7 +1432,10 @@ export async function retrySyncPendingResults(store, options = {}) {
       };
     }
 
-    const res = await remote.flushQueue({ classId: classKey });
+    const res = await remote.flushQueue({
+      sessionId,
+      classId: sessionId ? null : classKey,
+    });
     await remote
       .heartbeat({
         currentStudentId: session.turnInProgress ? session.activeLearner?.id || null : null,
@@ -1399,7 +1446,8 @@ export async function retrySyncPendingResults(store, options = {}) {
     return {
       ok: Boolean(res.ok),
       sentCount: Number(res.sentCount || 0),
-      remainingCount: Number(res.remainingCount || 0),
+      remainingCount: res.remainingCount === null ? null : Number(res.remainingCount || 0),
+      ...(res.error ? { error: res.error } : {}),
     };
   }
 
@@ -1494,7 +1542,8 @@ export async function exitStationMode(store, { pin = null, forceWithPending = fa
   }
 
   const pending = await getPendingStationResults(store, session.classKey);
-  if (pending.length > 0 && !forceWithPending) {
+  if (pending === null && !forceWithPending) return { ok: false, reason: "storage_read_failed", pendingCount: null };
+  if (pending !== null && pending.length > 0 && !forceWithPending) {
     return {
       ok: false,
       reason: "pending_results",
@@ -1519,6 +1568,6 @@ export async function exitStationMode(store, { pin = null, forceWithPending = fa
 
   return {
     ok: true,
-    preservedPendingCount: pending.length,
+    preservedPendingCount: pending === null ? null : pending.length,
   };
 }

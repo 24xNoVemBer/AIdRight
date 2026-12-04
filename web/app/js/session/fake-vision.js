@@ -21,6 +21,10 @@ export const FAKE_SCENARIO_NAMES = Object.freeze([
   "nhac-tay",
 ]);
 
+export function isFakeVisionRequested(value) {
+  return String(value ?? "").trim() !== "" && value !== false && value !== "0" && value !== "false";
+}
+
 function makeVisionMessage(t, overrides = {}) {
   const personFound =
     overrides.person_found !== undefined ? Boolean(overrides.person_found) : true;

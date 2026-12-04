@@ -117,6 +117,8 @@ test("Mọi màn × trạng thái Gói 5 trong manifest.js đều dựng thành 
 test("B7: lỗi nguy hiểm luôn đặt lên đầu, 'So với lần trước' là thẻ riêng, mở khoá cấp mới theo spec, điều hướng đúng B1 và A1", async () => {
   const { root, store, router } = createTestEnv();
 
+  await store.setProgress("cpr", "duoi-nuoc", 1, { state: "done", pct: 100 }); // seed: đạt Cấp 1 -> mở Cấp 2
+
   // 1. Ghi phiên trước (71%) rồi ghi phiên chưa đạt có lỗi nguy hiểm (58%) vào store
   await store.addSessionResult({
     id: "prev-session",
@@ -135,7 +137,7 @@ test("B7: lỗi nguy hiểm luôn đặt lên đầu, 'So với lần trước' 
   });
 
   // Mở B7 Tóm tắt ngang không truyền ?state= -> đọc kết quả mới nhất từ store
-  await router.go("b7-tom-tat");
+  await router.go("b7-tom-tat", { id: "latest-danger-session" });
   assert.equal(root.textContent.includes("Có 1 lỗi nguy hiểm: nhấc nạn nhân lên"), true);
   assert.equal(root.textContent.includes("CHƯA ĐẠT"), true);
   // Bấm "Xem chi tiết" chuyển sang B7 chi tiết dọc của cùng phiên
@@ -193,7 +195,7 @@ test("B7: lỗi nguy hiểm luôn đặt lên đầu, 'So với lần trước' 
     id: "pass-cap2-unlock",
     unlockedLevel: null, // kiểm tra logic tự mở khoá cấp 3 theo spec
   });
-  await router.go("b7-ket-qua");
+  await router.go("b7-ket-qua", { id: "pass-cap2-unlock" });
 
   const unlockCard = root.querySelector('[data-section="unlock"]');
   assert.notEqual(unlockCard, null);
@@ -224,12 +226,53 @@ test("B7: lỗi nguy hiểm luôn đặt lên đầu, 'So với lần trước' 
     id: "bleed-cap1-complete",
     unlockedLevel: null,
   });
-  await router.go("b7-ket-qua");
+  await router.go("b7-ket-qua", { id: "bleed-cap1-complete" });
   const bleedUnlock = root.querySelector('[data-section="unlock"]');
   assert.notEqual(bleedUnlock, null);
   assert.equal(bleedUnlock.textContent.includes("Đã mở cấp 2"), true);
   assert.equal(store.getProgress("cam-mau", "mac-dinh", 2).state, "current");
 
+  router.stop();
+});
+
+test("B7: không lặp CTA khi kỹ năng được đề xuất chính là kỹ năng đang tập", async () => {
+  const { root, store, router } = createTestEnv();
+  await store.addSessionResult({
+    ...SAMPLE_RESULT_FAIL,
+    id: "same-recommended-skill",
+    skillId: "ep-dung-nhip",
+    recommendedSkill: {
+      module: "cpr",
+      level: 1,
+      skillId: "ep-dung-nhip",
+      label: "Ép đúng nhịp (cấp 1), khoảng 2 phút.",
+    },
+  });
+  await router.go("b7-ket-qua", { id: "same-recommended-skill" });
+
+  const labels = root.querySelectorAll(".result-actions button").map((button) => button.textContent.trim());
+  assert.deepEqual(labels.filter((label) => label.startsWith("Tập lại")), ["Tập lại"]);
+  router.stop();
+});
+
+test("B7: giữ CTA kỹ năng khi recommendation hợp lệ khác kỹ năng đang tập", async () => {
+  const { root, store, router } = createTestEnv();
+  await store.addSessionResult({
+    ...SAMPLE_RESULT_FAIL,
+    id: "different-recommended-skill",
+    skillId: "dat-tay",
+    recommendedSkill: {
+      module: "cpr",
+      level: 1,
+      skillId: "ep-dung-nhip",
+      label: "Ép đúng nhịp (cấp 1), khoảng 2 phút.",
+    },
+  });
+  await router.go("b7-ket-qua", { id: "different-recommended-skill" });
+
+  const labels = root.querySelectorAll(".result-actions button").map((button) => button.textContent.trim());
+  assert.ok(labels.includes("Tập lại"));
+  assert.ok(labels.includes("Tập lại kỹ năng này"));
   router.stop();
 });
 
@@ -256,7 +299,7 @@ test("B7 & A2: phiên bị gián đoạn không tính là chưa đạt và khôn
   assert.equal(store.getProgress("cpr", "duoi-nuoc", 2).pct, 60);
   assert.equal(store.getResults({ includeInterrupted: false }).length, 0);
 
-  await router.go("b7-ket-qua");
+  await router.go("b7-ket-qua", { id: "interrupted-call-1" });
   assert.equal(root.querySelector(".result-header__title").textContent, "Gián đoạn");
   assert.equal(
     root.textContent.includes("Nó không tính là chưa đạt và không tính vào tiến độ."),
@@ -319,7 +362,7 @@ test("A2 Tiến độ: trống hiện A2 trống; có kết quả thì nhóm the
   // Bấm vào dòng đó -> mở đúng màn B7 Kết quả của phiên "hist-bleed-yesterday"
   root.querySelector(".history-row").click();
   await new Promise((r) => setTimeout(r, 0));
-  assert.equal(router.getCurrentHash(), "#/b7-ket-qua?id=hist-bleed-yesterday");
+  assert.equal(router.getCurrentHash(), "#/b7-ket-qua?id=hist-bleed-yesterday&from=history&filter=cam-mau");
   assert.equal(root.textContent.includes("Cầm máu · Cấp 1 · Giữ ép liên tục"), true);
 
   router.stop();

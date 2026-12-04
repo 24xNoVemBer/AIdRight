@@ -1,14 +1,20 @@
 /**
  * Bộ điều phối âm thanh phiên tập B6:
  * 1. Tiếng bíp giữ nhịp 110 lần/phút bằng WebAudio (tự nhỏ lại khi đang đọc lời nhắc, tắt khi thổi / tạm dừng / lỗi).
- * 2. Đọc lời nhắc bằng speechSynthesis (ưu tiên giọng vi-VN), đúng nguyên văn chữ trên màn hình.
+ * 2. Đọc lời nhắc đúng nguyên văn chữ trên màn hình: ưu tiên giọng thu sẵn (voice-clips.js),
+ *    câu chưa thu hoặc clip lỗi thì dùng speechSynthesis (ưu tiên giọng vi-VN).
  * 3. Báo trạng thái đang đọc thoại để HUD B6 đồng bộ aria-live="off" tránh trình đọc màn hình đọc đè.
  *
  * An toàn tuyệt đối khi chạy trong môi trường Node (không có window / AudioContext / speechSynthesis).
  */
 
+import { voiceClipUrl } from "./voice-clips.js";
+
 const METRONOME_BPM = 110;
 const METRONOME_INTERVAL_MS = Math.round((60 * 1000) / METRONOME_BPM);
+
+// Cấp 3 chỉ còn âm thanh an toàn / vòng đời: lỗi nguy hiểm và các trạng thái này
+const L3_AUDIBLE_STATES = new Set(["mat-khung", "da-dung", "gian-doan", "may-nong"]);
 
 function resolveAudioContextClass(customClass) {
   if (typeof customClass === "function") {
@@ -53,9 +59,12 @@ function pickVietnameseVoice(synth) {
  *   rateWarnDelayMs?: number,
  *   repeatCooldownMs?: number,
  *   onSpeakingChange?: (speaking: boolean) => void,
+ *   onUnavailable?: () => void,
  *   AudioContextClass?: any,
  *   speechSynth?: any,
  *   SpeechUtteranceClass?: any,
+ *   AudioElementClass?: any,
+ *   clipUrlFn?: (text: string) => string | null,
  *   setIntervalFn?: typeof setInterval,
  *   clearIntervalFn?: typeof clearInterval,
  *   nowFn?: () => number
@@ -89,13 +98,29 @@ export function createSessionAudio(options = {}) {
         ? globalThis.SpeechSynthesisUtterance
         : null;
 
+  // Giọng thu sẵn: chỉ dùng khi có HTMLAudioElement (trình duyệt). Node/test không có Audio thì đi speechSynthesis.
+  const AudioElementCtor =
+    options.AudioElementClass !== undefined
+      ? options.AudioElementClass
+      : typeof globalThis.Audio === "function"
+        ? globalThis.Audio
+        : null;
+  const clipUrlFn = typeof options.clipUrlFn === "function" ? options.clipUrlFn : voiceClipUrl;
+
   const setTimer = options.setIntervalFn || globalThis.setInterval;
   const clearTimer = options.clearIntervalFn || globalThis.clearInterval;
   const nowFn = options.nowFn || (() => Date.now());
 
   let audioCtx = null;
+  let resumePending = false;
   let metronomeTimer = null;
   let metronomeRunning = false;
+  let metronomeUnavailable = false;
+  let speechUnavailable = false;
+  let activeUtterance = null;
+  let activeClip = null;
+  const clipQueue = [];
+  const failedClipUrls = new Set();
   let speaking = false;
   let destroyed = false;
   let beatCount = 0;
@@ -132,25 +157,47 @@ export function createSessionAudio(options = {}) {
         audioCtx = null;
       }
     }
-    if (audioCtx && audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
-      try {
-        const res = audioCtx.resume();
-        if (res && typeof res.catch === "function") {
-          res.catch(() => {});
-        }
-      } catch {
-        // iOS yêu cầu cử chỉ chạm trước khi resume
-      }
-    }
     return audioCtx;
   }
 
+  function reportMetronomeUnavailable() {
+    if (!destroyed && !metronomeUnavailable) {
+      metronomeUnavailable = true;
+      stopMetronome();
+      options.onUnavailable?.();
+    }
+  }
+
+  function tryResume(ctx, onFailure) {
+    if (resumePending) {
+      return;
+    }
+    try {
+      resumePending = true;
+      Promise.resolve(ctx.resume()).then(
+        () => { resumePending = false; },
+        () => {
+          resumePending = false;
+          onFailure();
+        }
+      );
+    } catch {
+      resumePending = false;
+      onFailure();
+    }
+  }
+
   function triggerBeep() {
-    if (destroyed || !metronomeEnabled || voiceVolume <= 0) {
+    if (destroyed || metronomeUnavailable || !metronomeEnabled || voiceVolume <= 0) {
       return false;
     }
     const ctx = ensureAudioContext();
-    if (!ctx || typeof ctx.createOscillator !== "function" || typeof ctx.createGain !== "function") {
+    if (!ctx || ctx.state === "closed" || typeof ctx.createOscillator !== "function" || typeof ctx.createGain !== "function") {
+      reportMetronomeUnavailable();
+      return false;
+    }
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+      tryResume(ctx, reportMetronomeUnavailable);
       return false;
     }
     try {
@@ -182,22 +229,19 @@ export function createSessionAudio(options = {}) {
       beatCount += 1;
       return true;
     } catch {
+      reportMetronomeUnavailable();
       return false;
     }
   }
 
   function startMetronome() {
-    if (destroyed || !metronomeEnabled || metronomeRunning) {
+    if (destroyed || metronomeUnavailable || !metronomeEnabled || voiceVolume <= 0 || metronomeTimer !== null) {
       return;
     }
-    metronomeRunning = true;
-    triggerBeep();
-    if (typeof setTimer === "function") {
+    metronomeRunning = triggerBeep();
+    if (!metronomeUnavailable && typeof setTimer === "function") {
       metronomeTimer = setTimer(() => {
-        if (!metronomeRunning || destroyed) {
-          return;
-        }
-        triggerBeep();
+        metronomeRunning = triggerBeep();
       }, METRONOME_INTERVAL_MS);
     }
   }
@@ -224,12 +268,127 @@ export function createSessionAudio(options = {}) {
       return false;
     }
 
+    const clipUrl = AudioElementCtor ? clipUrlFn(clean) : null;
+    if (clipUrl && !failedClipUrls.has(clipUrl)) {
+      lastSpokenText = clean;
+      lastSpokenAtMs = atMs;
+      if (priority) {
+        stopClips();
+        cancelSynth();
+      }
+      enqueueClip({ text: clean, url: clipUrl, priority, atMs });
+      return true;
+    }
+
+    if (speechUnavailable) {
+      return false;
+    }
     lastSpokenText = clean;
     lastSpokenAtMs = atMs;
-    spokenHistory.push({ text: clean, atMs, priority });
+    if (priority) {
+      stopClips();
+    }
+    return speakWithSynth(clean, { priority, atMs });
+  }
 
+  /**
+   * Chính sách khi có câu mới (không ưu tiên) trong lúc một clip đang phát.
+   * Câu ưu tiên (lỗi nguy hiểm) đã được speak() dừng mọi thứ trước khi gọi tới đây.
+   * @param {{ text: string, url: string, priority: boolean, atMs: number }} item
+   */
+  function enqueueClip(item) {
+    // Không cắt câu đang phát; chỉ giữ tối đa MỘT câu chờ — câu mới thay câu chờ đã cũ.
+    clipQueue.length = 0;
+    clipQueue.push(item);
+    if (!activeClip) {
+      playNextClip();
+    }
+  }
+
+  function playNextClip() {
+    const item = clipQueue.shift();
+    if (!item || destroyed) {
+      setSpeaking(false);
+      return;
+    }
+    let el;
+    try {
+      el = new AudioElementCtor(item.url);
+      el.volume = Math.max(0, Math.min(1, voiceVolume / 100));
+    } catch {
+      fallbackFromClip(item);
+      return;
+    }
+    activeClip = el;
+    let settled = false;
+    const finish = (failed) => {
+      if (settled || activeClip !== el) return;
+      settled = true;
+      activeClip = null;
+      if (failed) {
+        fallbackFromClip(item);
+      } else if (clipQueue.length) {
+        playNextClip();
+      } else {
+        setSpeaking(false);
+      }
+    };
+    el.onended = () => finish(false);
+    el.onerror = () => finish(true);
+    spokenHistory.push({ text: item.text, atMs: item.atMs, priority: item.priority, source: "clip" });
+    setSpeaking(true);
+    try {
+      const played = el.play();
+      if (played && typeof played.catch === "function") {
+        played.catch(() => finish(true));
+      }
+    } catch {
+      finish(true);
+    }
+  }
+
+  /** Clip lỗi (thiếu file, bị chặn tự phát...): đọc câu đó bằng giọng máy, không phát lại clip lỗi. */
+  function fallbackFromClip(item) {
+    failedClipUrls.add(item.url);
+    if (!speechUnavailable) {
+      speakWithSynth(item.text, { priority: item.priority, atMs: item.atMs });
+    }
+    if (clipQueue.length) {
+      playNextClip();
+    } else if (!activeUtterance) {
+      setSpeaking(false);
+    }
+  }
+
+  function stopClips() {
+    clipQueue.length = 0;
+    const el = activeClip;
+    activeClip = null;
+    if (el) {
+      try {
+        el.onended = null;
+        el.onerror = null;
+        el.pause();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function cancelSynth() {
+    if (synth && typeof synth.cancel === "function") {
+      try {
+        synth.cancel();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function speakWithSynth(clean, { priority = false, atMs = nowFn() } = {}) {
     if (!synth || typeof synth.speak !== "function") {
-      return true;
+      reportSpeechUnavailable();
+      return false;
     }
 
     try {
@@ -247,16 +406,40 @@ export function createSessionAudio(options = {}) {
         utter.voice = viVoice;
       }
 
-      utter.onstart = () => setSpeaking(true);
-      utter.onend = () => setSpeaking(false);
-      utter.onerror = () => setSpeaking(false);
+      utter.onstart = () => {
+        if (!destroyed && !speechUnavailable) {
+          activeUtterance = utter;
+          spokenHistory.push({ text: clean, atMs, priority });
+          setSpeaking(true);
+        }
+      };
+      utter.onend = () => {
+        if (activeUtterance === utter) {
+          activeUtterance = null;
+          if (!activeClip) setSpeaking(false);
+        }
+      };
+      utter.onerror = (event) => {
+        utter.onend();
+        if (event?.error !== "canceled" && event?.error !== "interrupted") {
+          reportSpeechUnavailable();
+        }
+      };
 
-      setSpeaking(true);
       synth.speak(utter);
-      return true;
+      return !speechUnavailable;
     } catch {
-      setSpeaking(false);
+      reportSpeechUnavailable();
       return false;
+    }
+  }
+
+  function reportSpeechUnavailable() {
+    if (!destroyed && !speechUnavailable) {
+      speechUnavailable = true;
+      activeUtterance = null;
+      setSpeaking(false);
+      options.onUnavailable?.();
     }
   }
 
@@ -270,6 +453,19 @@ export function createSessionAudio(options = {}) {
       return;
     }
     const atMs = typeof customNowMs === "number" ? customNowMs : nowFn();
+
+    // Cấp 3: không nhịp, không lời nhắc huấn luyện (I-OWN-4)
+    if (
+      viewState.level === 3 &&
+      viewState.status !== "danger" &&
+      !L3_AUDIBLE_STATES.has(viewState.stateKey)
+    ) {
+      stopMetronome();
+      rateWarnCode = null;
+      rateWarnSinceMs = null;
+      lastStateIdentity = ""; // lỗi nguy hiểm lặp lại vẫn phải đọc
+      return;
+    }
 
     // 1. Điều phối tiếng bíp 110 lần/phút
     if (viewState.metronomeActive && metronomeEnabled) {
@@ -335,16 +531,28 @@ export function createSessionAudio(options = {}) {
     }
     if (typeof patch.voiceVolume === "number") {
       voiceVolume = Math.max(0, Math.min(100, patch.voiceVolume));
+      if (voiceVolume === 0) {
+        stopMetronome();
+      }
     }
   }
 
   function unlock() {
-    ensureAudioContext();
+    if (!metronomeEnabled || metronomeUnavailable || voiceVolume <= 0) {
+      return;
+    }
+    const ctx = ensureAudioContext();
+    if (ctx?.state === "suspended" || ctx?.state === "interrupted") {
+      tryResume(ctx, () => {
+        if (metronomeTimer !== null) reportMetronomeUnavailable();
+      });
+    }
   }
 
   function destroy() {
     destroyed = true;
     stopMetronome();
+    stopClips();
     setSpeaking(false);
     if (synth && typeof synth.cancel === "function") {
       try {
@@ -385,6 +593,9 @@ export function createSessionAudio(options = {}) {
     },
     getBeatCount() {
       return beatCount;
+    },
+    hasUnavailableOutput() {
+      return metronomeUnavailable || speechUnavailable;
     },
     getSpokenHistory() {
       return [...spokenHistory];

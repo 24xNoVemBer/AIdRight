@@ -23,8 +23,11 @@ function resolveUserAgent(ctx) {
 
 function resolveMediaDevices(ctx) {
   if (ctx?.store && typeof ctx.store.getRuntime === "function") {
-    const runtimeDevices = ctx.store.getRuntime("cameraMediaDevices", undefined);
-    if (runtimeDevices !== undefined) {
+    // Sentinel: store.getRuntime(key, undefined) falls back to null (default param), which
+    // looked like "no camera" and skipped getUserMedia on real devices (QA-04 P1).
+    const NOT_SET = {};
+    const runtimeDevices = ctx.store.getRuntime("cameraMediaDevices", NOT_SET);
+    if (runtimeDevices !== NOT_SET) {
       return runtimeDevices;
     }
   }
@@ -56,6 +59,10 @@ export const a0cQuyenCameraScreen = {
   render(ctx = {}) {
     const activeState = resolveCameraScreenState(ctx);
     const nextScreenId = ctx?.params?.next || "home";
+    const promptCopy = A0C_CAMERA_CONTENT["xin-quyen"];
+    const nextParams = Object.fromEntries(
+      Object.entries(ctx?.params || {}).filter(([key]) => !["next", "state"].includes(key))
+    );
     let busy = false;
 
     const handleAllowOrRetry = async () => {
@@ -73,7 +80,7 @@ export const a0cQuyenCameraScreen = {
             });
           }
           if (typeof ctx.go === "function") {
-            await ctx.go(nextScreenId);
+            await ctx.go(nextScreenId, nextParams);
           }
           return;
         }
@@ -85,7 +92,7 @@ export const a0cQuyenCameraScreen = {
         }
         const deniedState = detectCameraDeniedState(resolveUserAgent(ctx));
         if (typeof ctx.go === "function") {
-          await ctx.go("a0c-quyen-camera", { state: deniedState });
+          await ctx.go("a0c-quyen-camera", { ...ctx.params, state: deniedState }, { replace: true });
         }
       } finally {
         busy = false;
@@ -100,13 +107,13 @@ export const a0cQuyenCameraScreen = {
         });
       }
       if (typeof ctx.go === "function") {
-        await ctx.go(nextScreenId);
+        await ctx.go(nextScreenId, nextParams);
       }
     };
 
     const handleOpenSettings = async () => {
       if (typeof ctx.go === "function") {
-        await ctx.go("a0c-quyen-camera", { state: "xin-quyen" });
+        await ctx.go("a0c-quyen-camera", { ...ctx.params, state: "xin-quyen" }, { replace: true });
       }
     };
 
@@ -145,13 +152,18 @@ export const a0cQuyenCameraScreen = {
                 size: "lg",
                 onClick: handleAllowOrRetry,
               }),
+              createButton({
+                label: promptCopy.skipLabel,
+                kind: "text",
+                size: "md",
+                onClick: handleSkip,
+              }),
             ]),
           ]),
         ]
       );
     }
 
-    const promptCopy = A0C_CAMERA_CONTENT["xin-quyen"];
     return el(
       "div",
       {
@@ -163,26 +175,28 @@ export const a0cQuyenCameraScreen = {
       },
       [
         el("main", { className: "onboard-screen", id: "main-content" }, [
-          el("div", { className: "onboard-stage" }, [
-            renderOnboardStageGraphic("a0c-quyen-camera", promptCopy.caption, 193),
+          el("div", { className: "onboard-stage onboard-stage--camera" }, [
+            renderOnboardStageGraphic("a0c-quyen-camera", promptCopy.caption, 420),
           ]),
-          el("div", { className: "onboard-copy" }, [
-            el("h1", { className: "onboard-title" }, promptCopy.title),
-            el("p", { className: "onboard-body" }, promptCopy.body),
-          ]),
-          el("div", { className: "onboard-actions" }, [
-            createButton({
-              label: promptCopy.allowLabel,
-              kind: "primary",
-              size: "lg",
-              onClick: handleAllowOrRetry,
-            }),
-            createButton({
-              label: promptCopy.skipLabel,
-              kind: "text",
-              size: "md",
-              onClick: handleSkip,
-            }),
+          el("div", { className: "onboard-sheet" }, [
+            el("div", { className: "onboard-copy" }, [
+              el("h1", { className: "onboard-title" }, promptCopy.title),
+              el("p", { className: "onboard-body" }, promptCopy.body),
+            ]),
+            el("div", { className: "onboard-actions" }, [
+              createButton({
+                label: promptCopy.allowLabel,
+                kind: "primary",
+                size: "lg",
+                onClick: handleAllowOrRetry,
+              }),
+              createButton({
+                label: promptCopy.skipLabel,
+                kind: "text",
+                size: "md",
+                onClick: handleSkip,
+              }),
+            ]),
           ]),
         ]),
       ]

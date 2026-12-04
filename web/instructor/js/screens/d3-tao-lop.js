@@ -9,6 +9,8 @@ import {
   createInput,
   createSelect,
   createButton,
+  createDialog,
+  openDialog,
 } from "../../../app/js/components/index.js";
 import {
   createInstructorShell,
@@ -43,6 +45,10 @@ export const d3TaoLopScreen = {
     };
     let under18Codes = [...defaults.under18Codes];
     let errors = { name: "", org: "" };
+    const useSavedDraft = typeof api.getCreateClassDraft === "function";
+    let hasPendingDraft = useSavedDraft && Boolean(await api.getCreateClassDraft().catch(() => null));
+    let saving = false;
+    let saveMessage = "";
 
     const shell = createInstructorShell({
       screenId: "d3-tao-lop",
@@ -53,12 +59,28 @@ export const d3TaoLopScreen = {
     const mainEl = shell.querySelector("#main-content");
 
     async function handleSave() {
-      const res = await api.createClass({
-        ...formValues,
-        under18,
-        under18Codes,
-        defaultCount: defaults.defaultAdultCount,
-      });
+      if (saving) return;
+      saving = true;
+      saveMessage = "";
+      let res;
+      try {
+        res = await api.createClass({
+          ...formValues,
+          under18,
+          under18Codes,
+          defaultCount: defaults.defaultAdultCount,
+          ...(useSavedDraft ? { useSavedDraft: true } : {}),
+        });
+      } catch (error) {
+        hasPendingDraft = useSavedDraft && Boolean(await api.getCreateClassDraft().catch(() => null));
+        saveMessage = error.message === "class_creation_request_conflict"
+          ? "Nội dung khác với yêu cầu đang chờ. Hãy nhập lại nội dung gốc hoặc kiểm tra danh sách lớp trước khi tạo yêu cầu mới."
+          : "Chưa xác nhận được lớp đã lưu. Hãy thử gửi lại yêu cầu với cùng nội dung.";
+        renderForm();
+        return;
+      } finally {
+        saving = false;
+      }
       if (!res.ok) {
         errors = {
           name: res.errors?.name || "",
@@ -202,6 +224,26 @@ export const d3TaoLopScreen = {
     }
 
     function renderForm() {
+      const newRequestDialog = hasPendingDraft ? createDialog({
+        title: "Bắt đầu yêu cầu tạo lớp mới?",
+        description: "Hãy kiểm tra danh sách lớp trước. Máy chủ có thể đã lưu lớp của yêu cầu đang chờ.",
+        cancelLabel: "Hủy",
+        confirmLabel: "Bắt đầu yêu cầu mới",
+        onConfirm: async () => {
+          if (saving) return;
+          saving = true;
+          try {
+            await api.discardCreateClassDraft();
+            hasPendingDraft = false;
+            saveMessage = "";
+          } catch {
+            saveMessage = "Không thể đổi yêu cầu. Hãy thử lại.";
+          } finally {
+            saving = false;
+          }
+          renderForm();
+        },
+      }) : null;
       const header = createPageHeader({
         title: "Tạo lớp",
         subtitle: "Lớp › Tạo lớp",
@@ -216,6 +258,12 @@ export const d3TaoLopScreen = {
               }
             },
           }),
+          ...(newRequestDialog ? [createButton({
+            label: "Tạo yêu cầu mới",
+            kind: "secondary",
+            fullWidth: false,
+            onClick: () => openDialog(newRequestDialog),
+          })] : []),
           createButton({
             label: "Lưu lớp",
             kind: "primary",
@@ -375,7 +423,11 @@ export const d3TaoLopScreen = {
         [leftCol, rightCol]
       );
 
-      mainEl.replaceChildren(header, formEl);
+      const notices = [];
+      if (saveMessage) notices.push(el("p", { role: "alert" }, saveMessage));
+      else if (hasPendingDraft) notices.push(el("p", { role: "status" }, "Có yêu cầu tạo lớp chưa được xác nhận. Dùng lại nội dung ban đầu để thử gửi."));
+      if (newRequestDialog) notices.push(newRequestDialog);
+      mainEl.replaceChildren(header, ...notices, formEl);
     }
 
     renderForm();

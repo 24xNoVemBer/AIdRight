@@ -10,6 +10,65 @@
 
 import { buildCsvDocument } from "./csv.js";
 
+// Chỉ giữ khóa của các yêu cầu tạo lớp chưa được xác nhận.
+const CREATE_REQUEST_PREFIX = "aidright:create-class:";
+const CREATE_REQUEST_SALT = `${CREATE_REQUEST_PREFIX}salt`;
+const createRequestMemory = new Map();
+const createRequestInFlight = new Map();
+let memorySalt = null;
+
+function createRequestUuid() {
+  if (typeof globalThis.crypto?.randomUUID === "function") return globalThis.crypto.randomUUID();
+  if (!globalThis.crypto?.getRandomValues) throw new Error("Không thể tạo mã yêu cầu an toàn.");
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function getCreateRequestStorage() {
+  try { return globalThis.sessionStorage || null; } catch { return null; }
+}
+
+async function createRequestIdentity(userId, args) {
+  const storage = getCreateRequestStorage();
+  let salt = memorySalt;
+  try { salt = storage?.getItem(CREATE_REQUEST_SALT) || salt; } catch { /* memory fallback */ }
+  if (!salt) salt = createRequestUuid();
+  memorySalt = salt;
+  try { storage?.setItem(CREATE_REQUEST_SALT, salt); } catch { /* memory fallback */ }
+  const material = JSON.stringify([salt, userId, args]);
+  if (!globalThis.crypto?.subtle) return { key: material, storage: null };
+  try {
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(material));
+    const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    return { key: CREATE_REQUEST_PREFIX + hex, storage };
+  } catch {
+    return { key: material, storage: null };
+  }
+}
+
+function readCreateRequestId(identity) {
+  let id = createRequestMemory.get(identity.key);
+  try { id = identity.storage?.getItem(identity.key) || id; } catch { /* memory fallback */ }
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id || "") ? id : null;
+}
+
+function getCreateRequestId(identity) {
+  const id = readCreateRequestId(identity) || createRequestUuid();
+  createRequestMemory.set(identity.key, id);
+  try { identity.storage?.setItem(identity.key, id); } catch { /* memory fallback */ }
+  return id;
+}
+
+function clearCreateRequest(identity, id) {
+  if (createRequestMemory.get(identity.key) === id) createRequestMemory.delete(identity.key);
+  try {
+    if (identity.storage?.getItem(identity.key) === id) identity.storage.removeItem(identity.key);
+  } catch { /* memory fallback */ }
+}
+
 const DEFAULT_QR_HELP_TEXT = "Quét bằng app để mở trạm. Mã hết hạn sau 10 phút.";
 
 const CONTROL_NOTE = Object.freeze({
@@ -454,8 +513,85 @@ export function createSupabaseInstructorApi(client) {
   }
 
   // Giữ mã QR vừa tạo trong bộ nhớ phiên để cấp cho D4 (máy chủ chỉ lưu hash). Không bao giờ log.
-  const qrCacheByClass = new Map();
   const qrCacheBySession = new Map();
+  const pendingClassSubmissions = new Map();
+  let draftMutationInFlight = false;
+
+  async function classSubmissionOwner() {
+    const result = client.auth?.getUser
+      ? await client.auth.getUser()
+      : await client.auth?.getSession?.();
+    assertNoError(result?.error, "Không thể xác thực giảng viên.");
+    const id = result?.data?.user?.id || result?.data?.session?.user?.id;
+    if (!id) throw new Error("Không thể xác thực giảng viên.");
+    return id;
+  }
+
+  async function classDraftIdentity() {
+    const owner = await classSubmissionOwner();
+    return { key: `${CREATE_REQUEST_PREFIX}draft:${owner}`, storage: getCreateRequestStorage() };
+  }
+
+  async function mutateClassDraft(action) {
+    if (draftMutationInFlight) throw new Error("class_request_busy");
+    draftMutationInFlight = true;
+    try {
+      return await action(await classDraftIdentity());
+    } finally {
+      draftMutationInFlight = false;
+    }
+  }
+
+  async function sendClassCreation(args, requestId) {
+    const { data, error } = await client.rpc("create_class_atomic", { ...args, p_request_id: requestId });
+    assertNoError(error, "Không thể tạo lớp mới.");
+    const created = unwrapSingleRow(data);
+    if (!created?.class?.id || !Array.isArray(created.students) || !Array.isArray(created.sessions)) {
+      throw new Error("Không thể xác nhận kết quả tạo lớp.");
+    }
+    return created;
+  }
+
+  function submitClass(args) {
+    // Register before auth and digest so an overlapping submit retains the
+    // first response even if its own auth check finishes after that response.
+    const payload = JSON.stringify(args);
+    const pending = pendingClassSubmissions.get(payload) || new Set();
+    const earlier = Array.from(pending);
+    const owner = classSubmissionOwner();
+    const response = (async () => {
+      const userId = await owner;
+      for (const previous of earlier) {
+        if (await previous.owner.catch(() => null) === userId) {
+          return previous.response;
+        }
+      }
+
+      const identity = await createRequestIdentity(userId, args);
+      const existing = createRequestInFlight.get(identity.key);
+      if (existing) return existing;
+
+      const requestId = getCreateRequestId(identity);
+      const request = (async () => {
+        const created = await sendClassCreation(args, requestId);
+        clearCreateRequest(identity, requestId);
+        return created;
+      })();
+      createRequestInFlight.set(identity.key, request);
+      try {
+        return await request;
+      } finally {
+        createRequestInFlight.delete(identity.key);
+      }
+    })();
+    const submission = { owner, response };
+    pending.add(submission);
+    pendingClassSubmissions.set(payload, pending);
+    return response.finally(() => {
+      pending.delete(submission);
+      if (pending.size === 0) pendingClassSubmissions.delete(payload);
+    });
+  }
   let cachedInstructor = null;
 
   async function resolveCurrentUserId() {
@@ -509,17 +645,12 @@ export function createSupabaseInstructorApi(client) {
     return { orgByInstructorId, orgNameById };
   }
 
-  function storeQrCache(classId, sessionId, qrToken, qrExpiresAt, seq) {
+  function storeQrCache(sessionId, qrToken, qrExpiresAt, seq) {
     const entry = {
-      classId,
-      sessionId,
       qrToken,
       qrExpiresAt: qrExpiresAt || null,
       qrSeq: seq,
     };
-    if (classId) {
-      qrCacheByClass.set(classId, entry);
-    }
     if (sessionId) {
       qrCacheBySession.set(sessionId, entry);
     }
@@ -529,10 +660,6 @@ export function createSupabaseInstructorApi(client) {
   async function resolveLiveSessionId(classId, explicitSessionId = null) {
     if (explicitSessionId) {
       return explicitSessionId;
-    }
-    const cached = qrCacheByClass.get(classId);
-    if (cached?.sessionId) {
-      return cached.sessionId;
     }
     const { data, error } = await client
       .from("class_sessions")
@@ -661,7 +788,6 @@ export function createSupabaseInstructorApi(client) {
 
   return {
     reset() {
-      qrCacheByClass.clear();
       qrCacheBySession.clear();
       cachedInstructor = null;
     },
@@ -806,20 +932,41 @@ export function createSupabaseInstructorApi(client) {
       const clsSessions = Array.isArray(sessionsRes?.data) ? sessionsRes.data : [];
       const sessionIds = clsSessions.map((s) => s.id);
       let clsTurns = [];
+      let turnsReadable = true;
       if (sessionIds.length > 0) {
         const turnsRes = await client
           .from("turn_results")
           .select("id, class_session_id, student_id, outcome, module, level, is_test, recorded_at, payload")
           .in("class_session_id", sessionIds);
         clsTurns = Array.isArray(turnsRes?.data) ? turnsRes.data : [];
+        turnsReadable = !turnsRes.error;
       }
 
-      return buildClassObject(clsRow, {
+      const detail = buildClassObject(clsRow, {
         orgName: orgByInstructorId.get(clsRow.instructor_id) || "",
         sessions: clsSessions,
         students: clsStudents,
         turns: clsTurns,
       });
+      const canDeleteDraft = !sessionsRes.error && turnsReadable && clsRow.status === "open" &&
+        clsTurns.length === 0 && clsSessions.every((session) =>
+          session.status === "chua-bat-dau" && !session.started_at && !session.ended_at);
+      return { ...detail, canDeleteDraft };
+    },
+
+    async manageClassLifecycle(classId, action) {
+      const { data, error } = await client.rpc("manage_class_lifecycle", {
+        p_class_id: classId,
+        p_action: action,
+      });
+      if (error?.message === "class_session_active") {
+        throw new Error("Hãy kết thúc buổi học đang diễn ra trước khi lưu trữ lớp.");
+      }
+      if (error?.message === "class_not_draft") {
+        throw new Error("Lớp có hoạt động cần giữ lại. Bạn có thể lưu trữ lớp.");
+      }
+      if (error) throw new Error("Không thể cập nhật trạng thái lớp.");
+      return data;
     },
 
     async getCreateClassDefaults() {
@@ -858,6 +1005,17 @@ export function createSupabaseInstructorApi(client) {
       };
     },
 
+    async getCreateClassDraft() {
+      return readCreateRequestId(await classDraftIdentity());
+    },
+
+    async discardCreateClassDraft() {
+      return mutateClassDraft((identity) => {
+        const id = readCreateRequestId(identity);
+        if (id) clearCreateRequest(identity, id);
+      });
+    },
+
     async createClass(payload = {}) {
       const name = String(payload.name || "").trim();
       const org = String(payload.org || "").trim();
@@ -882,27 +1040,15 @@ export function createSupabaseInstructorApi(client) {
       const stationCount = Number.isFinite(rawStationCount)
         ? Math.min(6, Math.max(1, Math.round(rawStationCount)))
         : 1;
-      const instructorId = await resolveCurrentUserId();
-
       const classInsert = {
-        ...(instructorId ? { instructor_id: instructorId } : {}),
         name,
         kind,
         under18,
-        status: "open",
         assigned_module: assignedModule,
         assigned_level: assignedLevel,
         assigned_prop: assignedProp,
         station_count: stationCount,
       };
-
-      const { data: createdRaw, error: classErr } = await client
-        .from("classes")
-        .insert(classInsert)
-        .select()
-        .single();
-      assertNoError(classErr, "Không thể tạo lớp mới.");
-      const createdClass = unwrapSingleRow(createdRaw);
 
       let studentRowsToInsert = [];
       if (under18) {
@@ -917,7 +1063,6 @@ export function createSupabaseInstructorApi(client) {
           if (!seenCodes.has(code)) {
             seenCodes.add(code);
             studentRowsToInsert.push({
-              class_id: createdClass.id,
               code,
               is_temp: false,
             });
@@ -929,21 +1074,10 @@ export function createSupabaseInstructorApi(client) {
           .map((l) => l.trim())
           .filter(Boolean);
         studentRowsToInsert = lines.map((displayName, idx) => ({
-          class_id: createdClass.id,
           code: `HV-${String(idx + 1).padStart(2, "0")}`,
           display_name: displayName,
           is_temp: false,
         }));
-      }
-
-      let insertedStudents = [];
-      if (studentRowsToInsert.length > 0) {
-        const { data: stuData, error: stuErr } = await client
-          .from("students")
-          .insert(studentRowsToInsert)
-          .select();
-        assertNoError(stuErr, "Không thể lưu danh sách học viên.");
-        insertedStudents = Array.isArray(stuData) ? stuData : studentRowsToInsert;
       }
 
       const baseDate = payload.date || formatDateObjToUi(new Date());
@@ -968,19 +1102,27 @@ export function createSupabaseInstructorApi(client) {
             ]
           : [{ kind: "tap", scheduled_on: parseUiDateToIso(baseDate) }];
 
-      const sessionRowsToInsert = sessionDefs.map((s) => ({
-        class_id: createdClass.id,
-        kind: s.kind,
-        scheduled_on: s.scheduled_on,
-        status: "chua-bat-dau",
-      }));
-
-      const { data: sessData, error: sessErr } = await client
-        .from("class_sessions")
-        .insert(sessionRowsToInsert)
-        .select();
-      assertNoError(sessErr, "Không thể tạo lịch buổi học.");
-      const insertedSessions = Array.isArray(sessData) ? sessData : sessionRowsToInsert;
+      const args = {
+        p_class: classInsert,
+        p_students: studentRowsToInsert,
+        p_sessions: sessionDefs,
+      };
+      let created;
+      if (payload.useSavedDraft === true) {
+        created = await mutateClassDraft(async (identity) => {
+          const requestId = getCreateRequestId(identity);
+          const result = await sendClassCreation(args, requestId);
+          clearCreateRequest(identity, requestId);
+          return result;
+        });
+      } else if (payload.requestId !== undefined) {
+        created = await sendClassCreation(args, payload.requestId);
+      } else {
+        created = await submitClass(args);
+      }
+      const createdClass = created.class;
+      const insertedStudents = created.students;
+      const insertedSessions = created.sessions;
 
       const classItem = buildClassObject(createdClass, {
         orgName: org,
@@ -1002,14 +1144,14 @@ export function createSupabaseInstructorApi(client) {
       const rpcRow = unwrapSingleRow(data) || {};
       const qrToken = rpcRow.qr_token || "";
       const qrExpiresAt = rpcRow.qr_expires_at || null;
-      const cacheEntry = storeQrCache(classId, sessionId, qrToken, qrExpiresAt, 1);
+      const cacheEntry = storeQrCache(sessionId, qrToken, qrExpiresAt, 1);
 
       const cls = await this.getClassDetail(classId);
       return {
         ...(cls || { id: classId }),
         classId,
         sessionId,
-        qrSeed: cacheEntry.qrToken || sessionId,
+        qrSeed: cacheEntry.qrToken || null,
         qrSeq: cacheEntry.qrSeq,
         qrExpiresAt: cacheEntry.qrExpiresAt,
         qrHelpText: DEFAULT_QR_HELP_TEXT,
@@ -1025,7 +1167,6 @@ export function createSupabaseInstructorApi(client) {
         assertNoError(error, "Không thể kết thúc buổi học.");
         qrCacheBySession.delete(sessionId);
       }
-      qrCacheByClass.delete(classId);
       return this.getClassDetail(classId);
     },
 
@@ -1043,20 +1184,13 @@ export function createSupabaseInstructorApi(client) {
       const moduleShort = mapDbModuleToShortUi(clsRow?.assigned_module);
       const levelNum = clsRow?.assigned_level || 2;
 
-      const sessionId = session?.id || qrCacheByClass.get(classId)?.sessionId || null;
-      const cachedQr =
-        (sessionId && qrCacheBySession.get(sessionId)) || qrCacheByClass.get(classId) || null;
-      if (sessionId && cachedQr && !qrCacheByClass.has(classId)) {
-        storeQrCache(classId, sessionId, cachedQr.qrToken, cachedQr.qrExpiresAt, cachedQr.qrSeq);
-      } else if (sessionId && !cachedQr) {
-        storeQrCache(
-          classId,
-          sessionId,
-          "",
-          session?.qr_expires_at || session?.qrExpiresAt || null,
-          1
-        );
-      }
+      const sessionId = session?.id || null;
+      const qrExpiresAt = session?.qr_expires_at || session?.qrExpiresAt || null;
+      const cachedQr = qrCacheBySession.get(sessionId);
+      const expiresAt = Date.parse(qrExpiresAt);
+      const qrSeed = expiresAt > Date.now() && expiresAt === Date.parse(cachedQr?.qrExpiresAt)
+        ? cachedQr.qrToken || null
+        : null;
 
       const rawStudents = Array.isArray(view.students) ? view.students : [];
       const studentNameByCode = new Map();
@@ -1158,10 +1292,9 @@ export function createSupabaseInstructorApi(client) {
         title: `${className} · Buổi ${sessionKindLabel}${sessionDateShort ? ` ${sessionDateShort}` : ""}`,
         subtitle: `Lớp › ${className} › Buổi học · tự làm mới mỗi 10 giây`,
         lessonHeading: `Học viên · bài: ${moduleShort} cấp ${levelNum}`,
-        qrSeed: cachedQr?.qrToken || sessionId || classId,
+        qrSeed,
         qrSeq: cachedQr?.qrSeq || 1,
-        qrExpiresAt:
-          cachedQr?.qrExpiresAt || session?.qr_expires_at || session?.qrExpiresAt || null,
+        qrExpiresAt,
         qrHelpText: DEFAULT_QR_HELP_TEXT,
         stations,
         students,
@@ -1183,14 +1316,13 @@ export function createSupabaseInstructorApi(client) {
       const rpcRow = unwrapSingleRow(data) || {};
       const qrToken = rpcRow.qr_token || "";
       const qrExpiresAt = rpcRow.qr_expires_at || null;
-      const prevSeq =
-        qrCacheBySession.get(sessionId)?.qrSeq || qrCacheByClass.get(classId)?.qrSeq || 1;
-      const nextEntry = storeQrCache(classId, sessionId, qrToken, qrExpiresAt, prevSeq + 1);
+      const prevSeq = qrCacheBySession.get(sessionId)?.qrSeq || 1;
+      const nextEntry = storeQrCache(sessionId, qrToken, qrExpiresAt, prevSeq + 1);
 
       return {
         classId,
         sessionId,
-        qrSeed: nextEntry.qrToken || sessionId,
+        qrSeed: nextEntry.qrToken || null,
         qrSeq: nextEntry.qrSeq,
         qrExpiresAt: nextEntry.qrExpiresAt,
         qrHelpText: DEFAULT_QR_HELP_TEXT,
@@ -1203,17 +1335,16 @@ export function createSupabaseInstructorApi(client) {
 
     async resolveTempStudent(
       classId,
-      { tempId = "", mode = "merge", targetStudentId = "" } = {}
+      { tempId = "", mode = "merge", targetStudentId = "", reason = "" } = {}
     ) {
       if (!tempId) {
         return { ok: false, error: "Không tìm thấy tên tạm cần ghép." };
       }
 
       if (mode === "add_new") {
-        const { error } = await client
-          .from("students")
-          .update({ is_temp: false })
-          .eq("id", tempId);
+        const { error } = await client.rpc("promote_temp_student", {
+          p_student_id: tempId,
+        });
         if (error) {
           return { ok: false, error: error.message || "Không thể thêm học viên mới." };
         }
@@ -1225,9 +1356,15 @@ export function createSupabaseInstructorApi(client) {
         return { ok: false, error: "Vui lòng chọn học viên trong danh sách lớp." };
       }
 
+      const mergeReason = String(reason || "").trim();
+      if (!mergeReason || mergeReason.length > 200) {
+        return { ok: false, error: "Vui lòng nhập lý do ghép, tối đa 200 ký tự." };
+      }
+
       const { error } = await client.rpc("resolve_temp_student", {
         p_temp_id: tempId,
         p_target_id: targetStudentId,
+        p_reason: mergeReason,
       });
       if (error) {
         return { ok: false, error: error.message || "Không thể ghép tên tạm." };
@@ -1360,31 +1497,23 @@ export function createSupabaseInstructorApi(client) {
     },
 
     async markConsentSubmitted(classId, studentId, dateStr = null) {
-      const clsRow = await loadClassRow(classId);
-      if (!clsRow || !studentId) {
+      if (!studentId) {
+        return null;
+      }
+      const targetClassId = classId || (await loadClassRow(null))?.id || null;
+      if (!targetClassId) {
         return null;
       }
 
-      const isoDate = parseUiDateToIso(dateStr || formatDateObjToUi(new Date()));
-      const consentPayload = clsRow.under18
-        ? {
-            student_id: studentId,
-            school_on: isoDate,
-            parent_on: isoDate,
-            withdrawn_at: null,
-          }
-        : {
-            student_id: studentId,
-            adult_on: isoDate,
-            withdrawn_at: null,
-          };
-
-      const { error } = await client
-        .from("consents")
-        .upsert(consentPayload, { onConflict: "student_id" });
+      const submittedOn = parseUiDateToIso(dateStr || formatDateObjToUi(new Date()));
+      const { error } = await client.rpc("submit_consent", {
+        p_class_id: targetClassId,
+        p_student_id: studentId,
+        p_submitted_on: submittedOn,
+      });
       assertNoError(error, "Không thể ghi nhận phiếu đồng ý.");
 
-      return this.getConsentList(clsRow.id);
+      return this.getConsentList(targetClassId);
     },
 
     async withdrawConsent(classId, studentId) {
@@ -1394,21 +1523,70 @@ export function createSupabaseInstructorApi(client) {
       const { error } = await client.rpc("withdraw_consent", {
         p_student_id: studentId,
       });
-      assertNoError(error, "Không thể rút đồng ý và xoá dữ liệu nghiên cứu.");
+      assertNoError(error, "Không thể rút đồng ý nghiên cứu.");
 
       return this.getConsentList(classId);
     },
 
-    async exportPracticeCsv(classId) {
-      const clsRow = await loadClassRow(classId);
-      const targetId = clsRow?.id || classId;
-      const className = clsRow?.name || String(classId || "lop");
-      const isUnder18 = Boolean(clsRow?.under18);
-
-      const { data, error } = await client.rpc("export_practice_rows", {
-        p_class_id: targetId,
+    async reconcilePendingResults(classId, items, reason) {
+      const { data, error } = await client.rpc("reconcile_pending_results", {
+        p_class_id: classId,
+        p_items: items,
+        p_reason: reason,
       });
+      assertNoError(error, "Không thể đối soát lượt chưa xác nhận.");
+      return data;
+    },
+
+    async assessOfflineRecovery(classId, items, reason) {
+      const { data, error } = await client.rpc("assess_offline_recovery", {
+        p_class_id: classId,
+        p_items: items,
+        p_reason: reason,
+      });
+      assertNoError(error, "Không thể đối soát lượt chưa xác nhận.");
+      return data;
+    },
+
+    async reviewOfflineRecovery(classId, item, fingerprint, decision, evidenceType, reason) {
+      const { data, error } = await client.rpc("review_offline_recovery", {
+        p_class_id: classId, p_item: item, p_fingerprint: fingerprint,
+        p_decision: decision, p_evidence_type: evidenceType, p_reason: reason,
+      });
+      if (error) {
+        const denials = ["review_window_expired", "review_not_eligible", "fingerprint_mismatch", "result_id_conflict", "assessment_required", "not_owner", "reason_required", "evidence_required"];
+        if (["22023", "23505", "42501"].includes(error.code) && denials.includes(error.message)) {
+          throw Object.assign(new Error(error.message), {reviewDenial:error.message});
+        }
+        throw new Error(error.message || "Không thể xử lý lượt chờ.");
+      }
+      return data;
+    },
+
+    async logout() {
+      const { error } = await client.auth.signOut({scope:"local"});
+      assertNoError(error, "Không thể đăng xuất.");
+      cachedInstructor = null;
+      qrCacheBySession.clear();
+    },
+
+    async exportPracticeCsv(classId) {
+      const { data: snapshot, error } = await client.rpc("export_practice_snapshot", { p_class_id: classId });
       assertNoError(error, "Không thể xuất bản ghi luyện tập.");
+      const fields = ["code", "display_name", "session_kind", "recorded_on", "module", "level", "outcome", "main_errors"];
+      const validRow = (row) => row && typeof row === "object" && !Array.isArray(row) &&
+        fields.every((key) => Object.hasOwn(row, key)) && typeof row.code === "string" &&
+        ["display_name", "session_kind", "recorded_on", "module", "outcome", "main_errors"].every((key) => row[key] === null || typeof row[key] === "string") &&
+        (row.level === null || Number.isInteger(row.level));
+      if (!snapshot || snapshot.class_id !== classId || typeof snapshot.class_name !== "string" ||
+          typeof snapshot.under18 !== "boolean" || !Array.isArray(snapshot.rows) || !snapshot.rows.every(validRow) ||
+          new Set(snapshot.rows.map((row) => row.code)).size !== snapshot.rows.length ||
+          (snapshot.under18 && snapshot.rows.some((row) => row.display_name !== null))) {
+        throw new Error("Không thể xuất bản ghi luyện tập đầy đủ.");
+      }
+      const className = snapshot.class_name;
+      const isUnder18 = snapshot.under18;
+      const rpcRows = snapshot.rows;
 
       const headers = [
         "Lớp",
@@ -1419,7 +1597,6 @@ export function createSupabaseInstructorApi(client) {
         "Các lỗi còn mắc",
       ];
 
-      const rpcRows = Array.isArray(data) ? data : [];
       const rows = rpcRows.map((r) => {
         let achieved = "Chưa tập";
         if (r.outcome === "pass" && r.level) {
@@ -1452,20 +1629,15 @@ export function createSupabaseInstructorApi(client) {
     },
 
     async exportResearchCsv(classId = null) {
-      let targetClasses = [];
-      if (classId) {
-        const clsRow = await loadClassRow(classId);
-        if (clsRow) {
-          targetClasses = [clsRow];
-        }
-      } else {
-        const { data: allClasses, error } = await client
-          .from("classes")
-          .select("id, name, kind, under18");
-        assertNoError(error, "Không tải được danh sách lớp để xuất dữ liệu nghiên cứu.");
-        targetClasses = (Array.isArray(allClasses) ? allClasses : []).filter(
-          (c) => c.kind === "thi-diem-can-thiep" || c.kind === "thi-diem-doi-chung"
-        );
+      const { data: snapshot, error } = await client.rpc("export_research_snapshot", {
+        p_class_id: classId,
+      });
+      assertNoError(error, "Không thể xuất dữ liệu nghiên cứu.");
+      const expectedScope = classId ? "class" : "all_owned_pilot_classes";
+      const exportedAt = snapshot?.exported_at;
+      if (snapshot?.scope !== expectedScope || typeof exportedAt !== "string" ||
+          !Number.isFinite(Date.parse(exportedAt)) || !Array.isArray(snapshot.rows)) {
+        throw new Error("Không thể xác nhận snapshot nghiên cứu.");
       }
 
       const headers = [
@@ -1475,60 +1647,48 @@ export function createSupabaseInstructorApi(client) {
         "Kiểm tra trước",
         "Kiểm tra sau",
         "Kiểm tra sau 2 tuần",
+        "Thời điểm xuất (UTC)",
+        "Phạm vi xuất",
       ];
-
-      const rows = [];
-      for (const cls of targetClasses) {
-        const { data, error } = await client.rpc("export_research_rows", {
-          p_class_id: cls.id,
-        });
-        assertNoError(error, "Không thể xuất dữ liệu nghiên cứu.");
-
-        const byParticipant = new Map();
-        for (const r of Array.isArray(data) ? data : []) {
-          const ref = r.participant_ref;
-          if (!ref) {
-            continue;
-          }
-          if (!byParticipant.has(ref)) {
-            byParticipant.set(ref, {
-              participantRef: ref,
-              groupLabel:
-                r.study_group === "doi-chung"
-                  ? "Thí điểm – đối chứng"
-                  : "Thí điểm – can thiệp",
-              className: cls.name,
-              pre: null,
-              post: null,
-              delayed: null,
-            });
-          }
-          const bucket = byParticipant.get(ref);
-          if (r.session_kind === "kiem-tra-truoc") {
-            bucket.pre = r;
-          } else if (r.session_kind === "kiem-tra-sau") {
-            bucket.post = r;
-          } else if (r.session_kind === "kiem-tra-sau-2-tuan") {
-            bucket.delayed = r;
-          }
+      const scopeLabel = classId ? "Lớp đã chọn" : "Các lớp thí điểm do giảng viên phụ trách";
+      const buckets = new Map();
+      for (const row of snapshot.rows) {
+        if (!row.participant_ref || !row.class_ref || typeof row.class_name !== "string") {
+          throw new Error("Snapshot nghiên cứu thiếu dữ liệu định danh phạm vi.");
         }
-
-        for (const entry of byParticipant.values()) {
-          rows.push([
-            entry.participantRef,
-            entry.groupLabel,
-            entry.className,
-            formatResearchMetricCell(entry.pre),
-            formatResearchMetricCell(entry.post),
-            formatResearchMetricCell(entry.delayed),
-          ]);
+        const key = `${row.class_ref}:${row.participant_ref}`;
+        if (!buckets.has(key)) {
+          buckets.set(key, {
+            participantRef: row.participant_ref,
+            groupLabel: row.study_group === "doi-chung" ? "Thí điểm – đối chứng" : "Thí điểm – can thiệp",
+            className: row.class_name,
+            pre: null,
+            post: null,
+            delayed: null,
+          });
         }
+        const bucket = buckets.get(key);
+        if (row.session_kind === "kiem-tra-truoc") bucket.pre = row;
+        else if (row.session_kind === "kiem-tra-sau") bucket.post = row;
+        else if (row.session_kind === "kiem-tra-sau-2-tuan") bucket.delayed = row;
       }
-
+      const rows = Array.from(buckets.values(), (entry) => [
+        entry.participantRef,
+        entry.groupLabel,
+        entry.className,
+        formatResearchMetricCell(entry.pre),
+        formatResearchMetricCell(entry.post),
+        formatResearchMetricCell(entry.delayed),
+        exportedAt,
+        scopeLabel,
+      ]);
+      const fileTime = new Date(exportedAt).toISOString().replace(/[:.]/g, "-");
       return {
-        filename: "du-lieu-nghien-cuu-an-danh.csv",
+        filename: `du-lieu-nghien-cuu-an-danh-${expectedScope}-${fileTime}.csv`,
         headers,
         rows,
+        exportedAt,
+        scope: expectedScope,
         content: buildCsvDocument(headers, rows),
       };
     },

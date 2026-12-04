@@ -527,3 +527,121 @@ test("C6 Thoát trạm: bắt buộc đúng mã PIN giảng viên; khi mất m�
 
   router.stop();
 });
+
+test("C4 Lượt tập (live): khi mạng lỗi và storage bền lỗi -> không sang C5, hiện 'Chưa lưu được kết quả.' + nút 'Thử lại' giữ nguyên UUID", async () => {
+  const { createStationRemote } = await import("../js/screens/goi6/station-remote.js");
+  const { setStationRemote } = await import("../js/screens/goi6/station-api.js");
+  const prevLocationDesc = Object.getOwnPropertyDescriptor(globalThis, "location");
+  Object.defineProperty(globalThis, "location", {
+    configurable: true,
+    writable: true,
+    value: { search: "?api=live", hash: "" },
+  });
+
+  try {
+    let failSend = true;
+    const sentResults = [];
+    const failingStorage = createStorage({
+      indexedDB: null,
+      localStorage: {
+        getItem() {
+          return null;
+        },
+        setItem() {
+          throw new Error("QuotaExceededError");
+        },
+      },
+    });
+    const fetchImpl = async (url, init) => {
+      const pathname = new URL(url).pathname;
+      if (pathname.endsWith("/open")) {
+        return {
+          ok: true,
+          status: 200,
+          async text() {
+            return JSON.stringify({
+              stationToken: "tok_c4_retry",
+              stationId: "st-c4-1",
+              class: { id: "cls-c4", name: "CTĐ-07", kind: "thuong", under18: false },
+              session: { id: "50000000-0000-4000-8000-0000000000c4", kind: "tap" },
+              assignment: { module: "cpr", level: 2, prop: "bup-be" },
+            });
+          },
+        };
+      }
+      if (pathname.endsWith("/heartbeat")) {
+        return { ok: true, status: 204, async text() { return ""; } };
+      }
+      if (pathname.endsWith("/results")) {
+        const body = JSON.parse(init.body);
+        sentResults.push(body);
+        if (failSend) {
+          throw new TypeError("Offline");
+        }
+        return {
+          ok: true,
+          status: 201,
+          async text() {
+            return JSON.stringify({ id: body.result.id, includeInResearch: false });
+          },
+        };
+      }
+      return { ok: false, status: 404, async text() { return "{}"; } };
+    };
+
+    setStationRemote(
+      createStationRemote({
+        baseUrl: "http://127.0.0.1:54321",
+        fetchImpl,
+        storage: failingStorage,
+      })
+    );
+
+    const env = createTestEnv();
+    env.fakeWin.location = { search: "?api=live", hash: "" };
+    await openStationSession(env.store, {
+      qrToken: "qr_c4_retry",
+      stationNumber: 2,
+      pin: "1234",
+    });
+
+    await env.router.go("c4-luot-tap", { noCamera: "1" });
+    const c4El = env.root.children[0];
+    await c4El.finishTurnNow("pass");
+
+    assert.equal(
+      env.root.querySelector('[data-screen="c5-ket-qua-ngan"]'),
+      null,
+      "Không được điều hướng sang C5 khi lưu kết quả thất bại hoàn toàn"
+    );
+    assert.equal(env.root.textContent.includes("Chưa lưu được kết quả."), true);
+    const retryBtn = [...env.root.querySelectorAll("button")].find((b) =>
+      b.textContent.includes("Thử lại")
+    );
+    assert.notEqual(retryBtn, undefined, "Phải hiển thị nút 'Thử lại'");
+    assert.equal(sentResults.length, 1);
+    assert.equal(sentResults[0].captureMode, "live");
+
+    // Có mạng trở lại -> bấm Thử lại phải giữ nguyên UUID gốc và sang C5
+    failSend = false;
+    retryBtn.click();
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.equal(sentResults.length, 2);
+    assert.deepEqual(sentResults[1].result, sentResults[0].result, "Lượt thử lại giữ UUID, thời điểm và nội dung gốc");
+    assert.equal(sentResults[1].captureMode, undefined, "Nút thử lại không khai lại nguồn ghi trực tiếp");
+    assert.notEqual(
+      env.root.querySelector('[data-screen="c5-ket-qua-ngan"]'),
+      null,
+      "Sau khi Thử lại thành công phải chuyển sang C5"
+    );
+    env.router.stop();
+  } finally {
+    setStationRemote(null);
+    if (prevLocationDesc) {
+      Object.defineProperty(globalThis, "location", prevLocationDesc);
+    } else {
+      delete globalThis.location;
+    }
+  }
+});

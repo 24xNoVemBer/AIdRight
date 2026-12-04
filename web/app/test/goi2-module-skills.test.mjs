@@ -269,10 +269,13 @@ test("Gói 2 · Toàn bộ 15 trạng thái (id × state) của A1, A1.1, A1.2, 
     const key = `${row.id}:${row.state}`;
     assertUniqueIds(root, key);
 
-    if (row.id === "a1-2-the-ky-nang") {
+    if (row.id === "a1-2-the-ky-nang" && ["ngua-dau-nang-cam", "thoi-2-hoi", "5-hoi-thoi-dau"].includes(row.state)) {
+      // MED-01 / POL-01: không hiện hình, chỉ giữ chú thích.
+      assert.equal(root.querySelector(".goi2-figure-box img"), null);
+      assert.equal(root.querySelector(".goi2-figure-box figcaption")?.textContent, expectedAlts[row.state]);
+    } else if (row.id === "a1-2-the-ky-nang") {
       const image = root.querySelector(".goi2-figure-box img");
-      const file = ["thoi-2-hoi", "5-hoi-thoi-dau"].includes(row.state) ? "thoi-hoi" : row.state;
-      assert.equal(image?.getAttribute("src"), `./assets/illustrations/a1-2-${file}.webp`);
+      assert.equal(image?.getAttribute("src"), `./assets/illustrations/a1-2-${row.state}.webp`);
       assert.equal(image?.getAttribute("alt"), expectedAlts[row.state]);
       assert.equal(root.querySelector(".goi2-figure-box figcaption"), null);
     }
@@ -518,6 +521,7 @@ test("Gói 2 · Bắt đầu tập từ A1.2, A1.3 Cấp 2 và A1.3 Cấp 3 truy
   );
 
   // 3. A1.3 Cấp 2 CPR biến thể Người lớn -> b1-dao-cu nhận module="cpr", cap=2, variant="nguoi-lon"
+  await store.setProgress("cpr", "nguoi-lon", 1, { state: "done", pct: 100 }); // seed: đạt Cấp 1 -> mở Cấp 2
   await router.go("a1-3-cap-2", {
     module: "cpr",
     variant: "nguoi-lon",
@@ -539,6 +543,7 @@ test("Gói 2 · Bắt đầu tập từ A1.2, A1.3 Cấp 2 và A1.3 Cấp 3 truy
   });
 
   // 4. A1.3 Cấp 3 chọn tình huống "Đồng nghiệp gục xuống ở văn phòng" -> variant="nguoi-lon", cap=3
+  await store.addSessionResult({ module: "cpr", variant: "nguoi-lon", level: 2, outcome: "pass" });
   await router.go("a1-3-cap-3", { module: "cpr", variant: "duoi-nuoc" });
   const adultScenarioBtn = root.querySelector('[data-scenario-id="nguoi-lon"]');
   adultScenarioBtn.click();
@@ -547,10 +552,11 @@ test("Gói 2 · Bắt đầu tập từ A1.2, A1.3 Cấp 2 và A1.3 Cấp 3 truy
 
   assert.equal(
     router.getCurrentHash(),
-    "#/b1-dao-cu?module=cpr&cap=3&variant=nguoi-lon"
+    "#/b1-dao-cu?module=cpr&cap=3&variant=nguoi-lon&scenario=nguoi-lon"
   );
 
   // 5. A1.3 Cấp 3 chọn "Ngẫu nhiên" -> chọn một biến thể hợp lệ trong steps.js (VARIANT_LABELS)
+  await store.addSessionResult({ module: "cpr", variant: "tre-em", level: 2, outcome: "pass" });
   store.setRuntime("randomScenarioPicker", () => "tre-em");
   await router.go("a1-3-cap-3", { module: "cpr" });
   root.querySelector('[data-scenario-id="ngau-nhien"]').click();
@@ -559,7 +565,7 @@ test("Gói 2 · Bắt đầu tập từ A1.2, A1.3 Cấp 2 và A1.3 Cấp 3 truy
 
   assert.equal(
     router.getCurrentHash(),
-    "#/b1-dao-cu?module=cpr&cap=3&variant=tre-em"
+    "#/b1-dao-cu?module=cpr&cap=3&variant=tre-em&scenario=tre-em"
   );
   assert.equal("tre-em" in VARIANT_LABELS, true);
 

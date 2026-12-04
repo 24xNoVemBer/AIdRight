@@ -32,7 +32,7 @@ import { createStorage } from "./storage.js";
  * @property {number | null} meanRateBpm - Nhịp ép trung bình (lần/phút), null với Cầm máu
  * @property {number | null} inTargetPct - Phần trăm thời gian/lần ép trong 100–120 lần/phút
  * @property {number | null} longestPauseSec - Khoảng dừng ép dài nhất (giây)
- * @property {number} handsOffCount - Số lần tay rời ngực
+ * @property {number | null} handsOffCount - Số lần tay rời ngực (null = thiếu, không phải 0)
  * @property {"chưa đo"} depth - Độ sâu ép (luôn là "chưa đo" trong Đ1)
  * @property {number | null} [holdDurationSec] - Thời gian giữ ép liên tục (giây, cho Cầm máu)
  * @property {number | null} [liftCount] - Số lần nhấc tay sớm (cho Cầm máu)
@@ -232,7 +232,10 @@ export function normalizeSessionResult(raw = {}) {
       rawMetrics.longestPauseSec === undefined || rawMetrics.longestPauseSec === null
         ? null
         : Number(rawMetrics.longestPauseSec),
-    handsOffCount: Number(rawMetrics.handsOffCount || 0),
+    handsOffCount:
+      rawMetrics.handsOffCount === undefined || rawMetrics.handsOffCount === null
+        ? null
+        : Number(rawMetrics.handsOffCount),
     depth: "chưa đo",
   };
 
@@ -636,7 +639,7 @@ export function createStore(options = {}) {
     async clearAll() {
       state = createInitialState();
       runtime.clear();
-      await storage.clear();
+      await storage.remove(STATE_STORAGE_KEY);
       notify();
       return store.getState();
     },

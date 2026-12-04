@@ -177,6 +177,7 @@ export function deriveHomeViewModel(stateSnapshot) {
 
   const cprSummary = summarizeModuleProgress(state.progress, "cpr");
   const bleedSummary = summarizeModuleProgress(state.progress, "cam-mau");
+  const bothModulesDone = cprSummary.allDone && bleedSummary.allDone;
 
   // Nếu cả hai module chưa có pct trong progress nhưng đã có kết quả phiên tập thì suy diễn từ phiên gần nhất
   if (!cprSummary.started && !bleedSummary.started && completedResults.length > 0) {
@@ -317,13 +318,14 @@ export function deriveHomeViewModel(stateSnapshot) {
     hero: {
       type: "continue",
       module: heroModuleId,
+      variant: state.progress?.[heroModuleId]?.activeVariant || MODULE_META[heroModuleId].defaultVariant,
       cap,
       title: `${heroMeta.shortTitle} · Cấp ${cap}`,
-      meta: `Tiếp tục · khoảng ${estMinutes} phút`,
-      progressPct: heroSummary.currentPct,
-      progressPrefix: "Đã xong",
-      progressSuffix: "cấp này",
-      progressAriaLabel: `Tiến độ ${heroMeta.shortTitle} Cấp ${cap}`,
+      meta: bothModulesDone ? "" : `Tiếp tục · khoảng ${estMinutes} phút`,
+      progressPct: bothModulesDone ? null : heroSummary.currentPct,
+      progressPrefix: bothModulesDone ? "" : "Đã xong",
+      progressSuffix: bothModulesDone ? "" : "cấp này",
+      progressAriaLabel: bothModulesDone ? "" : `Tiến độ ${heroMeta.shortTitle} Cấp ${cap}`,
       previousNote,
       ctaLabel: "Tập ngay",
     },
@@ -377,6 +379,9 @@ export const homeScreen = {
         if (typeof ctx.go === "function") {
           ctx.go("b1-dao-cu", {
             module: vm.hero.module,
+            ...(vm.hero.type === "continue" && vm.hero.variant !== MODULE_META[vm.hero.module].defaultVariant
+              ? { variant: vm.hero.variant }
+              : {}),
             cap: vm.hero.cap,
           });
         }
@@ -402,16 +407,17 @@ export const homeScreen = {
       return card;
     });
 
-    moduleNodes.push(
-      createModuleCard({
-        state: "soon",
-        title: vm.upcoming.title,
-        meta: vm.upcoming.meta,
-      })
-    );
-
     const { fab, dialog } = createEmergency115({
       dialogProps: { id: "dialog-115" },
+    });
+
+    const fabBubble = el(
+      "span",
+      { className: "fab-115-bubble", "aria-hidden": "true" },
+      "Gọi 115"
+    );
+    fabBubble.addEventListener("click", () => {
+      fab.click();
     });
 
     const tabRoutes = {
@@ -458,12 +464,23 @@ export const homeScreen = {
             el("h1", { className: "home-header__title" }, vm.greeting),
             el("p", { className: "home-header__subtitle" }, vm.subtitle),
           ]),
-          heroNode,
+          el("div", { className: "home-hero-showcase" }, [
+            el("div", { className: "home-banner", "aria-hidden": "true" }, [
+              el("img", {
+                src: "./assets/illustrations/trang-chu-banner.webp",
+                alt: "",
+                width: 358,
+                height: 192,
+              }),
+            ]),
+            heroNode,
+          ]),
           el("section", { "aria-labelledby": "modules-heading" }, [
             el("h2", { className: "section-heading", id: "modules-heading" }, "Module"),
             el("div", { className: "module-stack" }, moduleNodes),
           ]),
         ]),
+        fabBubble,
         fab,
         dialog,
         tabBar,

@@ -21,7 +21,7 @@ const MODULE_FILTERS = Object.freeze([
 
 function resolveA2Results(ctx) {
   const stateParam = ctx?.params?.state || "";
-  if (stateParam === "trong") {
+  if (ctx.fixturePreview && stateParam === "trong") {
     return [];
   }
   const storeResults =
@@ -32,7 +32,7 @@ function resolveA2Results(ctx) {
   if (storeResults.length > 0) {
     return storeResults;
   }
-  if (stateParam === "co-lich-su") {
+  if (ctx.fixturePreview && stateParam === "co-lich-su") {
     return createA2FixtureResults();
   }
   return [];
@@ -40,12 +40,12 @@ function resolveA2Results(ctx) {
 
 function buildEmptyContent(ctx) {
   return el("div", { className: "goi5-empty-box", dataset: { state: "trong" } }, [
-    el("div", { className: "goi5-hero-art" }, [
+    el("div", { className: "goi5-hero-art goi5-hero-art--full" }, [
       el("img", {
         src: "./assets/illustrations/a2-trong.webp",
         alt: "Chưa có gì ở đây",
         width: 358,
-        height: 173,
+        height: 200,
       }),
     ]),
     el("h2", { className: "goi5-empty-title" }, "Chưa có buổi tập nào"),
@@ -65,7 +65,11 @@ function buildEmptyContent(ctx) {
 
 export function render(ctx) {
   const allResults = resolveA2Results(ctx);
-  let activeFilter = "all";
+  const fromFixture = ctx.fixturePreview && !ctx.store?.getResults?.().length;
+  const requestedFilter = ctx.params?.filter;
+  let activeFilter = MODULE_FILTERS.some(({ id }) => id === requestedFilter)
+    ? requestedFilter
+    : "all";
 
   if (allResults.length === 0) {
     const emptyMain = el(
@@ -73,6 +77,7 @@ export function render(ctx) {
       { className: "app-scroll goi5-tab-scroll", id: "main-content" },
       [
         el("h1", { className: "goi5-page-title" }, "Tiến độ"),
+        ctx.fixturePreview ? el("p", { className: "goi5-local-note" }, "Mẫu") : null,
         buildEmptyContent(ctx),
       ]
     );
@@ -132,7 +137,12 @@ export function render(ctx) {
             meta: rowModel.meta,
             chipStatus: rowModel.chipStatus,
             chipLabel: rowModel.chipLabel,
-            onClick: () => ctx.go("b7-ket-qua", { id: rowModel.id }),
+            onClick: () => {
+              const filter = activeFilter === "all" ? null : activeFilter;
+              return ctx.go("b7-ket-qua", { id: rowModel.id, from: "history", filter }, {
+                backParams: { filter },
+              });
+            },
           }),
         ]);
       });
@@ -161,7 +171,7 @@ export function render(ctx) {
     [
       el("h1", { className: "goi5-page-title" }, "Tiến độ"),
       filterBar,
-      el("p", { className: "goi5-local-note" }, "Lịch sử chỉ lưu trên máy này"),
+      el("p", { className: "goi5-local-note" }, ctx.fixturePreview || fromFixture ? "Mẫu" : "Lịch sử chỉ lưu trên máy này"),
       groupsHost,
     ]
   );

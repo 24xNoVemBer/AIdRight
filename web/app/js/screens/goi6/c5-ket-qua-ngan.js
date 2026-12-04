@@ -65,7 +65,8 @@ export async function render(ctx) {
         statusText: isStatic ? "Chưa tập" : learner.statusText,
         state: isStatic ? "default" : learner.tileState === "done" ? "default" : learner.tileState,
         onClick: async () => {
-          await reassignLastTurnLearner(store, learner);
+          const updated = await reassignLastTurnLearner(store, learner);
+          if (!isStatic && !updated) return;
           if (params.from === "c5t") {
             go?.("c5t-da-ghi-lai");
             return;

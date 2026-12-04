@@ -1,6 +1,6 @@
 begin;
 
-select plan(39);
+select plan(53);
 
 -- Tạo dữ liệu kiểm thử tự chứa trong giao dịch (sẽ tự rollback khi kết thúc)
 do $$
@@ -364,6 +364,164 @@ select is((select count(*)::int from public.class_sessions), 0, 'anon-khong-doc-
 select is((select count(*)::int from public.stations), 0, 'anon-khong-doc-gi: stations -> 0 dòng');
 select is((select count(*)::int from public.turn_results), 0, 'anon-khong-doc-gi: turn_results -> 0 dòng');
 select is((select count(*)::int from public.consents), 0, 'anon-khong-doc-gi: consents -> 0 dòng');
+
+reset role;
+
+-- ============================================================================
+-- 6. gioi-han-quyen-ghi: thu hồi TRUNCATE/REFERENCES/TRIGGER & khóa cột class_sessions
+-- ============================================================================
+select is(
+  (
+    select count(*)::int
+    from (
+      values
+        ('orgs'), ('instructors'), ('classes'), ('students'),
+        ('class_sessions'), ('stations'), ('turn_results'), ('consents')
+    ) as t(relname)
+    cross join (values ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) as p(priv)
+    where has_table_privilege('anon', format('public.%I', t.relname), p.priv)
+  ),
+  0,
+  'gioi-han-quyen-ghi: anon không có quyền TRUNCATE/REFERENCES/TRIGGER trên cả 8 bảng'
+);
+
+select is(
+  (
+    select count(*)::int
+    from (
+      values
+        ('orgs'), ('instructors'), ('classes'), ('students'),
+        ('class_sessions'), ('stations'), ('turn_results'), ('consents')
+    ) as t(relname)
+    cross join (values ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) as p(priv)
+    where has_table_privilege('authenticated', format('public.%I', t.relname), p.priv)
+  ),
+  0,
+  'gioi-han-quyen-ghi: authenticated không có quyền TRUNCATE/REFERENCES/TRIGGER trên cả 8 bảng'
+);
+
+select is(
+  (
+    select count(*)::int
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    cross join lateral pg_catalog.aclexplode(
+      coalesce(c.relacl, pg_catalog.acldefault('r', c.relowner))
+    ) a
+    where n.nspname = 'public'
+      and c.relname in (
+        'orgs', 'instructors', 'classes', 'students',
+        'class_sessions', 'stations', 'turn_results', 'consents'
+      )
+      and a.grantee = 0::oid
+      and a.privilege_type in ('TRUNCATE', 'REFERENCES', 'TRIGGER')
+  ),
+  0,
+  'gioi-han-quyen-ghi: PUBLIC không còn quyền TRUNCATE/REFERENCES/TRIGGER trên cả 8 bảng'
+);
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-000000000011","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+with ins as (
+  insert into public.class_sessions (class_id, kind, scheduled_on)
+  values ('aaaaaaaa-aaaa-4aaa-8aaa-000000000101', 'tap', '2027-03-24')
+  returning status
+)
+select is(
+  (select status from ins),
+  'chua-bat-dau',
+  'gioi-han-quyen-ghi: giảng viên A chèn lịch 3 cột nhận mặc định status = chua-bat-dau'
+);
+
+select throws_ok(
+  $$insert into public.class_sessions (class_id, kind, scheduled_on)
+    values ('bbbbbbbb-bbbb-4bbb-8bbb-000000000103', 'tap', '2027-03-24')$$,
+  '42501',
+  null,
+  'gioi-han-quyen-ghi: giảng viên A không được chèn lịch vào lớp của giảng viên B'
+);
+
+select throws_ok(
+  $$insert into public.class_sessions (class_id, kind, scheduled_on, status)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-000000000101', 'tap', '2027-03-25', 'chua-bat-dau')$$,
+  '42501',
+  null,
+  'gioi-han-quyen-ghi: giảng viên không được truyền trực tiếp cột status khi chèn class_sessions'
+);
+
+select throws_ok(
+  $$insert into public.class_sessions (class_id, kind, scheduled_on, qr_token_hash)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-000000000101', 'tap', '2027-03-25', 'forged-hash')$$,
+  '42501',
+  null,
+  'gioi-han-quyen-ghi: giảng viên không được truyền cột qr_token_hash khi chèn class_sessions'
+);
+
+select throws_ok(
+  $$update public.class_sessions
+    set scheduled_on = '2027-03-28'
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000302'$$,
+  '42501',
+  null,
+  'gioi-han-quyen-ghi: giảng viên không được UPDATE trực tiếp bảng class_sessions'
+);
+
+select throws_ok(
+  $$delete from public.class_sessions
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000302'$$,
+  '42501',
+  null,
+  'gioi-han-quyen-ghi: giảng viên không được DELETE trực tiếp bảng class_sessions'
+);
+
+-- ============================================================================
+-- 7. dong-bo-giao-dich-consent (Đ2B): thu hồi quyền ghi trực tiếp bảng consents từ authenticated
+-- ============================================================================
+select is(
+  (
+    has_table_privilege('authenticated', 'public.consents', 'INSERT')
+    or has_table_privilege('authenticated', 'public.consents', 'UPDATE')
+    or has_table_privilege('authenticated', 'public.consents', 'DELETE')
+  ),
+  false,
+  'dong-bo-consent: authenticated không có quyền INSERT/UPDATE/DELETE trực tiếp trên consents'
+);
+
+select is(
+  has_table_privilege('authenticated', 'public.consents', 'SELECT'),
+  true,
+  'dong-bo-consent: authenticated vẫn giữ quyền SELECT trên consents theo RLS'
+);
+
+select throws_ok(
+  $$insert into public.consents (student_id, adult_on)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-000000000201', '2027-03-10')$$,
+  '42501',
+  null,
+  'dong-bo-consent: giảng viên không được INSERT trực tiếp vào consents'
+);
+
+select throws_ok(
+  $$update public.consents
+    set withdrawn_at = null
+    where student_id = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000201'$$,
+  '42501',
+  null,
+  'dong-bo-consent: giảng viên không được UPDATE trực tiếp bảng consents'
+);
+
+select throws_ok(
+  $$delete from public.consents
+    where student_id = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000201'$$,
+  '42501',
+  null,
+  'dong-bo-consent: giảng viên không được DELETE trực tiếp bảng consents'
+);
 
 reset role;
 

@@ -8,6 +8,8 @@
  * - Không lưu ảnh/video: từ chối `413 payload_too_large` nếu dữ liệu kết quả vượt 64 KB.
  */
 
+import { validateStationResultRequest } from "./result-schema.ts";
+
 export const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -15,11 +17,8 @@ export const CORS_HEADERS: Record<string, string> = {
 };
 
 const MAX_RESULT_BYTES = 65536;
-const ONLINE_WINDOW_MS = 30_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UNDER18_CODE_RE = /^[A-Z]{1,4}-?\d{1,4}$/;
-const VALID_MODULES = new Set(["cpr", "cam-mau"]);
-const VALID_OUTCOMES = new Set(["pass", "fail", "interrupted"]);
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
@@ -56,7 +55,6 @@ interface SessionRow {
   class_id: string;
   kind: string;
   status: string;
-  qr_expires_at?: string | null;
   classes?: ClassRow | ClassRow[] | null;
 }
 
@@ -288,89 +286,39 @@ export async function handleOpen(req: Request, db: SupabaseRestClient): Promise<
     return jsonResponse({ error: "qr_invalid" }, 404);
   }
 
-  const qrHash = await sha256Hex(rawQr);
-  const select = [
-    "id",
-    "class_id",
-    "kind",
-    "status",
-    "qr_expires_at",
-    "classes(id,name,kind,under18,assigned_module,assigned_level,assigned_prop)",
-  ].join(",");
-
-  const sessionRes = await db.request<SessionRow[]>(
-    "GET",
-    `class_sessions?qr_token_hash=eq.${encodeURIComponent(qrHash)}&select=${encodeURIComponent(select)}&limit=1`
-  );
-
-  if (!sessionRes.ok) {
-    return jsonResponse({ error: "db_error" }, 500);
-  }
-
-  const session = Array.isArray(sessionRes.data) && sessionRes.data.length > 0 ? sessionRes.data[0] : null;
-  const cls = unwrapSingle(session?.classes);
-  if (!session || !cls) {
-    return jsonResponse({ error: "qr_invalid" }, 404);
-  }
-
-  const expiresMs = session.qr_expires_at ? Date.parse(session.qr_expires_at) : NaN;
-  if (session.status !== "dang-dien-ra" || !Number.isFinite(expiresMs) || expiresMs <= Date.now()) {
-    return jsonResponse({ error: "qr_expired" }, 410);
-  }
-
   const stationNumber = Number(parsed.data.stationNumber);
-  if (!Number.isInteger(stationNumber) || stationNumber < 1 || stationNumber > 6) {
-    return jsonResponse({ error: "invalid_station_number" }, 400);
-  }
-
+  const validNumber = Number.isInteger(stationNumber) && stationNumber >= 1 && stationNumber <= 6;
   const stationToken = generateStationToken();
-  const tokenHash = await sha256Hex(stationToken);
-  const nowIso = new Date().toISOString();
-
-  const insertRes = await db.request<StationRow[]>("POST", "stations", {
-    body: {
-      class_session_id: session.id,
-      number: stationNumber,
-      token_hash: tokenHash,
-      last_seen_at: nowIso,
-    },
-    prefer: "return=representation",
+  const opened = await db.rpc<{
+    station_id: string;
+    class: { id: string; name: string; kind: string; under18: boolean };
+    session: { id: string; kind: string };
+    assignment: { module: string; level: number; prop: string | null };
+  }>("open_station_atomic", {
+    p_qr_token_hash: await sha256Hex(rawQr),
+    p_station_number: validNumber ? stationNumber : null,
+    p_token_hash: await sha256Hex(stationToken),
   });
 
-  if (!insertRes.ok) {
-    if (insertRes.status === 409 || insertRes.errorCode === "23505") {
-      return jsonResponse({ error: "station_taken" }, 409);
+  if (!opened.ok) {
+    switch (opened.errorMessage) {
+      case "qr_invalid": return jsonResponse({ error: "qr_invalid" }, 404);
+      case "qr_expired": return jsonResponse({ error: "qr_expired" }, 410);
+      case "invalid_station_number": return jsonResponse({ error: "invalid_station_number" }, 400);
+      case "station_taken": return jsonResponse({ error: "station_taken" }, 409);
+      default: return jsonResponse({ error: "station_open_failed" }, 500);
     }
+  }
+  if (!opened.data?.station_id) {
     return jsonResponse({ error: "station_open_failed" }, 500);
   }
-
-  const createdStation = Array.isArray(insertRes.data) ? insertRes.data[0] : null;
-  if (!createdStation) {
-    return jsonResponse({ error: "station_open_failed" }, 500);
-  }
-
-  return jsonResponse(
-    {
-      stationToken,
-      stationId: createdStation.id,
-      class: {
-        id: cls.id,
-        name: cls.name,
-        kind: cls.kind,
-        under18: Boolean(cls.under18),
-      },
-      session: {
-        id: session.id,
-        kind: session.kind,
-      },
-      assignment: {
-        module: cls.assigned_module,
-        level: cls.assigned_level,
-        prop: cls.assigned_prop ?? null,
-      },
-    },
-    200
-  );
+  return jsonResponse({
+    stationToken,
+    stationId: opened.data.station_id,
+    class: opened.data.class,
+    session: opened.data.session,
+    assignment: opened.data.assignment,
+  });
 }
 
 /**
@@ -378,68 +326,20 @@ export async function handleOpen(req: Request, db: SupabaseRestClient): Promise<
  * Danh sách học viên của lớp (merged_into is null), lớp under18 luôn trả displayName: null.
  */
 export async function handleRoster(req: Request, db: SupabaseRestClient): Promise<Response> {
-  const check = await authenticateStation(req, db);
-  if (!check.ok) {
-    return check.response;
+  const token = extractBearerToken(req);
+  if (!token) {
+    return jsonResponse({ error: "station_closed" }, 401);
   }
-  const { station, session, cls } = check.auth;
-  const nowMs = Date.now();
-  const nowIso = new Date(nowMs).toISOString();
-
-  // Cập nhật last_seen_at cho trạm gọi cùng lúc truy vấn danh sách
-  const [studentsRes, resultsRes, otherStationsRes] = await Promise.all([
-    db.request<StudentRow[]>(
-      "GET",
-      `students?class_id=eq.${encodeURIComponent(cls.id)}&merged_into=is.null&select=id,code,display_name,is_temp&order=is_temp.asc,code.asc`
-    ),
-    db.request<Array<{ student_id: string }>>(
-      "GET",
-      `turn_results?class_session_id=eq.${encodeURIComponent(session.id)}&select=student_id`
-    ),
-    db.request<Array<{ id: string; number: number; current_student_id: string | null; last_seen_at: string | null }>>(
-      "GET",
-      `stations?class_session_id=eq.${encodeURIComponent(session.id)}&closed_at=is.null&id=neq.${encodeURIComponent(station.id)}&select=id,number,current_student_id,last_seen_at`
-    ),
-    db.request("PATCH", `stations?id=eq.${encodeURIComponent(station.id)}`, {
-      body: { last_seen_at: nowIso },
-      prefer: "return=minimal",
-    }),
-  ]);
-
-  if (!studentsRes.ok || !resultsRes.ok || !otherStationsRes.ok) {
+  const roster = await db.rpc<{ students: unknown[] }>("station_roster_view", {
+    p_token_hash: await sha256Hex(token),
+  });
+  if (!roster.ok) {
     return jsonResponse({ error: "roster_query_failed" }, 500);
   }
-
-  const studentRows = Array.isArray(studentsRes.data) ? studentsRes.data : [];
-  const doneSet = new Set(
-    (Array.isArray(resultsRes.data) ? resultsRes.data : []).map((r) => r.student_id)
-  );
-
-  const busyMap = new Map<string, number>();
-  for (const other of Array.isArray(otherStationsRes.data) ? otherStationsRes.data : []) {
-    if (!other.current_student_id || !other.last_seen_at) {
-      continue;
-    }
-    const seenMs = Date.parse(other.last_seen_at);
-    if (Number.isFinite(seenMs) && nowMs - seenMs <= ONLINE_WINDOW_MS) {
-      busyMap.set(other.current_student_id, other.number);
-    }
+  if (!roster.data) {
+    return jsonResponse({ error: "station_closed" }, 401);
   }
-
-  const consentChecks = await Promise.all(
-    studentRows.map((s) => db.rpc<boolean>("has_research_consent", { student_id: s.id }))
-  );
-
-  const students = studentRows.map((s, idx) => ({
-    id: s.id,
-    code: s.code,
-    displayName: cls.under18 ? null : s.display_name ?? null,
-    done: doneSet.has(s.id),
-    consent: Boolean(consentChecks[idx]?.ok && consentChecks[idx]?.data),
-    busyAtStation: busyMap.get(s.id) ?? null,
-  }));
-
-  return jsonResponse({ students }, 200);
+  return jsonResponse(roster.data, 200);
 }
 
 /**
@@ -451,7 +351,7 @@ export async function handleHeartbeat(req: Request, db: SupabaseRestClient): Pro
   if (!check.ok) {
     return check.response;
   }
-  const { station, cls } = check.auth;
+  const { station, session } = check.auth;
 
   const parsed = await readJsonBody(req);
   if (!parsed.ok) {
@@ -463,30 +363,26 @@ export async function handleHeartbeat(req: Request, db: SupabaseRestClient): Pro
     if (typeof parsed.data.currentStudentId !== "string" || !UUID_RE.test(parsed.data.currentStudentId.trim())) {
       return jsonResponse({ error: "invalid_student_id" }, 400);
     }
-    const candidateId = parsed.data.currentStudentId.trim();
-    const stuCheck = await db.request<Array<{ id: string }>>(
-      "GET",
-      `students?id=eq.${encodeURIComponent(candidateId)}&class_id=eq.${encodeURIComponent(cls.id)}&select=id&limit=1`
-    );
-    if (!stuCheck.ok || !Array.isArray(stuCheck.data) || stuCheck.data.length === 0) {
-      return jsonResponse({ error: "invalid_student_id" }, 400);
-    }
-    currentStudentId = candidateId;
+    currentStudentId = parsed.data.currentStudentId.trim();
   }
 
   const rawPending = Number(parsed.data.pendingCount ?? 0);
   const pendingCount = Number.isFinite(rawPending) ? Math.max(0, Math.floor(rawPending)) : 0;
 
-  const patchRes = await db.request("PATCH", `stations?id=eq.${encodeURIComponent(station.id)}`, {
-    body: {
-      current_student_id: currentStudentId,
-      pending_count: pendingCount,
-      last_seen_at: new Date().toISOString(),
-    },
-    prefer: "return=minimal",
+  const saved = await db.rpc("station_heartbeat_atomic", {
+    p_session_id: session.id,
+    p_station_id: station.id,
+    p_student_id: currentStudentId,
+    p_pending_count: pendingCount,
   });
 
-  if (!patchRes.ok) {
+  if (!saved.ok) {
+    if (saved.errorMessage === "invalid_student_id") {
+      return jsonResponse({ error: "invalid_student_id" }, 400);
+    }
+    if (saved.errorMessage === "station_closed") {
+      return jsonResponse({ error: "station_closed" }, 401);
+    }
     return jsonResponse({ error: "heartbeat_failed" }, 500);
   }
 
@@ -613,181 +509,175 @@ export async function handleTempStudents(req: Request, db: SupabaseRestClient): 
   );
 }
 
+async function readBodyBytesWithLimit(
+  req: Request,
+  maxBytes: number
+): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; tooLarge: boolean }> {
+  if (!req.body) {
+    return { ok: true, bytes: new Uint8Array(0) };
+  }
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (!(value instanceof Uint8Array) || value.byteLength === 0) {
+        continue;
+      }
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, tooLarge: false };
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Bỏ qua lỗi nhả lock sau khi cancel
+    }
+  }
+
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return { ok: true, bytes: merged };
+}
+
+interface RecordStationResultRpcRow {
+  id: string;
+  duplicate: boolean;
+  include_in_research: boolean;
+}
+
 /**
  * POST /station/results
- * Nhận SessionResult (tối đa 64 KB), kiểm tra trùng id (idempotent 200 vs 201),
- * tự tính include_in_research trên máy chủ.
+ * Nhận SessionResult (tối đa 64 KiB), kiểm tra sessionId + schema sâu mọi cấp,
+ * ghi nguyên tử qua RPC record_station_result (khóa buổi FOR SHARE chống race đóng buổi),
+ * đối chiếu buổi + học viên khi trùng UUID (idempotent 200 vs 201 vs 409).
  */
 export async function handleResults(req: Request, db: SupabaseRestClient): Promise<Response> {
   const check = await authenticateStation(req, db);
   if (!check.ok) {
     return check.response;
   }
-  const { station, session, cls } = check.auth;
+  const { station, session } = check.auth;
 
   const contentLengthHeader = req.headers.get("content-length");
   if (contentLengthHeader) {
     const declaredSize = Number(contentLengthHeader);
-    if (Number.isFinite(declaredSize) && declaredSize > 1_048_576) {
+    if (Number.isFinite(declaredSize) && declaredSize > MAX_RESULT_BYTES) {
       await req.body?.cancel().catch(() => {});
       return jsonResponse({ error: "payload_too_large" }, 413);
     }
   }
 
-  const rawBytes = new Uint8Array(await req.arrayBuffer());
-  if (rawBytes.byteLength > MAX_RESULT_BYTES) {
-    return jsonResponse({ error: "payload_too_large" }, 413);
+  const bodyRead = await readBodyBytesWithLimit(req, MAX_RESULT_BYTES);
+  if (!bodyRead.ok) {
+    if (bodyRead.tooLarge) {
+      return jsonResponse({ error: "payload_too_large" }, 413);
+    }
+    return jsonResponse({ error: "invalid_json" }, 400);
   }
 
-  let parsedObj: Record<string, unknown>;
+  let parsedRaw: unknown;
   try {
-    const rawText = textDecoder.decode(rawBytes);
-    const parsed = JSON.parse(rawText);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return jsonResponse({ error: "invalid_json" }, 400);
-    }
-    parsedObj = parsed as Record<string, unknown>;
+    const rawText = textDecoder.decode(bodyRead.bytes);
+    parsedRaw = JSON.parse(rawText);
   } catch {
     return jsonResponse({ error: "invalid_json" }, 400);
   }
 
-  const studentId = typeof parsedObj.studentId === "string" ? parsedObj.studentId.trim() : "";
-  if (!UUID_RE.test(studentId)) {
-    return jsonResponse({ error: "invalid_student_id" }, 400);
+  const validated = validateStationResultRequest(parsedRaw);
+  if (!validated.ok) {
+    return jsonResponse({ error: validated.error }, validated.status);
   }
 
-  const rawResult = parsedObj.result;
-  if (!rawResult || typeof rawResult !== "object" || Array.isArray(rawResult)) {
-    return jsonResponse({ error: "invalid_result" }, 400);
-  }
-  const resultObj = rawResult as Record<string, unknown>;
+  const {
+    sessionId,
+    studentId,
+    resultId,
+    module: moduleVal,
+    level: levelVal,
+    outcome: outcomeVal,
+    recordedAt,
+    resultObj,
+    payload,
+  } = validated.value;
 
   const resultBytes = textEncoder.encode(JSON.stringify(resultObj)).byteLength;
-  if (resultBytes > MAX_RESULT_BYTES) {
+  if (resultBytes > MAX_RESULT_BYTES || textEncoder.encode(JSON.stringify(payload)).byteLength > MAX_RESULT_BYTES) {
     return jsonResponse({ error: "payload_too_large" }, 413);
   }
 
-  const resultId = typeof resultObj.id === "string" ? resultObj.id.trim() : "";
-  if (!UUID_RE.test(resultId)) {
-    return jsonResponse({ error: "invalid_result_id" }, 400);
+  if (sessionId !== session.id.toLowerCase()) {
+    return jsonResponse({ error: "session_mismatch" }, 409);
   }
 
-  const stuCheck = await db.request<Array<{ id: string }>>(
-    "GET",
-    `students?id=eq.${encodeURIComponent(studentId)}&class_id=eq.${encodeURIComponent(cls.id)}&select=id&limit=1`
-  );
-  if (!stuCheck.ok || !Array.isArray(stuCheck.data) || stuCheck.data.length === 0) {
-    return jsonResponse({ error: "student_not_found" }, 404);
-  }
-
-  const nowIso = new Date().toISOString();
-
-  // Kiểm tra trùng result.id trước khi chèn (idempotent)
-  const existingRes = await db.request<
-    Array<{ id: string; class_session_id: string; include_in_research: boolean }>
-  >(
-    "GET",
-    `turn_results?id=eq.${encodeURIComponent(resultId)}&select=id,class_session_id,include_in_research&limit=1`
+  // Khóa buổi, học viên và trạm cùng lệnh ghi nằm trong một giao dịch.
+  const recordRes = await db.rpc<RecordStationResultRpcRow | RecordStationResultRpcRow[]>(
+    "record_station_result",
+    {
+      p_result_id: resultId,
+      p_session_id: session.id,
+      p_station_id: station.id,
+      p_student_id: studentId,
+      p_module: moduleVal,
+      p_level: levelVal,
+      p_outcome: outcomeVal,
+      p_recorded_at: recordedAt,
+      p_payload: payload,
+      p_live_capture: false,
+    }
   );
 
-  if (!existingRes.ok) {
-    return jsonResponse({ error: "result_query_failed" }, 500);
-  }
-
-  if (Array.isArray(existingRes.data) && existingRes.data.length > 0) {
-    const existing = existingRes.data[0];
-    if (existing.class_session_id !== session.id) {
+  if (!recordRes.ok) {
+    const errMsg = recordRes.errorMessage || "";
+    if (errMsg.includes("station_closed")) {
+      return jsonResponse({ error: "station_closed" }, 401);
+    }
+    if (errMsg.includes("student_not_found")) {
+      return jsonResponse({ error: "student_not_found" }, 404);
+    }
+    if (recordRes.errorCode === "23505" || errMsg.includes("result_id_conflict")) {
       return jsonResponse({ error: "result_id_conflict" }, 409);
     }
-    await db.request("PATCH", `stations?id=eq.${encodeURIComponent(station.id)}`, {
-      body: { last_seen_at: nowIso, current_student_id: null },
-      prefer: "return=minimal",
-    });
-    return jsonResponse(
-      {
-        id: existing.id,
-        duplicate: true,
-        includeInResearch: Boolean(existing.include_in_research),
-      },
-      200
-    );
-  }
-
-  const moduleVal =
-    typeof resultObj.module === "string" && VALID_MODULES.has(resultObj.module)
-      ? resultObj.module
-      : cls.assigned_module;
-
-  const rawLevel = Number(resultObj.level ?? cls.assigned_level);
-  const levelVal = Number.isInteger(rawLevel) && rawLevel >= 1 && rawLevel <= 3
-    ? rawLevel
-    : cls.assigned_level;
-
-  const outcomeVal = typeof resultObj.outcome === "string" ? resultObj.outcome : "";
-  if (!VALID_OUTCOMES.has(outcomeVal)) {
-    return jsonResponse({ error: "invalid_outcome" }, 400);
-  }
-
-  const rawTs = typeof resultObj.timestamp === "string" ? resultObj.timestamp : "";
-  const recordedAt = rawTs && Number.isFinite(Date.parse(rawTs)) ? new Date(rawTs).toISOString() : nowIso;
-  const isTest = typeof parsedObj.isTest === "boolean" ? parsedObj.isTest : session.kind !== "tap";
-
-  const payload: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(resultObj)) {
-    if (k === "id" || k === "module" || k === "level" || k === "outcome" || k === "timestamp") {
-      continue;
-    }
-    payload[k] = v;
-  }
-
-  if (textEncoder.encode(JSON.stringify(payload)).byteLength > MAX_RESULT_BYTES) {
-    return jsonResponse({ error: "payload_too_large" }, 413);
-  }
-
-  // Tự tính include_in_research trên máy chủ từ loại lớp và hàm has_research_consent
-  const consentRes = await db.rpc<boolean>("has_research_consent", { student_id: studentId });
-  if (!consentRes.ok) {
-    return jsonResponse({ error: "consent_check_failed" }, 500);
-  }
-  const includeInResearch = cls.kind !== "thuong" && Boolean(consentRes.data);
-
-  const insertRes = await db.request<Array<{ id: string; include_in_research: boolean }>>(
-    "POST",
-    "turn_results",
-    {
-      body: {
-        id: resultId,
-        class_session_id: session.id,
-        station_id: station.id,
-        student_id: studentId,
-        is_test: isTest,
-        include_in_research: includeInResearch,
-        module: moduleVal,
-        level: levelVal,
-        outcome: outcomeVal,
-        recorded_at: recordedAt,
-        payload,
-      },
-      prefer: "return=representation",
-    }
-  );
-
-  if (!insertRes.ok) {
-    if (insertRes.status === 409 || insertRes.errorCode === "23505") {
-      return jsonResponse({ id: resultId, duplicate: true, includeInResearch }, 200);
-    }
-    if (insertRes.errorCode === "23514") {
+    if (recordRes.errorCode === "23514") {
       return jsonResponse({ error: "payload_too_large" }, 413);
     }
     return jsonResponse({ error: "result_insert_failed" }, 500);
   }
 
-  await db.request("PATCH", `stations?id=eq.${encodeURIComponent(station.id)}`, {
-    body: { last_seen_at: nowIso, current_student_id: null },
-    prefer: "return=minimal",
-  });
+  const rpcRow = unwrapSingle(recordRes.data);
+  if (!rpcRow || typeof rpcRow !== "object") {
+    return jsonResponse({ error: "result_insert_failed" }, 500);
+  }
 
-  return jsonResponse({ id: resultId, includeInResearch }, 201);
+  const savedId = typeof rpcRow.id === "string" ? rpcRow.id : resultId;
+  const savedInclude = Boolean(rpcRow.include_in_research);
+
+  if (rpcRow.duplicate === true) {
+    return jsonResponse(
+      {
+        id: savedId,
+        duplicate: true,
+        includeInResearch: savedInclude,
+      },
+      200
+    );
+  }
+
+  return jsonResponse({ id: savedId, includeInResearch: savedInclude }, 201);
 }
 
 /**

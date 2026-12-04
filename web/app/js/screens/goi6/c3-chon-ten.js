@@ -180,7 +180,8 @@ export async function render(ctx) {
       }
 
       if (isReassignMode) {
-        await reassignLastTurnLearner(store, reg.learner);
+        const updated = await reassignLastTurnLearner(store, reg.learner);
+        if (!updated) return;
         go?.(params.from === "c5t" ? "c5t-da-ghi-lai" : "c5-ket-qua-ngan");
         return;
       }
@@ -281,7 +282,7 @@ export async function render(ctx) {
         : null,
       searchWrap,
       el("div", { className: "goi6-station-footer" }, [
-        createNetworkStatusLine({
+        !isStatic && pendingCount === null ? null : createNetworkStatusLine({
           online: isStatic ? true : online,
           pendingCount: isStatic ? 0 : pendingCount,
         }),

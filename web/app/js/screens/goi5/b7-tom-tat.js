@@ -11,27 +11,16 @@ import {
   formatModuleShort,
   buildB7SummaryHeadline,
   resolveSessionResult,
+  renderResultNotFound,
 } from "./helpers.js";
 
-function resolveDetailRouteParams(ctx, result, fromStore) {
-  if (ctx?.params?.id) {
-    return { id: ctx.params.id };
-  }
-  if (fromStore && result?.id) {
-    return { id: result.id };
-  }
-  if (result?.outcome === "interrupted") {
-    return { state: "gian-doan" };
-  }
-  if (result?.module === "cam-mau") {
-    return { state: "cam-mau" };
-  }
-  return { state: result?.outcome === "pass" ? "dat" : "chua-dat" };
-}
-
 export function render(ctx) {
-  const { result, fromStore } = resolveSessionResult(ctx, "dat");
-  const detailParams = resolveDetailRouteParams(ctx, result, fromStore);
+  const { result, fromStore } = resolveSessionResult(ctx);
+  if (!result) {
+    const notFoundNode = renderResultNotFound(ctx, { landscape: true });
+    notFoundNode.setAttribute("data-v2-mode", "practice");
+    return notFoundNode;
+  }
 
   let navigated = false;
   let rotateTimer = null;
@@ -43,7 +32,7 @@ export function render(ctx) {
     }
     navigated = true;
     cleanupListeners();
-    ctx.go("b7-ket-qua", detailParams);
+    ctx.go("b7-ket-qua", { id: result.id }, { replace: true });
   }
 
   function schedulePortraitTransition() {
@@ -130,6 +119,8 @@ export function render(ctx) {
       scrOrientation.addEventListener("change", onScreenRotate);
       cleanupFns.push(() => scrOrientation.removeEventListener("change", onScreenRotate));
     }
+
+    checkPortrait();
   }
 
   const backdrop = el("div", { className: "session-camera", "aria-hidden": "true" }, [
@@ -178,7 +169,7 @@ export function render(ctx) {
       onClick: () => goToDetail(),
     },
     [
-      el("p", { className: "b7-summary__label" }, "Kết quả"),
+      el("p", { className: "b7-summary__label" }, fromStore && !ctx.sampleResult ? "Kết quả" : "Kết quả · Mẫu"),
       el("p", { className: "b7-summary__headline" }, buildB7SummaryHeadline(result)),
       el("p", { className: "b7-summary__hint" }, "Cầm máy lên để xem chi tiết."),
       el("div", { className: "b7-summary__actions" }, [detailBtn]),

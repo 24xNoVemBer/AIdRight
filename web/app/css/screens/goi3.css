@@ -200,6 +200,20 @@
   transform: scaleX(-1);
 }
 
+.goi3-offline-art {
+  margin: var(--space-8) auto var(--space-16);
+  width: 220px;
+  border-radius: var(--radius-16);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.goi3-offline-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .goi3-bullet-list {
   list-style: none;
   margin: var(--space-16) 0 0;
@@ -273,108 +287,6 @@
   transform: scaleX(-1);
 }
 
-.goi3-b4-main {
-  position: relative;
-  z-index: 2;
-  flex: 1;
-  padding: var(--space-16) var(--space-32);
-  display: grid;
-  grid-template-columns: 400px 1fr;
-  align-items: center;
-  gap: var(--space-24);
-}
-
-.goi3-align-box {
-  width: 400px;
-  height: 280px;
-  padding: var(--space-16);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-12);
-}
-
-.goi3-align-target {
-  width: 260px;
-  height: 164px;
-  border-radius: var(--radius-8);
-  background-color: var(--color-session-surface);
-  border: 2px dashed var(--color-session-border);
-  padding: var(--space-12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  transition: border-color var(--duration-fast) var(--ease-out);
-}
-
-.goi3-align-target--locked {
-  border: 1.5px solid var(--color-status-correct);
-}
-
-.goi3-align-target__label {
-  font-size: var(--font-size-app-body);
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--color-session-text-secondary);
-}
-
-.goi3-align-box__caption {
-  font-size: var(--font-size-app-body);
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--color-session-text-secondary);
-}
-
-.goi3-align-panel {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-12);
-}
-
-.goi3-condition-list {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-10);
-}
-
-.goi3-condition-btn {
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-8);
-  background-color: transparent;
-  color: inherit;
-  text-align: left;
-}
-
-.goi3-condition-btn:focus-visible {
-  outline: 2px solid var(--color-session-text);
-  outline-offset: 2px;
-}
-
-.goi3-align-prompt {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-  font-size: var(--font-size-session-bar);
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--color-session-text);
-}
-
-.goi3-align-prompt__check {
-  flex-shrink: 0;
-  color: var(--color-status-correct);
-}
-
-.goi3-bleed-actions:empty {
-  display: none;
-}
-
 /* --------------------------------------------------------------------------
    5. B5 Mục tiêu, tình huống & đếm ngược ngang (844 × 390)
    -------------------------------------------------------------------------- */
@@ -429,4 +341,116 @@
   line-height: 1;
   letter-spacing: -0.03em;
   color: var(--color-session-text);
+}
+
+/* ==========================================================================
+   M23-SON-B · Practice V2 cho B4/B5 (data-v2-mode="practice")
+   Co giãn 844×390 → 640×360 → 568×320, không cắt, hit >= 44.
+   ========================================================================== */
+
+.goi3-session[data-v2-mode="practice"] {
+  --hud-k: 1;
+  height: min(390px, 100vh);
+  height: min(390px, 100dvh);
+  background-color: var(--v2-bg-app);
+}
+
+@media (max-height: 379px) {
+  .goi3-session[data-v2-mode="practice"] { --hud-k: 0.92; }
+}
+
+@media (max-height: 339px) {
+  .goi3-session[data-v2-mode="practice"] { --hud-k: 0.8; }
+}
+
+.goi3-session[data-v2-mode="practice"] .session-topbar {
+  height: 52px;
+  background-color: var(--v2-bg-app);
+  border-bottom: 1px solid var(--v2-border-default);
+}
+
+.session-frame.goi3-session[data-v2-mode="practice"] .session-topbar {
+  padding-inline: max(var(--space-24), var(--app-safe-area-left, 0px))
+    max(var(--space-24), var(--app-safe-area-right, 0px));
+}
+
+.goi3-session[data-v2-mode="practice"] .session-pause-btn {
+  border: 1.5px solid var(--v2-border-default);
+  background-color: var(--v2-bg-surface);
+}
+
+.goi3-session .practice__guide {
+  --guide-ink: var(--v2-text-brand);
+  position: absolute;
+  opacity: 0.65;
+}
+
+.goi3-session[data-locked="true"] .practice__guide {
+  --guide-ink: var(--v2-status-success-ink);
+}
+
+.goi3-session[data-module="cpr"] .practice__guide {
+  inset: 18px;
+  background:
+    linear-gradient(var(--guide-ink), var(--guide-ink)) top left / 22px 3px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) top left / 3px 22px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) top right / 22px 3px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) top right / 3px 22px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) bottom left / 22px 3px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) bottom left / 3px 22px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) bottom right / 22px 3px,
+    linear-gradient(var(--guide-ink), var(--guide-ink)) bottom right / 3px 22px;
+  background-repeat: no-repeat;
+}
+
+.goi3-session[data-module="cam-mau"] .practice__guide {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(260px, calc(100% - 36px));
+  aspect-ratio: 260 / 164;
+  max-height: calc(100% - 36px);
+  border: 2px dashed var(--guide-ink);
+  border-radius: var(--v2-radius-8);
+}
+
+/* B5: lời dẫn, tình huống, đếm ngược theo R-HUD-TYPE 56/44/28 */
+.goi3-session[data-v2-mode="practice"] .goi3-b5-main {
+  padding: var(--v2-space-8, 8px) var(--v2-space-24, 24px);
+  min-height: 0;
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-prompt {
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-prompt.v2-hud-prompt--l {
+  font-size: calc(56px * var(--hud-k));
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-prompt.v2-hud-prompt--m {
+  font-size: calc(44px * var(--hud-k));
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-prompt.v2-hud-prompt--s {
+  font-size: calc(28px * var(--hud-k));
+  line-height: 1.2;
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-label,
+.goi3-session[data-v2-mode="practice"] .goi3-b5-sub {
+  font-size: max(16px, calc(20px * var(--hud-k)));
+  color: var(--v2-text-secondary);
+}
+
+.goi3-session[data-v2-mode="practice"] .goi3-b5-countdown {
+  font-size: calc(200px * var(--hud-k));
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goi3-session[data-v2-mode="practice"] * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

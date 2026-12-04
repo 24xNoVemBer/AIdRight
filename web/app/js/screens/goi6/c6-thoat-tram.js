@@ -29,7 +29,7 @@ export async function render(ctx) {
   let activeState = VALID_STATES.includes(params.state) ? params.state : "mac-dinh";
 
   const initialPending = await getPendingStationResults(store);
-  let pendingCount = isStatic ? 3 : initialPending.length || 3;
+  let pendingCount = isStatic ? 3 : initialPending === null ? null : initialPending.length || 3;
   let pinValue = "";
   let pinError = "";
 
@@ -93,7 +93,7 @@ export async function render(ctx) {
         return;
       }
 
-      if (res.reason === "pending_results") {
+      if (res.reason === "pending_results" || res.reason === "storage_read_failed") {
         pinError = "";
         pendingCount = res.pendingCount;
         activeState = "con-ket-qua-chua-gui";
@@ -145,7 +145,7 @@ export async function render(ctx) {
           go?.("c3-chon-ten");
           return;
         }
-        pendingCount = res.remainingCount || pendingCount;
+        pendingCount = res.remainingCount ?? pendingCount;
         renderView();
       },
     });
@@ -159,6 +159,11 @@ export async function render(ctx) {
         const res = await exitStationMode(store, {
           forceWithPending: true,
         });
+        if (!res.ok && res.reason === "storage_read_failed") {
+          pendingCount = null;
+          renderView();
+          return;
+        }
         if (!res.ok && res.reason === "wrong_pin") {
           pinError = res.error || GOI6_COPY.c6.pinWrongError;
           activeState = "mac-dinh";
@@ -176,18 +181,27 @@ export async function render(ctx) {
         { className: "goi6-station-heading goi6-station-heading--top" },
         GOI6_COPY.c6.title
       ),
+      el("div", { className: "goi6-aside-art", "aria-hidden": "true" }, [
+        el("img", {
+          src: "./assets/illustrations/mat-mang.webp",
+          alt: "",
+          width: 220,
+          height: 165,
+        }),
+      ]),
     ]);
 
     const main = el("main", { className: "goi6-station-main" }, [
       el("div", { className: "goi6-pin-exit-form" }, [
         el("div", { className: "clinical-panel goi6-pending-card" }, [
-          createStatusChip({
+          pendingCount === null ? null : createStatusChip({
             status: "warn",
             label: chipLabel,
           }),
           el("p", { className: "goi6-pending-card__body" }, GOI6_COPY.c6.pendingBody),
         ]),
         el("div", { className: "goi6-action-row" }, [retryBtn, forceExitBtn]),
+        el("p", { role: "status" }, "Liên hệ giảng viên để đối soát trên thiết bị này. Kết quả chờ vẫn được giữ."),
       ]),
     ]);
 

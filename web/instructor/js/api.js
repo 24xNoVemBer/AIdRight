@@ -499,13 +499,6 @@ export function createInstructorApi(initialFixtures = null) {
       } else {
         st.consent = { submitted: true, submittedDate: dateStr };
       }
-      if (!st.research) {
-        st.research = {
-          preTest: "1 lỗi nguy hiểm",
-          postTest: "–",
-          delayedTest: "–",
-        };
-      }
       return this.getConsentList(classId);
     },
 
@@ -523,7 +516,7 @@ export function createInstructorApi(initialFixtures = null) {
       } else {
         st.consent = { submitted: false, submittedDate: "–" };
       }
-      // Xoá vĩnh viễn dữ liệu nghiên cứu của học viên này, giữ nguyên bản ghi luyện tập của lớp
+      // Loại lượt của học viên khỏi dữ liệu xuất nghiên cứu. Bản ghi luyện tập được giữ.
       st.research = null;
       return this.getConsentList(classId);
     },
@@ -579,7 +572,10 @@ export function createActiveInstructorApi({
   publishableKey = getSupabasePublishableKey(),
 } = {}) {
   if (mode === "live") {
-    const supabaseClient = client || createClient(url, publishableKey);
+    let sessionStorage = null;
+    try { sessionStorage = globalThis.sessionStorage || null; } catch { /* private mode: memory-only auth */ }
+    const auth = sessionStorage ? {storage:sessionStorage, autoRefreshToken:false} : {persistSession:false, autoRefreshToken:false};
+    const supabaseClient = client || createClient(url, publishableKey, {auth});
     return createSupabaseInstructorApi(supabaseClient);
   }
   return createInstructorApi();

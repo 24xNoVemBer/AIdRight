@@ -3,7 +3,7 @@
  * Figma: 80:59 (chưa đạt) · 80:84 (đang khoá) · 80:109 (Cầm máu).
  *
  * Quy tắc bắt buộc:
- * - Nền: luồng camera thật (lật gương) + lớp tối 74%; khi chụp ảnh / ?fake=1 dùng camera-room-neutral.svg + 74%.
+ * - Camera lật gương với đường căn chỉnh trong suốt.
  * - CPR: mở camera trước, chạy createVision(), đo độ sáng khung hình; đủ 3 điều kiện liên tục 2s thì khoá rồi sang B5.
  * - Câu nhắc sửa tư thế đọc bằng giọng nói (speechSynthesis, vi-VN nếu có) mỗi 6 giây.
  * - Cầm máu: dựng giao diện, điều kiện để người tập tự xác nhận.
@@ -11,12 +11,11 @@
 
 import { el } from "../../components/dom.js";
 import { createButton } from "../../components/button.js";
-import { createIcon } from "../../components/icons.js";
 import { createSessionTopBar } from "../../components/session-topbar.js";
-import { createSetupCondition } from "../../components/setup-condition.js";
+import { createPracticeShell } from "../../components/practice-shell.js";
 import { B4_CAN_CHINH_FIXTURES } from "../../fixtures/goi3.js";
+import { detectCameraDeniedState } from "../goi1/onboarding-shared.js";
 import {
-  createSessionCameraBackdrop,
   isStaticStatePreview,
   pickSessionFlowParams,
   speakVietnamese,
@@ -31,6 +30,94 @@ import {
 } from "./alignment-logic.js";
 
 const VALID_STATES = ["chua-dat", "dang-khoa", "cam-mau"];
+
+export async function openPracticeCamera(video, height) {
+  const stream = await globalThis.navigator?.mediaDevices?.getUserMedia?.({
+    video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: height } },
+    audio: false,
+  });
+  if (!stream) {
+    throw new Error("Thiết bị không hỗ trợ camera trên trình duyệt.");
+  }
+  try {
+    video.srcObject = stream;
+    video.muted = true;
+    video.playsInline = true;
+    await video.play?.();
+    return stream;
+  } catch (error) {
+    stream.getTracks().forEach((track) => track.stop());
+    video.srcObject = null;
+    throw new Error("Camera playback failed", { cause: error });
+  }
+}
+
+export async function routeCameraDenial(error, { store, go }, isDestroyed) {
+  if (error?.name !== "NotAllowedError" && error?.name !== "PermissionDeniedError") {
+    return false;
+  }
+  await store?.updateProfile?.({ cameraPermission: "denied" });
+  if (!isDestroyed()) {
+    await go("a0c-quyen-camera", {
+      state: detectCameraDeniedState(globalThis.navigator?.userAgent),
+    }, { replace: true });
+  }
+  return true;
+}
+
+export function createCameraRecoveryStage({ retry, back, doc }) {
+  let retrying = false;
+  const retryButton = createButton({
+    label: "Thử lại",
+    kind: "primary",
+    size: "lg",
+    onClick: () => {
+      if (!retrying) {
+        retrying = true;
+        retryButton.disabled = true;
+        retry();
+      }
+    },
+  });
+  return el("main", {
+    className: "session-stage",
+    style: {
+      flex: "1",
+      flexDirection: "column",
+      alignItems: "flex-start",
+      gap: "var(--space-8)",
+      marginBottom: "0",
+      padding: "var(--space-12) var(--space-32)",
+      backgroundColor: "var(--v2-status-warning-bg)",
+      color: "var(--v2-status-warning-ink)",
+    },
+  }, [
+    el("div", { role: "status" }, [
+      el("h2", {
+        className: "goi3-b5-prompt session-prompt__text",
+        style: {
+          color: "inherit",
+          fontSize: "clamp(28px, 5.25vw, 44px)",
+          lineHeight: "1.1",
+        },
+      }, "Camera chưa khả dụng", doc),
+      el("p", {}, "Kiểm tra quyền camera và thiết bị.", doc),
+    ], doc),
+    el("div", {
+      className: "goi3-actions",
+      style: {
+        display: "grid",
+        gap: "var(--space-16)",
+        width: "min(240px, 100%)",
+        marginTop: "0",
+        paddingTop: "0",
+      },
+    }, [
+      retryButton,
+      createButton({ label: "Quay lại", kind: "secondary", onClick: back }),
+    ], doc),
+  ], doc);
+}
 
 export function render(ctx) {
   const { params = {}, store, go, back } = ctx;
@@ -51,10 +138,14 @@ export function render(ctx) {
   let forwardingVision = false;
   let lockAdvanceTimer = null;
   let ownedVisionHandle = null;
+  const backToSetup = () => {
+    forwardingVision = false;
+    return back("b2-dat-may", pickSessionFlowParams(params, { module: moduleKey }));
+  };
 
   const settings = store?.getSettings?.() || { voiceVolume: 80 };
 
-  const initialFixtureKey = VALID_STATES.includes(params.state)
+  const initialFixtureKey = isStatic
     ? params.state
     : moduleKey === "cam-mau"
       ? "cam-mau"
@@ -64,87 +155,44 @@ export function render(ctx) {
   let viewState = {
     contextText: baseSpec.contextText,
     timerText: baseSpec.timerText,
-    locked: Boolean(baseSpec.locked),
-    frameLabel:
-      !isStatic && moduleKey === "cpr"
-        ? getCprPropCopy(propKey).frameBox
-        : baseSpec.frameLabel,
-    privacyLabel: baseSpec.privacyLabel,
-    conditions: baseSpec.conditions.map((c) => ({ ...c })),
+    locked: isStatic && baseSpec.locked,
+    conditions: baseSpec.conditions.map((c) => ({ ...c, met: isStatic && c.met })),
     prompt: baseSpec.prompt,
   };
 
   if (!isStatic && moduleKey === "cpr" && propKey !== "goi") {
     viewState.conditions = viewState.conditions.map((c) =>
-      c.id === "prop" ? { ...c, label: getCprPropCopy(propKey).inFrameMet } : c
+      c.id === "prop" ? { ...c, label: getCprPropCopy(propKey).inFrameUnmet } : c
     );
   }
 
   const frame = el("section", {
     className: "session-frame goi3-session",
+    "data-v2-mode": "practice",
     dataset: {
       screen: "b4-can-chinh",
       state: initialFixtureKey,
       locked: String(viewState.locked),
     },
-    "aria-labelledby": "b4-topbar-heading",
   });
 
-  let backdropNode = createSessionCameraBackdrop();
   const topBarNode = createSessionTopBar({
     contextText: viewState.contextText,
     timerText: viewState.timerText,
-    onPause: () => {
-      forwardingVision = false;
-      back();
-    },
+    onPause: backToSetup,
   });
-  const h1El = topBarNode.querySelector(".session-topbar__context");
-  if (h1El) {
-    h1El.id = "b4-topbar-heading";
+  const guide = el("div", { className: "practice__guide", "aria-hidden": "true" });
+  let shell;
+
+  function attachPracticeShell() {
+    shell = createPracticeShell(frame, {
+      onPause: backToSetup,
+      onCheckToggle: moduleKey === "cam-mau" ? toggleBleedCondition : undefined,
+    });
+    shell.overlaySlot.appendChild(guide);
   }
 
-  const targetLabelEl = el(
-    "span",
-    { className: "goi3-align-target__label" },
-    viewState.frameLabel
-  );
-  const targetBoxEl = el(
-    "div",
-    {
-      className: viewState.locked
-        ? "goi3-align-target goi3-align-target--locked"
-        : "goi3-align-target",
-    },
-    [targetLabelEl]
-  );
-
-  const previewBoxEl = el("div", { className: "goi3-align-box" }, [
-    targetBoxEl,
-    el("p", { className: "goi3-align-box__caption" }, viewState.privacyLabel),
-  ]);
-
-  const conditionsListEl = el("div", { className: "goi3-condition-list" });
-  const promptEl = el("p", {
-    className: "goi3-align-prompt",
-    "aria-live": "polite",
-  });
-  const bleedActionWrap = el("div", { className: "goi3-bleed-actions" });
-
-  const rightPanelEl = el("div", { className: "goi3-align-panel" }, [
-    conditionsListEl,
-    promptEl,
-    bleedActionWrap,
-  ]);
-
-  const mainStageEl = el("main", { className: "goi3-b4-main" }, [
-    previewBoxEl,
-    rightPanelEl,
-  ]);
-
-  frame.appendChild(backdropNode);
-  frame.appendChild(topBarNode);
-  frame.appendChild(mainStageEl);
+  attachPracticeShell();
 
   function advanceToB5() {
     if (destroyed) {
@@ -156,22 +204,29 @@ export function render(ctx) {
       pickSessionFlowParams(params, {
         module: moduleKey,
         prop: propKey,
-      })
+      }),
+      { replace: true }
     );
   }
 
+  function toggleBleedCondition(id) {
+    if (destroyed || viewState.locked) return;
+
+    viewState.conditions = viewState.conditions.map((condition) =>
+      condition.id === id ? { ...condition, met: !condition.met } : condition
+    );
+    syncAlignmentDom();
+    confirmBleedAndAdvance();
+  }
+
   function confirmBleedAndAdvance() {
-    if (destroyed || viewState.locked) {
+    if (destroyed || viewState.locked || (!isStatic && !ownedVisionHandle) ||
+        !viewState.conditions.every((condition) => condition.met)) {
       return;
     }
     viewState = {
       ...viewState,
       locked: true,
-      conditions: viewState.conditions.map((c) => ({
-        ...c,
-        met: true,
-        label: c.metLabel || c.label,
-      })),
       prompt: B4_CAN_CHINH_FIXTURES["cam-mau"].lockedPrompt,
     };
     syncAlignmentDom();
@@ -181,84 +236,16 @@ export function render(ctx) {
 
   function syncAlignmentDom() {
     frame.setAttribute("data-locked", String(viewState.locked));
-    targetLabelEl.textContent = viewState.frameLabel;
-    targetBoxEl.setAttribute(
-      "class",
-      viewState.locked
-        ? "goi3-align-target goi3-align-target--locked"
-        : "goi3-align-target"
-    );
-
-    const conditionNodes = viewState.conditions.map((cond, index) => {
-      const chip = createSetupCondition({
-        met: cond.met,
-        label: cond.label,
-      });
-
-      if (moduleKey === "cam-mau") {
-        return el(
-          "button",
-          {
-            type: "button",
-            className: "goi3-condition-btn",
-            "aria-pressed": cond.met ? "true" : "false",
-            onClick: () => {
-              const nextMet = !cond.met;
-              viewState.conditions[index] = {
-                ...cond,
-                met: nextMet,
-                label: nextMet
-                  ? cond.metLabel || cond.label
-                  : cond.unmetLabel || cond.label,
-              };
-              const allMet = viewState.conditions.every((c) => c.met);
-              if (allMet) {
-                confirmBleedAndAdvance();
-              } else {
-                viewState.locked = false;
-                viewState.prompt = B4_CAN_CHINH_FIXTURES["cam-mau"].prompt;
-                syncAlignmentDom();
-              }
-            },
-          },
-          [chip]
-        );
-      }
-
-      return chip;
+    shell.update({
+      state: "calibrating", level: ctx.params?.cap || ctx.params?.level || 1, module: moduleKey,
+      title: viewState.contextText, chip: { kind: "calibrating", label: "Đang căn chỉnh" },
+      timerText: "", stepLabel: "",
+      prompt: { text: viewState.prompt, glyph: viewState.locked ? "check" : null, size: "l" },
+      ring: null, progress: ["todo", "todo", "todo", "todo", "todo"],
+      checklist: viewState.conditions.map(({ id, label, met, status }) => ({
+        id, label, status: status ?? (met ? "ok" : "pending"),
+      })),
     });
-
-    conditionsListEl.replaceChildren(...conditionNodes);
-
-    if (viewState.locked) {
-      promptEl.setAttribute("class", "goi3-align-prompt goi3-align-prompt--locked");
-      promptEl.replaceChildren(
-        createIcon("check", { size: 20, className: "goi3-align-prompt__check" }),
-        el("span", {}, viewState.prompt)
-      );
-    } else {
-      promptEl.setAttribute("class", "goi3-align-prompt");
-      promptEl.replaceChildren(el("span", {}, viewState.prompt));
-    }
-
-    if (!isStatic && moduleKey === "cam-mau" && !viewState.locked) {
-      bleedActionWrap.replaceChildren(
-        createButton({
-          label: B4_CAN_CHINH_FIXTURES["cam-mau"].confirmLabel,
-          kind: "inverse",
-          fullWidth: false,
-          onClick: () => confirmBleedAndAdvance(),
-        })
-      );
-    } else {
-      bleedActionWrap.replaceChildren();
-    }
-  }
-
-  function mountVideoBackdrop(videoEl) {
-    const nextBackdrop = createSessionCameraBackdrop({ videoEl });
-    frame.replaceChild(nextBackdrop, backdropNode);
-    backdropNode = nextBackdrop;
   }
 
   async function startLiveOrFakeAlignment() {
@@ -266,7 +253,40 @@ export function render(ctx) {
       return;
     }
 
-    // 1. Luồng Cầm máu: tự xác nhận (mở camera nền nếu có, hoặc nền phòng trung tính khi fake có giá trị)
+    let videoEl = null;
+    let stream = null;
+    if (!isFake) {
+      videoEl = globalThis.document.createElement("video");
+      try {
+        stream = await openPracticeCamera(videoEl, 360);
+      } catch (error) {
+        if (destroyed) {
+          return;
+        }
+        if (await routeCameraDenial(error, ctx, () => destroyed) || destroyed) {
+          return;
+        }
+        frame.setAttribute("data-state", "camera-error");
+        frame.replaceChildren(topBarNode, createCameraRecoveryStage({
+          retry: startLiveOrFakeAlignment,
+          back: backToSetup,
+        }));
+        return;
+      }
+      if (destroyed) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      if (frame.getAttribute("data-state") === "camera-error") {
+        frame.setAttribute("data-state", initialFixtureKey);
+        attachPracticeShell();
+        syncAlignmentDom();
+      }
+      videoEl.setAttribute("data-mirrored", "");
+      shell.cameraSlot.replaceChildren(videoEl, shell.overlaySlot);
+    }
+
+    // 1. Luồng Cầm máu: tự xác nhận
     if (moduleKey === "cam-mau") {
       if (isFake) {
         const existing = store?.getActiveVision?.();
@@ -279,47 +299,28 @@ export function render(ctx) {
             : createFakeVisionSession();
         ownedVisionHandle = fakeHandle;
         store?.setActiveVision?.(fakeHandle);
+        confirmBleedAndAdvance();
         return;
       }
 
-      if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 360 } },
-            audio: false,
-          });
-          if (destroyed) {
-            stream.getTracks().forEach((t) => t.stop());
-            return;
-          }
-          const videoEl = globalThis.document.createElement("video");
-          videoEl.srcObject = stream;
-          videoEl.muted = true;
-          videoEl.playsInline = true;
-          await videoEl.play().catch(() => {});
-          mountVideoBackdrop(videoEl);
-
-          const camOnlyHandle = wrapSharedVisionHandle({
-            rawVision: {
-              meter: { reset() {}, resetCount() {} },
-              process() {
-                return null;
-              },
-              async restart() {},
-              async attach() {},
-              stop() {},
-              close() {},
-            },
-            video: videoEl,
-            stream,
-            isFake: false,
-          });
-          ownedVisionHandle = camOnlyHandle;
-          store?.setActiveVision?.(camOnlyHandle);
-        } catch {
-          // Giữ nền phòng sáng trung tính nếu máy tính không có webcam
-        }
-      }
+      const camOnlyHandle = wrapSharedVisionHandle({
+        rawVision: {
+          meter: { reset() {}, resetCount() {} },
+          process() {
+            return null;
+          },
+          async restart() {},
+          async attach() {},
+          stop() {},
+          close() {},
+        },
+        video: videoEl,
+        stream,
+        isFake: false,
+      });
+      ownedVisionHandle = camOnlyHandle;
+      store?.setActiveVision?.(camOnlyHandle);
+      confirmBleedAndAdvance();
       return;
     }
 
@@ -341,7 +342,6 @@ export function render(ctx) {
         viewState = {
           ...viewState,
           locked: true,
-          frameLabel: lockedSnap.frameLabel,
           conditions: lockedSnap.conditions,
           prompt: lockedSnap.prompt,
         };
@@ -374,7 +374,6 @@ export function render(ctx) {
           viewState = {
             ...viewState,
             locked: false,
-            frameLabel: snap.frameLabel,
             conditions: snap.conditions,
             prompt: snap.prompt,
           };
@@ -386,38 +385,12 @@ export function render(ctx) {
 
     // Mở camera trước + khởi chạy MediaPipe Pose thật từ web/vision/pose.js
     try {
-      if (!navigator?.mediaDevices?.getUserMedia) {
-        throw new Error("Thiết bị không hỗ trợ camera trên trình duyệt.");
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "user",
-          width: { ideal: 640 },
-          height: { ideal: 360 },
-        },
-        audio: false,
-      });
-
-      if (destroyed) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-
       await store?.updateProfile?.({ cameraPermission: "granted" });
 
-      const videoEl = globalThis.document.createElement("video");
-      videoEl.srcObject = stream;
-      videoEl.muted = true;
-      videoEl.playsInline = true;
-      await videoEl.play();
-
       if (destroyed) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
-
-      mountVideoBackdrop(videoEl);
 
       const measureBrightness = createVideoBrightnessMeter();
       const { createVision } = await import("../../../../vision/pose.js");
@@ -457,7 +430,6 @@ export function render(ctx) {
           viewState = {
             ...viewState,
             locked: false,
-            frameLabel: snap.frameLabel,
             conditions: snap.conditions,
             prompt: snap.prompt,
           };
@@ -466,18 +438,16 @@ export function render(ctx) {
       });
 
       await sharedHandle.attach(videoEl);
-    } catch (err) {
+    } catch {
       if (destroyed) {
         return;
       }
-      if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
-        await store?.updateProfile?.({ cameraPermission: "denied" });
-        const ua = String(globalThis.navigator?.userAgent || "");
-        const deniedState = /iPhone|iPad|iPod/i.test(ua)
-          ? "tu-choi-ios"
-          : "tu-choi-android";
-        go("a0c-quyen-camera", { state: deniedState });
-        return;
+      if (ownedVisionHandle) {
+        ownedVisionHandle.close();
+        store?.clearActiveVision?.();
+        ownedVisionHandle = null;
+      } else {
+        stream.getTracks().forEach((track) => track.stop());
       }
       viewState = {
         ...viewState,

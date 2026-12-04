@@ -91,7 +91,7 @@ export function isStaticStatePreview(params = {}, validStates = []) {
 }
 
 /**
- * Tạo lớp nền camera cho B4 và B5:
+ * Tạo lớp nền camera cho phần dẫn nhập B5:
  * - Khi có thẻ `<video>` camera thật đang phát: đặt trực tiếp video lật gương + lớp tối 74%.
  * - Khi chụp ảnh hoặc chế độ `?fake=1`: dùng `camera-room-neutral.svg` + lớp tối 74%.
  * Tuyệt đối không dùng ảnh mẫu có mặt người thật trong Figma.

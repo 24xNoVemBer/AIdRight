@@ -140,7 +140,20 @@ export function hasLiveStoreActivity(stateSnapshot) {
 /**
  * Quyết định dùng snapshot mẫu Figma (?state=... khi chụp ảnh trên store trắng) hay đọc trực tiếp từ store.
  */
-export function resolveGoi2StateSnapshot(screenId, params = {}, store = null) {
+export function resolveGoi2StateSnapshot(screenId, params = {}, store = null, fixturePreview = false) {
+  if (fixturePreview && params.state) {
+    const snapshot = createGoi2FixtureState(screenId, params.state);
+    if (screenId === "a1-module" && params.state === "hoan-thanh") {
+      const levels = snapshot.progress.cpr.variants["duoi-nuoc"].levels;
+      levels["1"].state = "done";
+      levels["1"].pct = 100;
+      levels["2"].state = "done";
+      levels["2"].pct = 100;
+      levels["3"].state = "current";
+    }
+    return { snapshot, fromFixture: true };
+  }
+
   const liveSnap =
     store && typeof store.getState === "function"
       ? store.getState()
@@ -539,12 +552,16 @@ export async function confirmSelfSkillInStore(
  */
 export async function startPracticeFromGoi2(
   ctx,
-  { module, cap, variant, skill = null }
+  { module, cap, variant, skill = null, scenario = null }
 ) {
   const mod = normalizeModuleId(module);
   const vKey = normalizeVariantId(mod, variant);
   const capNum = cap === 3 ? 3 : cap === 2 ? 2 : 1;
-  const skillVal = capNum === 1 && skill ? String(skill) : null;
+  if (capNum === 3 && !evaluateVariantProgress(ctx?.store, mod, vKey).levels[3].unlocked) {
+    return null;
+  }
+  const skillVal = capNum !== 2 && skill ? String(skill) : null;
+  const scenarioParam = capNum === 3 && scenario ? { scenario } : {};
 
   if (ctx?.store) {
     if (typeof ctx.store.setProgress === "function") {
@@ -556,6 +573,7 @@ export async function startPracticeFromGoi2(
         variant: vKey,
         level: capNum,
         skillId: skillVal,
+        ...scenarioParam,
       });
     }
   }
@@ -566,6 +584,7 @@ export async function startPracticeFromGoi2(
       cap: capNum,
       variant: vKey,
       skill: skillVal,
+      ...scenarioParam,
     });
   }
   return null;

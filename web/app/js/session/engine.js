@@ -59,7 +59,16 @@ function buildFiveSegments(doneCount, hasCurrent = true) {
   });
 }
 
-function dangerMetaForCode(code, isCompressStep) {
+// Lời "Bé …" là bản V1 chỉ đúng cho tre-em; biến thể khác ẩn dòng lý do (chờ MED-01).
+function dangerMetaForCode(code, isCompressStep, variant) {
+  const meta = dangerMetaForCodeRaw(code, isCompressStep);
+  if (variant !== "tre-em" && /^Bé /.test(meta.reason)) {
+    return { ...meta, reason: "" };
+  }
+  return meta;
+}
+
+function dangerMetaForCodeRaw(code, isCompressStep) {
   switch (code) {
     case "doll_lifted":
       return {
@@ -259,7 +268,7 @@ export function createSessionEngine(rawOptions = {}) {
     }
     flushWarnEpisode();
     const step = currentStep();
-    const meta = dangerMetaForCode(code, step.kind === "cpr-compressions");
+    const meta = dangerMetaForCode(code, step.kind === "cpr-compressions", protocol.variant);
     const atSec = Math.round(elapsedActiveSec);
 
     activeDanger = {
@@ -357,7 +366,8 @@ export function createSessionEngine(rawOptions = {}) {
       const steps = protocol.steps.map((s) => ({
         id: s.id,
         label: s.label,
-        status: stepOutcomes.get(s.id)?.status || "unscored",
+        status: "unscored",
+        ...stepOutcomes.get(s.id),
       }));
       return normalizeSessionResult({
         module: protocol.module,
@@ -956,6 +966,10 @@ export function createSessionEngine(rawOptions = {}) {
   }
 
   function getState() {
+    return { ...buildViewState(), level: protocol.level };
+  }
+
+  function buildViewState() {
     const step = currentStep();
     const progress = computeProgressState();
     const fpsSnap = fpsMonitor.getSnapshot();
@@ -1075,7 +1089,8 @@ export function createSessionEngine(rawOptions = {}) {
     if (activeDanger) {
       const meta = dangerMetaForCode(
         activeDanger.code,
-        step.kind === "cpr-compressions"
+        step.kind === "cpr-compressions",
+        protocol.variant
       );
       const isBleed = protocol.module === "cam-mau";
       const clockVal = formatClockSec(elapsedActiveSec);
@@ -1153,8 +1168,8 @@ export function createSessionEngine(rawOptions = {}) {
           kind: step.kind,
           phase: "paused",
         },
-        prompt: SESSION_COPY.outOfFramePrompt,
-        note: SESSION_COPY.outOfFrameNote,
+        prompt: manualPaused ? SESSION_COPY.timerPausedPrefix : SESSION_COPY.outOfFramePrompt,
+        note: manualPaused ? "" : SESSION_COPY.outOfFrameNote,
         countdownParts: null,
         rateRing: { visible: false, state: "measuring", bpm: null },
         holdTimer: { visible: false, state: "ok", elapsedText: "", targetText: "" },
@@ -1165,9 +1180,12 @@ export function createSessionEngine(rawOptions = {}) {
         stopped: false,
         interrupted: false,
         completed,
-        actions: [],
+        actions: manualPaused ? [
+          { id: "resume-manual", label: "Tiếp tục", kind: "primary" },
+          { id: "end", label: "Kết thúc", kind: "secondary" },
+        ] : [],
         metronomeActive: false,
-        speechText: SESSION_COPY.outOfFramePrompt,
+        speechText: manualPaused ? "" : SESSION_COPY.outOfFramePrompt,
       };
     }
 
@@ -1393,7 +1411,7 @@ export function createSessionEngine(rawOptions = {}) {
         stopped: false,
         interrupted: false,
         completed,
-        actions: [],
+        actions: [{ id: "end", label: "Kết thúc", kind: "secondary" }],
         metronomeActive: false,
         speechText: protocol.silentPrompts ? "" : promptText,
       };
