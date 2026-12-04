@@ -448,6 +448,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.goi3-session[data-v2-mode="practice"] .goi3-b5-countdown--start {
+  font-size: calc(120px * var(--hud-k));
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .goi3-session[data-v2-mode="practice"] * {
     animation: none !important;

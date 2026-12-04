@@ -104,12 +104,12 @@ test("B4 CPR calibration uses tracker status glyph rows, not self-confirm contro
   });
   await new Promise((resolve) => setTimeout(resolve, 0));
   const rows = screen.querySelectorAll(".practice__coach .practice__check");
-  assert.equal(rows.length, 3);
+  assert.equal(rows.length, 2);
   assert.ok(rows.every((row) => !row.querySelector("button")));
   assert.ok(rows.every((row) => row.querySelector(".practice__check-icon")?.getAttribute("aria-hidden") === "true"));
-  assert.ok(rows.slice(0, 2).every((row) => row.classList.contains("practice__check--pending")));
-  assert.equal(rows[2].getAttribute("data-status"), "unknown");
-  assert.match(rows[2].textContent, /Chưa đọc được/);
+  assert.ok(rows.slice(0, 1).every((row) => row.classList.contains("practice__check--pending")));
+  assert.equal(rows[1].getAttribute("data-status"), "unknown");
+  assert.match(rows[1].textContent, /Chưa đọc được/);
   assert.doesNotMatch(rows.map((row) => row.textContent).join(""), /✓/);
   assert.match(rows[0].textContent, /Chưa thấy hai vai/);
 });

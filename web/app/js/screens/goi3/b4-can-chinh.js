@@ -25,7 +25,6 @@ import {
   createCprAlignmentTracker,
   createFakeVisionSession,
   createVideoBrightnessMeter,
-  getCprPropCopy,
   wrapSharedVisionHandle,
 } from "./alignment-logic.js";
 
@@ -159,12 +158,6 @@ export function render(ctx) {
     conditions: baseSpec.conditions.map((c) => ({ ...c, met: isStatic && c.met })),
     prompt: baseSpec.prompt,
   };
-
-  if (!isStatic && moduleKey === "cpr" && propKey !== "goi") {
-    viewState.conditions = viewState.conditions.map((c) =>
-      c.id === "prop" ? { ...c, label: getCprPropCopy(propKey).inFrameUnmet } : c
-    );
-  }
 
   const frame = el("section", {
     className: "session-frame goi3-session",
@@ -327,7 +320,6 @@ export function render(ctx) {
     // 2. Luồng CPR: đo thật 3 điều kiện liên tục 2 giây + đọc giọng nói mỗi 6 giây
     const holdMs = params.fast === "1" ? 120 : 2000;
     const tracker = createCprAlignmentTracker({
-      prop: propKey,
       holdMs,
       voiceIntervalMs: 6000,
       onSpeak: (text) => {
