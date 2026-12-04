@@ -424,6 +424,7 @@ export function formatHistoryRowModel(result) {
   if (result.metrics && result.metrics.handsOffCount > 0) {
     warnDetail = `tay rời ngực ${result.metrics.handsOffCount} lần`;
   } else if (result.metrics && Number(result.metrics.liftCount || 0) > 0) {
+    // Cầm máu: số lần nhấc tay đo bằng cảm ứng màn hình.
     warnDetail = `nhấc tay ${result.metrics.liftCount} lần`;
   } else {
     const badStep = (result.steps || []).find((s) => s.status === "warn" || s.status === "fail");

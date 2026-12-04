@@ -45,6 +45,7 @@ Mục **Rationale** trong mỗi ADR luôn tách rõ 3 mức độ tin cậy đ�
 | [ADR-0004](./0004-atomic-station-result-recording.md) | Ghi kết quả tại trạm: đa yêu cầu PostgREST (`AS-IS`) vs RPC nguyên tử có khóa | `RECONSTRUCTED` · `PARTIAL` (`AS-IS`) / `REPORTED — Codex Cloud` | Đ2A (`000400`) & Đ2B (`000500`) thay bằng RPC `record_station_result` có `FOR SHARE`/`FOR UPDATE` |
 | [ADR-0005](./0005-consent-transaction-locking.md) | Khóa giao dịch đồng ý nghiên cứu (`consents`) & tranh chấp ghi/rút | `RECONSTRUCTED` · `PARTIAL` (`AS-IS`) / `REPORTED — Codex Cloud` | Đ2B-mini (audit) & Đ2B (`000500`) đồng bộ đọc/ghi consent dưới khóa `students` + RPC D8 |
 | [ADR-0006](./0006-offline-queue-strategy.md) | Chiến lược hàng đợi offline FIFO trên thiết bị (`first-aide-db`) | `RECONSTRUCTED` · `PARTIAL` (`AS-IS`) / `REPORTED — Codex Cloud` | Đ1 Hardening đổi lọc sang `sessionId`, thêm Web Locks, sửa cờ ghi bền & cảnh báo C4 |
+| [ADR-0007](./0007-cam-mau-khong-dung-ai-d1.md) | Cầm máu không dùng AI ở Đ1: đồng hồ giữ ép, đo nhấc tay bằng cảm ứng màn hình | `APPROVED` (04/12/2026) · chờ nghiệm thu trên `cam-mau/khong-ai` | Không liên quan |
 
 ---
 

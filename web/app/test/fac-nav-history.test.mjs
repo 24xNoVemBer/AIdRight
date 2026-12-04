@@ -187,34 +187,26 @@ test("Back từ link trực tiếp thay mục hiện tại bằng màn mặc đ�
   assert.equal(win.history.length, 1);
 });
 
-test("Xác nhận B4 và đếm ngược B5 Cầm máu tự chuyển đến B6 trong cùng mục lịch sử", { timeout: 2000 }, async (t) => {
+// Cầm máu không dùng camera (Owner duyệt 04/12): bỏ đặt máy (B2) và căn chỉnh (B4).
+test("Cầm máu (đo cảm ứng, plan mục 8): B1 → B5 → B6 trong cùng mục lịch sử, không qua B2/B3/B4", { timeout: 2000 }, async (t) => {
   const { router, root, win, visited, nextRoute } = await setup(t, {
     screens: {
-      "b4-can-chinh": b4Screen,
+      "b1-dao-cu": b1Screen,
       "b5-muc-tieu": b5Screen,
-      "b6-cam-mau": {
-        render({ store }) {
-          const screen = document.createElement("section");
-          screen.destroy = () => store.getActiveVision()?.close();
-          return screen;
-        },
-      },
+      "b6-cam-mau": { render: () => document.createElement("section") },
     },
   });
-  await router.go("b2-dat-may", { module: "cam-mau" });
-  const renderedB4 = nextRoute("b4-can-chinh");
-  await router.go("b3-xoay-ngang", { module: "cam-mau", fake: "1", fast: "1" });
-  await renderedB4;
-  const lengthAtB4 = win.history.length;
+  await router.go("home");
+  await router.go("b1-dao-cu", { module: "cam-mau", fake: "1", fast: "1" });
+  const lengthAtB1 = win.history.length;
 
   const renderedB6 = nextRoute("b6-cam-mau");
-  for (const id of ["cloth", "hands", "wound"]) {
-    root.querySelector(`[data-check="${id}"] button`).click();
-  }
+  [...root.querySelectorAll("button")].find((b) => b.textContent.trim() === "Tiếp").click();
   await renderedB6;
-  assert.deepEqual(visited.slice(-3), ["b4-can-chinh", "b5-muc-tieu", "b6-cam-mau"]);
-  assert.equal(win.history.length, lengthAtB4);
-  assert.equal((await router.back()).id, "b2-dat-may");
+  assert.deepEqual(visited.slice(-3), ["b1-dao-cu", "b5-muc-tieu", "b6-cam-mau"]);
+  assert.equal(visited.includes("b2-dat-may") || visited.includes("b3-xoay-ngang") || visited.includes("b4-can-chinh"), false);
+  assert.equal(win.history.length, lengthAtB1 + 1);
+  assert.equal((await router.back()).id, "b1-dao-cu");
 });
 
 test("Browser Back và Forward giữ bộ lọc lịch sử qua backParams", { timeout: 2000 }, async (t) => {
@@ -252,26 +244,16 @@ test("Browser Back giữ phiên B6, mở C05 và chỉ lưu một Result ID khi 
     screens: { "b6-cam-mau": b6BleedScreen },
   });
   await store.updateSettings({ voiceVolume: 0 });
-  let emitFrame;
-  let cameraCloses = 0;
-  const sharedCamera = {
-    video: document.createElement("video"),
-    setFrameHandler(handler) { emitFrame = handler; },
-    stop() {},
-    close() { cameraCloses += 1; },
-  };
-  store.setActiveVision(sharedCamera);
-  await router.go("b2-dat-may", { module: "cam-mau" });
-  const session = await router.go("b6-cam-mau", { skill: "dat-khan" });
+  // Cầm máu không dùng camera (04/12): đồng hồ phiên tập chạy theo setInterval/Date.
+  t.mock.timers.enable({ apis: ["setInterval", "Date"] });
+  for (const level of [1, 2]) await store.setProgress("cam-mau", "mac-dinh", level, { state: "done", pct: 100 });
+  await router.go("b1-dao-cu", { module: "cam-mau" });
+  const session = await router.go("b6-cam-mau", { cap: 3 }); // Cấp 3: giữ ép ngay từ đầu
   const practice = root.querySelector(".practice");
   const length = win.history.length;
   const action = (id) => root.querySelector(`[data-action="${id}"]`);
-  const advance = (start, stop) => {
-    for (let i = start; i < stop; i += 1) {
-      emitFrame({ t: i / 30, person_found: true, signals: { hand_lifted: false, off_target: false } });
-    }
-  };
-  advance(0, 90);
+  const advance = (seconds) => stepTimers(t, seconds * 1000);
+  advance(3);
   const elapsed = root.querySelector(".practice__timer")?.textContent;
   const back = async () => {
     win.history.back();
@@ -288,12 +270,11 @@ test("Browser Back giữ phiên B6, mở C05 và chỉ lưu một Result ID khi 
   assert.equal(practice.getAttribute("data-state"), "paused");
   assert.equal(win.history.length, length);
   assert.equal(store.getResults().length, 0);
-  assert.equal(cameraCloses, 0);
-  assert.equal(store.getActiveVision(), sharedCamera);
+  assert.equal(store.getActiveVision(), null);
 
   action("resume-manual").click();
-  assert.equal(practice.getAttribute("data-state"), "hold");
-  advance(90, 120);
+  assert.equal(practice.getAttribute("data-state"), "l3");
+  advance(1);
   await back();
   const end = action("end");
   const completed = nextRoute("b7-ket-qua");
@@ -305,11 +286,10 @@ test("Browser Back giữ phiên B6, mở C05 và chỉ lưu một Result ID khi 
   assert.equal(record.outcome, "interrupted");
   assert.ok(record.metrics.holdDurationSec >= 3);
   assert.equal(resultRoute.params.id, record.id);
-  assert.equal(cameraCloses, 1);
   assert.equal(store.getActiveVision(), null);
 
   await back();
-  assert.equal(visited.at(-1), "b2-dat-may");
+  assert.equal(visited.at(-1), "b1-dao-cu");
   const forward = nextRoute("b7-ket-qua");
   win.history.forward();
   assert.equal((await forward).params.id, record.id);
@@ -332,3 +312,9 @@ test("Browser Back từ link trực tiếp B6 fake giữ C05 và cho thoát về
   assert.equal(store.getResults().length, 0);
   assert.equal((await router.back()).id, "home");
 });
+
+// Đồng hồ giả của Node chỉ dời Date.now tới cuối mỗi lần tick: tick từng 50 ms để mỗi nhịp đồng hồ
+// phiên tập (Cầm máu, ~15 nhịp/giây) thấy thời gian trôi đúng.
+function stepTimers(t, ms) {
+  for (let i = 0; i < ms; i += 50) t.mock.timers.tick(50);
+}

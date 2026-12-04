@@ -11,6 +11,7 @@ import { el, tnum } from "../../components/dom.js";
 import { createSessionTopBar } from "../../components/session-topbar.js";
 import { promptSizeClass } from "../../components/session-hud.js";
 import { B5_MUC_TIEU_FIXTURES, LIVE_B5_PRESETS } from "../../fixtures/goi3.js";
+import { SESSION_COPY } from "../../session/steps.js";
 import {
   createSessionCameraBackdrop,
   isStaticStatePreview,
@@ -91,7 +92,7 @@ export function render(ctx) {
     timerText: introSpec.timerText,
     onPause: () => {
       forwardingVision = false;
-      back("b2-dat-may", pickSessionFlowParams(params, { module: moduleKey }));
+      back(moduleKey === "cam-mau" ? "b1-dao-cu" : "b2-dat-may", pickSessionFlowParams(params, { module: moduleKey }));
     },
   });
   const h1El = topBarNode.querySelector(".session-topbar__context");
@@ -142,6 +143,10 @@ export function render(ctx) {
         el("p", { className: "goi3-b5-label" }, introSpec.label),
         el("p", { className: `goi3-b5-prompt ${promptSizeClass(introSpec.prompt, { mediumMax: 56 })}` }, introSpec.prompt),
         subLineNode,
+        // Cầm máu đo bằng cảm ứng: nhắc đặt máy nằm ngửa và ép lên màn hình (plan mục 8).
+        moduleKey === "cam-mau" && !isStatic
+          ? el("p", { className: "goi3-b5-sub", dataset: { role: "touch-setup" } }, SESSION_COPY.bleedTouchSetup)
+          : null,
       ])
     );
   }

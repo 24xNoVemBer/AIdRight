@@ -165,8 +165,9 @@ export function render(ctx) {
           lastProp: { [variantKey]: selectedProp },
         });
       }
+      // Cầm máu không dùng camera, máy nằm ngửa trên bàn (plan mục 8): bỏ B2, B3, B4, sang thẳng B5.
       await go(
-        "b2-dat-may",
+        variantKey === "cam-mau" ? "b5-muc-tieu" : "b2-dat-may",
         pickSessionFlowParams(params, {
           module: variantKey,
           prop: selectedProp,

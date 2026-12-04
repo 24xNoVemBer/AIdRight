@@ -3,6 +3,10 @@
 > **Quy tắc quản lý trạng thái:** Các thông số commit, nhánh và working tree dưới đây là **snapshot tại thời điểm cập nhật gần nhất**, không phải trạng thái bất biến. Khi bắt đầu phiên mới, agent phải tự kiểm chứng `git rev-parse --short HEAD` và `git status -sb`, và cập nhật lại bảng này tại mỗi **Progress Checkpoint** hoặc **Final Checkpoint**.
 
 
+## Cầm máu không dùng AI — 04/12/2026
+
+Worktree `E:\Project\Aidright-cam-mau`, nhánh `cam-mau/khong-ai` tách từ `6f23cbb`, **chưa commit**. Cầm máu bỏ camera. Cập nhật cùng ngày: bỏ câu tự đánh giá, đo giữ ép và số lần nhấc tay bằng cảm ứng màn hình (máy nằm ngửa, ép tay qua khăn mỏng), B1 → B5 → B6; trạm không chạy Cầm máu (D3 chỉ CPR). Không đổi `web/vision/`, schema hay API. Local: App 276 PASS / 1 SKIP (có sẵn); ngưỡng ân hạn nhấc tay 400 ms, Vision 14/14, instructor 42 PASS / 1 SKIP. Đã chụp B5, B6 đang ép / nhấc tay. Chờ review độc lập và Owner nghiệm thu. [ADR-0007](adr/0007-cam-mau-khong-dung-ai-d1.md) · [Kế hoạch](plans/2026-12-04-cam-mau-khong-ai.md)
+
 ## Candidate Final Backend Closure — 29/11/2026
 
 `backend/final-polish-20261129 @ e2c3a8d` cộng working tree. Ledger local và fresh replay đến `02050` (30 migration). D6 hỗ trợ giảng viên duyệt lượt muộn đủ bằng chứng và hạn 24 giờ, giữ queue gốc và lưu receipt. Sau đóng buổi, không thể ghi lại mốc để gia hạn. Auth/PostgREST, Edge và Chromium local đã chạy. Cross-device còn BLOCKED, research export tắt, Đ6 và Owner manual chờ. [Báo cáo closure](../FINAL_BACKEND_CLOSURE_REPORT.md)

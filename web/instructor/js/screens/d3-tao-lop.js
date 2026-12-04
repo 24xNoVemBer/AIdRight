@@ -383,7 +383,8 @@ export const d3TaoLopScreen = {
             id: "d3-module",
             label: "Module",
             value: formValues.module,
-            options: ["CPR", "Cầm máu bằng ép trực tiếp"],
+            // Đ1 chưa cho trạm chạy Cầm máu (plan Cầm máu mục 8, Owner chọn phương án b ngày 04/12).
+            options: ["CPR"],
             onChange: (ev) => {
               formValues.module = ev.target.value;
             },

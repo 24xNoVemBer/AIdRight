@@ -98,6 +98,17 @@ async function startLive(t, { route, module, variant, cap }) {
   return { root, store, feed };
 }
 
+async function startLiveBleed(t) {
+  const doc = installDomShim();
+  const root = doc.createElement("div");
+  const store = createStore({ storage: createStorage({ indexedDB: null, localStorage: null }) });
+  const router = createRouter({ root, store, doc, win: { location: { search: "", hash: "" } } });
+  t.after(() => router.stop());
+  await store.setProgress("cam-mau", "mac-dinh", 1, { state: "done", pct: 100 });
+  await router.go("b6-cam-mau", { module: "cam-mau", variant: "mac-dinh", cap: 2 });
+  return root;
+}
+
 const zoneFrame = (zone, bpm, count = 5, extra = {}) => ({
   compression: { active: true, rate_bpm: bpm, count, zone },
   signals: { hands_on_chest: true, ...extra },
@@ -265,10 +276,10 @@ test("C05 tạm dừng tay ở Cấp 3: Tiếp tục (primary) + Kết thúc (se
 
 test("C11 Cầm máu: đếm xuôi tnum, không hiện mốc giữ ép (chờ MED-01)", async (t) => {
   installAudioSpy(t);
-  const live = await startLive(t, {
-    route: "b6-cam-mau", module: "cam-mau", variant: "mac-dinh", cap: 2,
-  });
-  live.feed(45, { signals: { hands_on_chest: true, hand_lifted: false, off_target: false } });
+  // Cầm máu không dùng camera (04/12): đồng hồ phiên tập chạy theo setInterval/Date.
+  t.mock.timers.enable({ apis: ["setInterval", "Date"] });
+  const live = { root: await startLiveBleed(t) };
+  stepTimers(t, 45000);
   const coach = live.root.querySelector('.practice[data-state="hold"] .practice__coach');
   assert.ok(coach, "đang ở bước giữ ép");
   const timer = coach.querySelector('.practice__caption[role="timer"]');
@@ -282,3 +293,9 @@ test("C11 Cầm máu: đếm xuôi tnum, không hiện mốc giữ ép (chờ ME
   assert.equal(still.hud.querySelector(".rate-gauge__unit").textContent, "giữ ép");
   assert.equal(still.hud.textContent.includes("1:00"), false);
 });
+
+// Đồng hồ giả của Node chỉ dời Date.now tới cuối mỗi lần tick: tick từng 50 ms để mỗi nhịp đồng hồ
+// phiên tập (Cầm máu, ~15 nhịp/giây) thấy thời gian trôi đúng.
+function stepTimers(t, ms) {
+  for (let i = 0; i < ms; i += 50) t.mock.timers.tick(50);
+}

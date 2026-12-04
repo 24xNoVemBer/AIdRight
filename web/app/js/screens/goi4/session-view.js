@@ -20,6 +20,7 @@ import { createCameraRecoveryStage, openPracticeCamera, routeCameraDenial } from
 import { pickSessionFlowParams } from "../goi3/shared.js";
 import { toPracticeVM } from "../../session/practice-state-map.js";
 import { isFakeVisionRequested } from "../../session/fake-vision.js";
+import { createTouchHoldTracker } from "../../session/touch-hold.js";
 import {
   createSessionEngine,
   createFakeVision,
@@ -265,13 +266,6 @@ function createB6PracticeRenderer(root, handlers, context) {
       elapsedTimer = currentTimer;
     }
     const timer = manuallyPaused ? elapsedTimer || currentTimer : currentTimer;
-    const awaitingBleedSignal = context.awaitingBleedSignal?.() &&
-      ["hold", "unscored", "l3"].includes(vm.state);
-    if (awaitingBleedSignal) {
-      vm.chip = { kind: "neutral", label: "Chưa đo" };
-      vm.caption = null;
-      if (isL3) vm.prompt = { text: "Chưa đo", size: "m" };
-    }
     const showStep = !isL3 && vm.state !== "stopped" && projected.stateKey !== "gian-doan";
     shell.update({
       ...vm,
@@ -544,7 +538,6 @@ export async function mountSessionScreen(ctx, screenCfg) {
   let wakeLockSentinel = null;
   let engine = null;
   let renderer = null;
-  let hasBleedMeasurements = false;
   let hasFakeCprMeasurements = false;
 
   const audio = createSessionAudio({
@@ -569,9 +562,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
     }
     audio.stopMetronome();
 
-    const missingMetrics = moduleId === "cam-mau" && !hasBleedMeasurements
-      ? { holdDurationSec: null, liftCount: null, offTargetSec: null }
-      : isFakeMode && !hasFakeCprMeasurements && moduleId === "cpr"
+    const missingMetrics = isFakeMode && !hasFakeCprMeasurements && moduleId === "cpr"
         ? { longestPauseSec: null, handsOffCount: null }
         : null;
     const recordedResult = missingMetrics
@@ -611,7 +602,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
   if (isFakeMode && params.full !== "1") {
     if (moduleId === "cam-mau") {
       initialStepIndex = tempProto.steps.reduce((lastHold, step, index) =>
-        step.kind === "bleed-hold" ? index : lastHold, 0);
+        step.kind === "timed-hold" ? index : lastHold, 0);
     } else if (fakeMeta.startsAtCompression) {
       initialStepIndex = Math.max(0, tempProto.steps.length - 1);
     }
@@ -670,6 +661,12 @@ export async function mountSessionScreen(ctx, screenCfg) {
         ctx.go(moduleId === "cam-mau" ? "b6-cam-mau" : "b6-cpr", {
           fake: fakeMeta.scenario,
         }, { replace: true });
+      } else if (moduleId === "cam-mau") {
+        // Cầm máu không có bước căn chỉnh camera: tập lại từ màn mục tiêu.
+        stopClock();
+        ctx.go("b5-muc-tieu", pickSessionFlowParams(params, {
+          module: moduleId, variant, cap: level, skill: skillId, prop,
+        }), { replace: true });
       } else {
         releaseCamera();
         ctx.go("b4-can-chinh", pickSessionFlowParams(params, {
@@ -711,7 +708,6 @@ export async function mountSessionScreen(ctx, screenCfg) {
     onAction: handleLiveAction,
   }, {
     level, module: moduleId, variant, skillId: engine.protocol.skillId, store, tempoMs: audio.intervalMs,
-    awaitingBleedSignal: () => moduleId === "cam-mau" && !isFakeMode && !hasBleedMeasurements,
   });
   renderer.applyState(engine.getState(), audio.isSpeaking(), audio.hasUnavailableOutput());
 
@@ -721,12 +717,6 @@ export async function mountSessionScreen(ctx, screenCfg) {
   function onVisionFrame(msg) {
     if (destroyed) {
       return;
-    }
-    if (moduleId === "cam-mau" && msg.person_found) {
-      // CPR Pose frames cannot establish that a Cầm máu hold is safe or on target.
-      if (typeof msg.signals?.hand_lifted !== "boolean" || typeof msg.signals?.off_target !== "boolean") {
-        return;
-      }
     }
     if (skeletonCanvas && settings.skeletonEnabled) {
       if (videoEl?.videoWidth && videoEl?.videoHeight &&
@@ -742,8 +732,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
     }
     const nextState = engine.onFrame(msg);
     if (msg.person_found && !nextState.paused) {
-      if (moduleId === "cam-mau") hasBleedMeasurements = true;
-      else if (isFakeMode) hasFakeCprMeasurements = true;
+      if (isFakeMode) hasFakeCprMeasurements = true;
     }
     audio.syncState(nextState);
     renderer.applyState(nextState, audio.isSpeaking());
@@ -783,7 +772,56 @@ export async function mountSessionScreen(ctx, screenCfg) {
       .catch(() => {});
   }
 
-  if (isFakeMode) {
+  // Cầm máu không dùng camera (Owner duyệt 04/12): nền tối, đồng hồ 15 nhịp/giây đẩy bộ máy phiên tập.
+  // ?speed=N tua nhanh (thử nghiệm), như chế độ giả.
+  // Plan mục 8: điện thoại nằm ngửa, người tập ép lòng bàn tay lên màn hình; cảm ứng toàn màn đo giữ ép
+  // và nhấc tay. ?touch=0 tắt đo cảm ứng (đồng hồ chạy như cũ).
+  let clockHandle = null;
+  let detachTouch = () => {};
+  function stopClock() {
+    if (clockHandle !== null) {
+      clearInterval(clockHandle);
+      clockHandle = null;
+    }
+    detachTouch();
+    detachTouch = () => {};
+  }
+  if (moduleId === "cam-mau") {
+    if (sharedVision) {
+      sharedVision.close?.();
+      if (store?.getActiveVision?.() === sharedVision) store.clearActiveVision?.();
+      sharedVision = null;
+    }
+    const speed = Number(params.speed) > 0 ? Number(params.speed) : 1;
+    const startedAt = Date.now();
+    cameraReady = true;
+    // Chỉ đo cảm ứng khi gắn được bộ nghe sự kiện; không gắn được thì chạy theo đồng hồ như cũ.
+    let touchTracker = null;
+    if (params.touch !== "0" && typeof rootNode.addEventListener === "function" && typeof rootNode.removeEventListener === "function") {
+      touchTracker = createTouchHoldTracker();
+      const onDown = (e) => { touchTracker.down(e.pointerId, Date.now()); };
+      const onUp = (e) => { touchTracker.up(e.pointerId, Date.now()); };
+      const onCancel = (e) => { touchTracker.cancel(e.pointerId, Date.now()); };
+      rootNode.addEventListener("pointerdown", onDown);
+      rootNode.addEventListener("pointerup", onUp);
+      rootNode.addEventListener("pointercancel", onCancel);
+      if (rootNode.style) rootNode.style.touchAction = "none";
+      detachTouch = () => {
+        rootNode.removeEventListener("pointerdown", onDown);
+        rootNode.removeEventListener("pointerup", onUp);
+        rootNode.removeEventListener("pointercancel", onCancel);
+      };
+    }
+    const tick = () => onVisionFrame({
+      t: ((Date.now() - startedAt) / 1000) * speed,
+      person_found: true,
+      source: "clock",
+      ...(touchTracker ? { signals: { palm_on_screen: touchTracker.sample(Date.now()).pressing } } : {}),
+    });
+    tick();
+    clockHandle = setInterval(tick, 67); // ~15 nhịp/giây
+    audio.syncState(engine.getState());
+  } else if (isFakeMode) {
     renderer.mountScene();
     const speedNum = Number(params.speed) > 0 ? Number(params.speed) : 1;
     const fakeVision = createFakeVision({
@@ -923,6 +961,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
   }
 
   function releaseCamera() {
+    stopClock();
     if (sharedVision) {
       if (sharedVision.close) sharedVision.close();
       else activeVisionRef?.stop?.();
@@ -950,6 +989,7 @@ export async function mountSessionScreen(ctx, screenCfg) {
       wakeLockSentinel.release().catch(() => {});
       wakeLockSentinel = null;
     }
+    stopClock();
     if (isFakeMode) {
       activeVisionRef?.close?.();
     } else {

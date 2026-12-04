@@ -27,6 +27,8 @@ export function render(ctx) {
   const { params = {}, store, go, back } = ctx;
   const isStatic = isStaticStatePreview(params, VALID_STATES);
   const isFake = params.fake === "1";
+  // Cầm máu không dùng camera: chỉ nhắc xoay ngang, không tải bộ nhận diện, sang thẳng B5.
+  const isBleed = params.module === "cam-mau";
 
   let activeState = VALID_STATES.includes(params.state) ? params.state : "xoay-ngang";
   let destroyed = false;
@@ -92,6 +94,10 @@ export function render(ctx) {
     if (destroyed) {
       return;
     }
+    if (isBleed) {
+      go("b5-muc-tieu", pickSessionFlowParams(params), { replace: true });
+      return;
+    }
 
     if (activeAbortCtrl) {
       activeAbortCtrl.abort();
@@ -128,7 +134,6 @@ export function render(ctx) {
         return;
       }
 
-      // Cầm máu ở Đợt 1 chưa chạy MediaPipe Pose nên nếu đã cache hoặc không yêu cầu tải có thể qua ngay
       const alreadyCached = await isVisionBundleCached();
       if (destroyed || abortCtrl.signal.aborted) {
         return;
@@ -226,7 +231,7 @@ export function render(ctx) {
         el("main", { className: "goi3-body" }, [
           createBackNavButton({
             label: "Quay lại",
-            onClick: () => back("b2-dat-may", pickSessionFlowParams(params)),
+            onClick: () => back(isBleed ? "b1-dao-cu" : "b2-dat-may", pickSessionFlowParams(params)),
           }),
           figureBox,
           el("h1", { className: "goi3-title", id: "b3-heading" }, spec.title),

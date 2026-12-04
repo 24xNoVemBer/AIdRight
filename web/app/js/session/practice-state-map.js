@@ -111,6 +111,11 @@ export function toPracticeVM(engineState = {}, ctx = {}) {
       prompt: promptVM(manuallyPaused ? (state.prompt || SESSION_COPY.timerPausedPrefix) : SESSION_COPY.timerPausedPrefix, "pause"),
       actions: mapActions(state.actions, stateKey) };
   }
+  if (l3 && module === "cam-mau") {
+    // Cầm máu không đo bằng camera: không có nhãn "Đang đo".
+    return { ...base, state: "l3", chip: null, prompt: { ...promptVM(SESSION_COPY.level3SilentPrompt), size: "l" },
+      caption: null, ring: null, band: null };
+  }
   if (l3) {
     return { ...base, state: "l3", chip: { kind: "neutral", label: "Đang đo" },
       prompt: { ...promptVM("Đang đo"), size: "l" },
@@ -119,7 +124,7 @@ export function toPracticeVM(engineState = {}, ctx = {}) {
       band: null };
   }
   if (state.hudMode === "bleed" && state.holdTimer?.visible) {
-    return { ...base, state: "hold", chip: { kind: "measuring", label: "Đang đo" },
+    return { ...base, state: "hold", chip: null,
       prompt: promptVM(state.prompt),
       caption: state.holdTimer.elapsedText || "0:00" };
   }

@@ -11,6 +11,7 @@ import {
   createStatusChip,
 } from "../../components/index.js";
 import { getVariantSkillDefs } from "../goi2/progress-logic.js";
+import { SESSION_COPY } from "../../session/steps.js";
 import {
   formatMmSs,
   lowerFirstChar,
@@ -155,10 +156,11 @@ function buildMetricsCard(result) {
             ]),
       ]);
 
+    // Cầm máu không dùng camera; giữ ép và nhấc tay đo bằng cảm ứng màn hình (plan mục 8).
+    // Ép lệch chỗ không đo được nên bỏ dòng này.
     rows = [
       row("Thời gian giữ ép", m.holdDurationSec, null),
-      row("Số lần nhấc tay", m.liftCount, " lần"),
-      row("Ép lệch chỗ", m.offTargetSec, " giây"),
+      row(SESSION_COPY.bleedLiftMetricLabel, m.liftCount, " lần"),
     ];
   } else {
     rows = [
@@ -232,6 +234,9 @@ function buildMetricsCard(result) {
     [
       el("h2", { className: "clinical-panel__heading", id: headingId }, "Chỉ số"),
       el("ul", { className: "metric-list" }, rows),
+      ...(result.module === "cam-mau"
+        ? [el("p", { className: "goi5-metric-note" }, SESSION_COPY.bleedTouchNote)]
+        : []),
     ]
   );
 }

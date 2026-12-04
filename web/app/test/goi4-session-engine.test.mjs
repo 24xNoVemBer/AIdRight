@@ -233,7 +233,7 @@ test("Mọi kịch bản cảnh báo (chậm, nhanh, tay rời ngực, máy nón
   assert.equal(finishedThermal.fps.throttled, true);
 });
 
-test("Lỗi nguy hiểm (nhấc nạn nhân, bỏ qua ép tim, dừng ép > 10s, cầm máu nhấc tay) dừng phiên, qua 'đã sửa' 1,5s và kết quả Chưa đạt", () => {
+test("Lỗi nguy hiểm (nhấc nạn nhân, bỏ qua ép tim, dừng ép > 10s; Cầm máu không còn) dừng phiên, qua 'đã sửa' 1,5s và kết quả Chưa đạt", () => {
   // 1. Nhấc nạn nhân trên CPR
   const liftRun = runFakeScenario("nhac-nan-nhan", { durationSec: 130 });
   const dangerIdx = liftRun.states.findIndex((s) => s.stateKey === "loi-nguy-hiem");
@@ -297,18 +297,14 @@ test("Lỗi nguy hiểm (nhấc nạn nhân, bỏ qua ép tim, dừng ép > 10s,
     true
   );
 
-  // 4. Cầm máu nhấc tay trước khi hết giờ -> phủ đỏ chữ nguyên văn Figma 80:384
-  const bleedLiftRun = runFakeScenario("nhac-tay", { durationSec: 70 });
-  const bleedDanger = bleedLiftRun.states.find((s) => s.stateKey === "nhac-tay");
-  assert.ok(bleedDanger);
-  assert.equal(bleedDanger.status, "danger");
-  assert.equal(bleedDanger.warning, null);
-  assert.equal(bleedDanger.danger?.command, "Ép lại ngay, đừng mở khăn!");
-  assert.equal(
-    bleedDanger.danger?.reason,
-    "Máu chưa cầm thì chưa được buông tay"
-  );
-  assert.equal(bleedLiftRun.result?.outcome, "fail");
+  // 4. Cầm máu không dùng AI (Owner duyệt 04/12): tín hiệu "nhấc tay" kiểu camera không còn gây lỗi
+  //    nguy hiểm; không có tín hiệu cảm ứng thì chạy theo đồng hồ và tự kết thúc, nhấc tay "chưa đo"
+  //    (plan mục 8; chi tiết: cam-mau-khong-ai.test.mjs).
+  const bleedLiftRun = runFakeScenario("nhac-tay", { durationSec: 90 });
+  assert.equal(bleedLiftRun.states.some((s) => s.status === "danger"), false);
+  assert.equal(bleedLiftRun.states.some((s) => s.stateKey === "tu-danh-gia"), false);
+  assert.ok(bleedLiftRun.result, "phiên phải tự kết thúc, không treo");
+  assert.equal(bleedLiftRun.result.metrics.liftCount, null);
 });
 
 test("Quy trình đầy đủ bước 1–4 tự xác nhận (10s -> chưa chấm), mất khung (> 2s / > 30s) và gián đoạn (không tính chưa đạt)", async () => {

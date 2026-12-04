@@ -4,7 +4,8 @@
  * Nhận tin nhắn theo hợp đồng JSON của web/vision (~15 khung/giây) và trả về trạng thái HUD sạch:
  * - Tuyệt đối KHÔNG chứa số lần ép hay số hơi thổi ở bất kỳ trường nào của trạng thái trả ra màn.
  * - Cảnh báo (nhịp chậm, nhịp nhanh, tay rời ngực, máy nóng) ẩn ngay khi hết lỗi; KHÔNG có "đã sửa".
- * - Lỗi nguy hiểm (nhấc nạn nhân, dừng ép > 10s, bỏ qua ép tim, cầm máu nhấc tay / lệch chỗ > 5s)
+ * - Lỗi nguy hiểm (nhấc nạn nhân, dừng ép > 10s, bỏ qua ép tim). Cầm máu không dùng tín hiệu camera:
+ *   giữ ép theo đồng hồ, cuối phiên người tập tự đánh giá (submitSelfReport).
  *   phủ đỏ toàn màn, dừng đồng hồ bước; chỉ sau lỗi nguy hiểm mới hiện "đã sửa" 1,5 giây.
  * - Viền tiến độ 5 đoạn: bước 1–4 chia theo bước; bước ép tim chia theo chu kỳ và CHỈ cập nhật khi xong chu kỳ.
  */
@@ -32,7 +33,6 @@ const DEFAULT_ENGINE_OPTIONS = Object.freeze({
   missingStopSec: 30,
   longPauseDangerSec: 10,
   skipCompressDangerSec: 10,
-  bleedOffTargetDangerSec: 5,
   dangerResolveHoldSec: 1.0,
   resolvedBannerSec: 1.5,
   maxSessionSec: 360,
@@ -180,10 +180,16 @@ export function createSessionEngine(rawOptions = {}) {
 
   let prevHandsOnChest = true;
   let handsOffCount = 0;
-  let bleedLiftCount = 0;
-  let bleedOffTargetAccumSec = 0;
-  let currentOffTargetSec = 0;
   let totalHoldDurationSec = 0;
+  // Cầm máu đo bằng cảm ứng màn hình (tín hiệu `palm_on_screen`, plan mục 8).
+  // touchMode = false khi chưa từng có tín hiệu cảm ứng (ví dụ trạm): chạy theo đồng hồ, không đo nhấc tay.
+  let touchMode = false;
+  let palmDown = false;
+  let bleedLiftCount = 0;
+  let holdPressedOnce = false;
+  // Cả phiên đã từng ép lên màn hình chưa; chưa từng thì số lần nhấc tay là "chưa đo" (null), không phải 0.
+  let bleedEverPressed = false;
+  let waitingTouchSec = 0;
 
   let lastBpm = null;
   let lastZone = null;
@@ -311,14 +317,6 @@ export function createSessionEngine(rawOptions = {}) {
         msg.person_found === true &&
         msg.compression?.active === true &&
         msg.signals?.hands_on_chest !== false;
-    } else if (code === "hand_lifted_early") {
-      isSafeNow =
-        msg.person_found !== false &&
-        msg.signals?.hand_lifted !== true &&
-        msg.signals?.hands_on_chest !== false;
-    } else if (code === "off_target") {
-      isSafeNow =
-        msg.person_found !== false && msg.signals?.off_target !== true;
     }
 
     if (isSafeNow) {
@@ -332,7 +330,6 @@ export function createSessionEngine(rawOptions = {}) {
         resolvedRemainingSec = cfg.resolvedBannerSec;
         noStartElapsedSec = 0;
         currentPauseSec = 0;
-        currentOffTargetSec = 0;
       }
     } else {
       activeDanger.safeHoldSec = 0;
@@ -350,12 +347,30 @@ export function createSessionEngine(rawOptions = {}) {
       cycleHandsEngaged = false;
       noStartElapsedSec = 0;
       currentPauseSec = 0;
+      palmDown = false;
+      holdPressedOnce = false;
+      waitingTouchSec = 0;
       if (typeof cfg.onResetCycleCount === "function") {
         cfg.onResetCycleCount();
       }
     } else {
       completeSession("finished");
     }
+  }
+
+  // Cầm máu: liftCount là số lần nhấc tay đo bằng cảm ứng; null khi bài không có bước giữ ép
+  // hoặc không có tín hiệu cảm ứng. Ép lệch chỗ không đo được nên luôn null.
+  function bleedMetrics() {
+    const hasHold = protocol.steps.some((s) => s.kind === "timed-hold");
+    return {
+      holdDurationSec: hasHold ? Math.round(totalHoldDurationSec) : null,
+      liftCount: hasHold && touchMode && bleedEverPressed ? bleedLiftCount : null,
+      offTargetSec: null,
+    };
+  }
+
+  function bleedLiftFailed() {
+    return touchMode && bleedLiftCount > 0;
   }
 
   function buildFinalSessionResult(reason) {
@@ -395,13 +410,7 @@ export function createSessionEngine(rawOptions = {}) {
           longestPauseSec: protocol.module === "cpr" ? Math.round(longestPauseSec) : null,
           handsOffCount,
           depth: "chưa đo",
-          ...(protocol.module === "cam-mau"
-            ? {
-                holdDurationSec: Math.round(totalHoldDurationSec),
-                liftCount: bleedLiftCount,
-                offTargetSec: Math.round(bleedOffTargetAccumSec),
-              }
-            : {}),
+          ...(protocol.module === "cam-mau" ? bleedMetrics() : {}),
         },
         dangerErrors,
         timeline: [
@@ -435,10 +444,6 @@ export function createSessionEngine(rawOptions = {}) {
           } else {
             stepOutcomes.set(s.id, { status: "ok" });
           }
-        } else if (s.kind === "bleed-hold") {
-          stepOutcomes.set(s.id, {
-            status: bleedLiftCount === 0 && dangerErrors.length === 0 ? "ok" : "fail",
-          });
         } else {
           stepOutcomes.set(s.id, { status: "ok" });
         }
@@ -446,7 +451,9 @@ export function createSessionEngine(rawOptions = {}) {
     }
 
     const steps = protocol.steps.map((s) => {
-      const outcomeItem = stepOutcomes.get(s.id) || { status: "unscored" };
+      const outcomeItem = s.kind === "timed-hold" && bleedLiftFailed()
+        ? { status: "fail" }
+        : stepOutcomes.get(s.id) || { status: "unscored" };
       return {
         id: s.id,
         label: s.label,
@@ -484,15 +491,8 @@ export function createSessionEngine(rawOptions = {}) {
         outcome = ratePass && dangerErrors.length === 0 ? "pass" : "fail";
       }
     } else {
-      if (protocol.level === 3) {
-        const liftPenalty = bleedLiftCount * 40;
-        const offPenalty = Math.round(bleedOffTargetAccumSec) * 3;
-        score = Math.max(0, Math.min(100, 100 - liftPenalty - offPenalty));
-        outcome = score >= 80 && dangerErrors.length === 0 ? "pass" : "fail";
-      } else {
-        outcome =
-          bleedLiftCount === 0 && dangerErrors.length === 0 ? "pass" : "fail";
-      }
+      // Cầm máu: chưa đạt khi cảm ứng đo được có nhấc tay; không có điểm do máy chấm.
+      outcome = bleedLiftFailed() ? "fail" : "pass";
     }
 
     if (dangerErrors.length > 0) {
@@ -559,13 +559,7 @@ export function createSessionEngine(rawOptions = {}) {
           protocol.module === "cpr" ? Math.round(longestPauseSec) : null,
         handsOffCount,
         depth: "chưa đo",
-        ...(protocol.module === "cam-mau"
-          ? {
-              holdDurationSec: Math.round(totalHoldDurationSec),
-              liftCount: bleedLiftCount,
-              offTargetSec: Math.round(bleedOffTargetAccumSec),
-            }
-          : {}),
+        ...(protocol.module === "cam-mau" ? bleedMetrics() : {}),
       },
       dangerErrors,
       timeline: fullTimeline,
@@ -648,7 +642,8 @@ export function createSessionEngine(rawOptions = {}) {
     const dt = Math.min(rawDt, 5.0);
     lastClockT = nowT;
 
-    const fpsSnap = fpsMonitor.recordFrame(nowT);
+    // Nhịp đồng hồ (Cầm máu không camera) không phải khung hình: không tính vào đo tụt khung / máy nóng.
+    const fpsSnap = msg.source === "clock" ? fpsMonitor.getSnapshot() : fpsMonitor.recordFrame(nowT);
 
     // 1. Nếu đang ở trạng thái "Phiên đã dừng" hoặc tạm dừng tay thì đứng yên chờ nút bấm
     if (stopped) {
@@ -742,32 +737,25 @@ export function createSessionEngine(rawOptions = {}) {
       return getState();
     }
 
-    // 6c. Bước Cầm máu (giữ ép liên tục)
-    if (step.kind === "bleed-hold") {
-      const handLifted =
-        msg.signals?.hand_lifted === true || msg.signals?.hands_on_chest === false;
-      const offTarget = msg.signals?.off_target === true;
-
-      if (handLifted) {
-        bleedLiftCount += 1;
-        stepElapsedSec = Math.max(0, stepElapsedSec - dt);
-        triggerDanger("hand_lifted_early");
-        return getState();
-      }
-
-      if (offTarget) {
-        currentOffTargetSec += dt;
-        bleedOffTargetAccumSec += dt;
-        stepElapsedSec = Math.max(0, stepElapsedSec - dt);
-        if (currentOffTargetSec > cfg.bleedOffTargetDangerSec) {
-          triggerDanger("off_target");
+    // 6c. Bước Cầm máu giữ ép: đồng hồ đếm xuôi, không đọc tín hiệu camera.
+    // Có tín hiệu cảm ứng thì đồng hồ chỉ chạy khi đang ép; chuyển từ ép sang rời tay là một lần nhấc tay.
+    if (step.kind === "timed-hold") {
+      const palm = msg.signals?.palm_on_screen;
+      if (typeof palm === "boolean") {
+        touchMode = true;
+        if (palm) {
+          palmDown = true;
+          holdPressedOnce = true;
+          bleedEverPressed = true;
+        } else {
+          if (palmDown) bleedLiftCount += 1;
+          palmDown = false;
+          if (!holdPressedOnce) waitingTouchSec += dt;
+          stepElapsedSec = Math.max(0, stepElapsedSec - dt);
           return getState();
         }
-      } else {
-        currentOffTargetSec = 0;
-        totalHoldDurationSec += dt;
       }
-
+      totalHoldDurationSec += dt;
       if (stepElapsedSec >= step.targetHoldSec) {
         stepOutcomes.set(step.id, { status: "ok" });
         advanceToNextStepOrFinish();
@@ -1366,15 +1354,17 @@ export function createSessionEngine(rawOptions = {}) {
       };
     }
 
-    // 9. Bước Cầm máu đang giữ (Figma 80:370)
-    if (step.kind === "bleed-hold") {
+    // 9. Bước Cầm máu đang giữ (Figma 80:370), đồng hồ đếm xuôi
+    if (step.kind === "timed-hold") {
       const holdElapsed = formatClockSec(
         Math.min(step.targetHoldSec, stepElapsedSec)
       );
       const holdTarget = formatClockSec(step.targetHoldSec);
-      const promptText = protocol.silentPrompts
-        ? SESSION_COPY.level3SilentPrompt
-        : step.prompt;
+      const liftedNow = touchMode && !palmDown && holdPressedOnce;
+      const waitingTouch = touchMode && !holdPressedOnce && waitingTouchSec >= 10;
+      let promptText = protocol.silentPrompts ? SESSION_COPY.level3SilentPrompt : step.prompt;
+      if (!protocol.silentPrompts && liftedNow) promptText = SESSION_COPY.dangerBleedLiftCommand;
+      if (waitingTouch) promptText = SESSION_COPY.bleedNoTouchPrompt;
       return {
         screenId: "b6-cam-mau",
         stateKey: "dang-giu",
@@ -1400,7 +1390,7 @@ export function createSessionEngine(rawOptions = {}) {
         rateRing: { visible: false, state: "measuring", bpm: null },
         holdTimer: {
           visible: true,
-          state: "ok",
+          state: liftedNow ? "lifted" : "ok",
           elapsedText: holdElapsed,
           targetText: holdTarget,
         },
@@ -1413,7 +1403,7 @@ export function createSessionEngine(rawOptions = {}) {
         completed,
         actions: [{ id: "end", label: "Kết thúc", kind: "secondary" }],
         metronomeActive: false,
-        speechText: protocol.silentPrompts ? "" : promptText,
+        speechText: protocol.silentPrompts && !waitingTouch ? "" : promptText,
       };
     }
 
