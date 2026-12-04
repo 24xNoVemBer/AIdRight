@@ -115,5 +115,5 @@ R07 và O01–O07 đã có triển khai và kiểm thử local. Đ6 còn chờ n
 | ID | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|---|
 | **D2-01** | **UI/Web Đ2:** Trang chủ trạng thái `"đến hạn ôn"`; Web giảng viên các mục Tổng quan, Ôn lại và Tổ chức; hỗ trợ 1 giảng viên thuộc nhiều đơn vị (`orgs` RLS). | `DEFERRED` | Làm sau đợt thí điểm tháng 3/2027. |
-| **POST-01** | **Module sau MVP:** CPR nhũ nhi, Tư thế nằm nghiêng an toàn (gồm tình huống co giật), Hóc dị vật, Rắn cắn, Tai nạn giao thông. | `DEFERRED` | `docs/specs/MVP_SCOPE.md` |
+| **POST-01** | **Module sau MVP:** CPR nhũ nhi, Tư thế nằm nghiêng an toàn (gồm tình huống co giật), Hóc dị vật, Rắn cắn, Tai nạn giao thông, Đột quỵ (Owner thêm 04/12; dự kiến dạng nhận biết dấu hiệu + gọi 115, không camera; cần cố vấn y tế duyệt nội dung). | `DEFERRED` | `docs/specs/MVP_SCOPE.md` |
 | **POST-02** | **Vision mở rộng (Han phụ trách):** Bắt lỗi nhấc thấp qua vùng khóa búp bê, đánh giá tự động các bước hiện đang tự xác nhận. | `DEFERRED` | Thuộc phạm vi `web/vision/` (cấm sửa từ luồng backend/app). |
