@@ -194,9 +194,16 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
     }
     const figure = root.querySelector(".goi3-figure-box img");
     if (row.id === "b2-dat-may") {
-      assert.equal(figure, null, "OD-B2: không hiện bản xuất minh họa chưa được duyệt");
       if (row.state === "cpr") {
+        assert.equal(figure?.getAttribute("src"), "./assets/illustrations/b2-dat-may-cpr.webp");
+        assert.equal(
+          figure?.getAttribute("alt"),
+          "Máy đặt chéo 45° so với gối, bên phải bạn, cách khoảng 2 m"
+        );
+        assert.equal(figure?.classList.contains("goi3-figure-box__mirror"), false);
         assert.ok(text.includes("Máy đặt chéo 45° so với gối, bên phải bạn, cách khoảng 2 m"));
+      } else {
+        assert.equal(figure, null, `Màn ${key} không hiện hình đặt máy`);
       }
     }
     if (key === "b3-xoay-ngang:xoay-ngang") {
@@ -246,6 +253,31 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
       assert.notEqual(scrim, null, `Thiếu lớp phủ tối 74% ở ${key}`);
     }
   }
+
+  router.stop();
+});
+
+test("B2 CPR với tay thuận Trái: lật ngang hình minh hoạ và dùng alt/chú thích bên trái", async () => {
+  const doc = installDomShim();
+  const root = doc.createElement("div");
+  root.id = "app-root";
+  doc.body.replaceChildren(root);
+
+  const store = createTestStore();
+  await store.updateSettings({ dominantHand: "left" });
+  const win = createFakeWin();
+  const router = createGoi3Router({ doc, root, store, win });
+
+  await router.go("b2-dat-may", { module: "cpr" });
+
+  const figure = root.querySelector(".goi3-figure-box img");
+  const expectedLeftCaption = "Máy đặt chéo 45° so với gối, bên trái bạn, cách khoảng 2 m";
+  assert.notEqual(figure, null);
+  assert.equal(figure.getAttribute("src"), "./assets/illustrations/b2-dat-may-cpr.webp");
+  assert.equal(figure.getAttribute("alt"), expectedLeftCaption);
+  assert.equal(figure.classList.contains("goi3-figure-box__mirror"), true);
+  assert.ok(root.textContent.includes(expectedLeftCaption));
+  assert.ok(root.textContent.includes("Theo tay thuận: Trái. Đổi trong Cài đặt phiên tập."));
 
   router.stop();
 });
