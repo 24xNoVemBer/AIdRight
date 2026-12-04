@@ -156,16 +156,11 @@ function buildMetricsCard(result) {
             ]),
       ]);
 
-    // Cầm máu không chấm bằng camera (Owner duyệt 04/12): liftCount là cờ tự đánh giá 0/1.
+    // Cầm máu không dùng camera; giữ ép và nhấc tay đo bằng cảm ứng màn hình (plan mục 8).
+    // Ép lệch chỗ không đo được nên bỏ dòng này.
     rows = [
       row("Thời gian giữ ép", m.holdDurationSec, null),
-      el("li", { className: "metric-list__row" }, [
-        el("span", { className: "metric-list__label" }, SESSION_COPY.bleedSelfReportMetricLabel),
-        isMissing(m.liftCount)
-          ? missingEl()
-          : el("span", { className: "metric-list__value" },
-            Number(m.liftCount) > 0 ? SESSION_COPY.bleedSelfReportYesLabel : SESSION_COPY.bleedSelfReportNoLabel),
-      ]),
+      row(SESSION_COPY.bleedLiftMetricLabel, m.liftCount, " lần"),
     ];
   } else {
     rows = [
@@ -240,7 +235,7 @@ function buildMetricsCard(result) {
       el("h2", { className: "clinical-panel__heading", id: headingId }, "Chỉ số"),
       el("ul", { className: "metric-list" }, rows),
       ...(result.module === "cam-mau"
-        ? [el("p", { className: "goi5-metric-note" }, SESSION_COPY.bleedSelfReportNote)]
+        ? [el("p", { className: "goi5-metric-note" }, SESSION_COPY.bleedTouchNote)]
         : []),
     ]
   );

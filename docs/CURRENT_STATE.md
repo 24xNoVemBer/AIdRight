@@ -5,7 +5,7 @@
 
 ## Cầm máu không dùng AI — 04/12/2026
 
-Worktree `E:\Project\Aidright-cam-mau`, nhánh `cam-mau/khong-ai` tách từ `6f23cbb`, **chưa commit**. Cầm máu bỏ camera: bước giữ ép chạy theo đồng hồ, hết giờ người tập tự đánh giá, B1 → B3 → B5 → B6. Không đổi `web/vision/`, schema hay API. Local: App 265 PASS / 1 SKIP (có sẵn), Vision 14/14, instructor 41 PASS / 1 SKIP; precache `a840c4e27241`. Đã chụp B6 (844×390) và B7 (390×844). Chờ review độc lập và Owner nghiệm thu. [ADR-0007](adr/0007-cam-mau-khong-dung-ai-d1.md) · [Kế hoạch](plans/2026-12-04-cam-mau-khong-ai.md)
+Worktree `E:\Project\Aidright-cam-mau`, nhánh `cam-mau/khong-ai` tách từ `6f23cbb`, **chưa commit**. Cầm máu bỏ camera. Cập nhật cùng ngày: bỏ câu tự đánh giá, đo giữ ép và số lần nhấc tay bằng cảm ứng màn hình (máy nằm ngửa, ép tay qua khăn mỏng), B1 → B5 → B6; trạm không chạy Cầm máu (D3 chỉ CPR). Không đổi `web/vision/`, schema hay API. Local: App 276 PASS / 1 SKIP (có sẵn); ngưỡng ân hạn nhấc tay 400 ms, Vision 14/14, instructor 42 PASS / 1 SKIP. Đã chụp B5, B6 đang ép / nhấc tay. Chờ review độc lập và Owner nghiệm thu. [ADR-0007](adr/0007-cam-mau-khong-dung-ai-d1.md) · [Kế hoạch](plans/2026-12-04-cam-mau-khong-ai.md)
 
 ## Candidate Final Backend Closure — 29/11/2026
 

@@ -495,3 +495,13 @@ test("Trang dev.html liệt kê đủ 15 trạng thái và mã nguồn Gói 7 tu
     );
   }
 });
+
+test("D3 Bài giao: Đ1 chỉ cho chọn module CPR (trạm chưa chạy Cầm máu, plan Cầm máu mục 8)", async () => {
+  const { root, router } = setupTestEnv();
+  await router.go("d3-tao-lop", { state: "mac-dinh" });
+  const select = root.querySelector("#d3-module");
+  assert.ok(select, "thiếu ô chọn Module");
+  const labels = select.querySelectorAll("option").map((o) => o.textContent.trim());
+  assert.deepEqual(labels, ["CPR"]);
+  router.stop();
+});

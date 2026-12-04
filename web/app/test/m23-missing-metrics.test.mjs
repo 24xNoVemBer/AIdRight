@@ -47,8 +47,8 @@ test("Cầm máu null hold/lift/off-target: hiện chưa đo; số 0 thật gi�
     id: "b1", module: "cam-mau", variant: "mac-dinh", level: 1,
     metrics: { holdDurationSec: null, liftCount: null, offTargetSec: null, handsOffCount: 0 },
   });
-  // Cầm máu không dùng camera (04/12): "Nhấc tay, mở khăn" là tự đánh giá; bỏ dòng "Ép lệch chỗ".
-  for (const l of ["Thời gian giữ ép", "Nhấc tay, mở khăn"]) {
+  // Cầm máu đo bằng cảm ứng màn hình (plan mục 8): nhãn Figma "Số lần nhấc tay"; bỏ dòng "Ép lệch chỗ".
+  for (const l of ["Thời gian giữ ép", "Số lần nhấc tay"]) {
     const t = rowText(a.root, l);
     assert.match(t, /chưa đo/);
     assert.doesNotMatch(t, /0:08|0 lần|0 giây/);
@@ -58,10 +58,10 @@ test("Cầm máu null hold/lift/off-target: hiện chưa đo; số 0 thật gi�
     id: "b2", module: "cam-mau", variant: "mac-dinh", level: 1,
     metrics: { holdDurationSec: 0, liftCount: 0, offTargetSec: 0, handsOffCount: 0 },
   });
-  assert.match(rowText(b.root, "Nhấc tay, mở khăn"), /Không/);
+  assert.match(rowText(b.root, "Số lần nhấc tay"), /0 lần/);
   assert.match(rowText(b.root, "Thời gian giữ ép"), /0:00/);
   assert.equal(b.root.textContent.includes("Ép lệch chỗ"), false);
-  assert.ok(b.root.textContent.includes("Tự đánh giá, app không chấm bằng camera"));
+  assert.ok(b.root.textContent.includes("Đo bằng cảm ứng màn hình, không dùng camera."));
   b.router.stop();
 });
 

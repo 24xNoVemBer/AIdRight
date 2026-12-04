@@ -40,12 +40,11 @@ export const SESSION_COPY = Object.freeze({
   bleedPlaceClothPrompt: "Đặt khăn đúng lên vết thương",
   bleedPalmPressPrompt: "Ép bằng cả lòng bàn tay",
   bleedAddClothPrompt: "Khăn thấm thì đặt thêm khăn",
-  // Tự đánh giá cuối phiên Cầm máu (Owner duyệt nguyên văn 04/12)
-  bleedSelfReportPrompt: "Bạn có nhấc tay hay mở khăn ra lần nào không?",
-  bleedSelfReportNoLabel: "Không",
-  bleedSelfReportYesLabel: "Có",
-  bleedSelfReportMetricLabel: "Nhấc tay, mở khăn",
-  bleedSelfReportNote: "Tự đánh giá, app không chấm bằng camera",
+  // Đo Cầm máu bằng cảm ứng màn hình (plan Cầm máu mục 8, Owner duyệt nguyên văn 04/12)
+  bleedTouchSetup: "Đặt điện thoại nằm ngửa trên bàn. Phủ khăn mỏng lên màn hình, rồi ép cả lòng bàn tay lên.",
+  bleedNoTouchPrompt: "Máy chưa nhận tay bạn. Dùng khăn mỏng hơn hoặc ép trực tiếp lên màn hình.",
+  bleedTouchNote: "Đo bằng cảm ứng màn hình, không dùng camera.",
+  bleedLiftMetricLabel: "Số lần nhấc tay",
 
   level3SilentPrompt: "Thực hiện theo tình huống",
 

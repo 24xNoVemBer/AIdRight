@@ -34,7 +34,7 @@ Giữ phân biệt `null`, `false` và số 0 trên kết quả. Nếu cả phi�
 ## Năng lực và mức chứng cứ
 
 - **CPR hiện có trong mã.** Pose 2D cấp lần ép, BPM, vùng nhịp, proxy tư thế tay và nhấc búp bê, cờ thấy người/vai. Các ca mô phỏng và bộ test tín hiệu kiểm phần mềm. Độ nhạy, sai số, trường hợp nhấc thấp, FPS và phục hồi trên thiết bị thật của luồng tích hợp cần AI Evaluation. Không có phép đo đủ tin cậy cho độ sâu, lực, độ nhả ngực, hiệu quả thổi hoặc nhận diện búp bê độc lập.
-- **Cầm máu không cần producer ở Đ1.** B6 chạy theo đồng hồ (`source: "clock"`), hết giờ người tập tự đánh giá; không nối vision. [ADR-0007](../../adr/0007-cam-mau-khong-dung-ai-d1.md). ~~Cần producer quan sát vùng vết thương/khăn, tay nhấc và tay lệch để cấp callback BLEED.~~
+- **Cầm máu không cần producer ở Đ1.** B6 chạy theo đồng hồ (`source: "clock"`), kèm tín hiệu cảm ứng `palm_on_screen` từ `touch-hold.js`; không nối vision. [ADR-0007](../../adr/0007-cam-mau-khong-dung-ai-d1.md). ~~Cần producer quan sát vùng vết thương/khăn, tay nhấc và tay lệch để cấp callback BLEED.~~
 - **Thiết bị.** C10 là fallback thông báo âm thanh khi mất đầu ra, prompt chữ và đường C05 vẫn hoạt động. FPS thấp là tín hiệu tốc độ khung, không phải nhiệt độ. Phạm vi thử thật nằm ở [Giới hạn](KNOWN_LIMITATIONS.md).
 
 ## Bảo toàn hành vi

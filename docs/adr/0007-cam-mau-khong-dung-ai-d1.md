@@ -27,6 +27,19 @@ Khi viết thử producer BLEED và chạy trên video công khai, nhóm thấy:
 4. Luồng chuẩn bị: B1 → B3 (chỉ xoay ngang) → B5 → B6. Bỏ B2 (đặt máy) và B4 (căn chỉnh camera).
 5. B7 bỏ dòng "Ép lệch chỗ", thêm dòng "Nhấc tay, mở khăn" (Không / Có / chưa đo) và ghi chú "Tự đánh giá, app không chấm bằng camera".
 
+> Mục 2–5 ở trên đã được thay bằng bản cập nhật dưới đây.
+
+### Cập nhật 04/12/2026: đo bằng cảm ứng màn hình (thay mục 2–5)
+
+Owner bác bỏ câu tự đánh giá ("hỏi thế thì ai cũng trả lời là không") và duyệt đo bằng cảm ứng ([kế hoạch mục 8](../plans/2026-12-04-cam-mau-khong-ai.md)):
+
+1. Điện thoại nằm ngửa trên bàn làm "vết thương"; người tập phủ khăn mỏng lên màn hình rồi ép cả lòng bàn tay. B6 nghe Pointer Events trên toàn màn (`touch-action: none`), `web/app/js/session/touch-hold.js` đổi thành tín hiệu `signals.palm_on_screen` gửi kèm nhịp đồng hồ.
+2. Bước `timed-hold`: đồng hồ chỉ chạy khi đang ép. Từ đang ép sang rời tay là một lần nhấc tay: hiện và đọc "Ép lại ngay, đừng mở khăn!", không phủ đỏ. Chưa chạm lần nào sau 10 giây thì nhắc "Máy chưa nhận tay bạn. Dùng khăn mỏng hơn hoặc ép trực tiếp lên màn hình." Rời tay ngắn hơn ngưỡng ân hạn chưa tính là nhấc tay.
+3. Kết thúc tự động khi đủ giờ, không còn trạng thái `tu-danh-gia`. `liftCount` là số lần nhấc tay đo được (`null` nếu cả phiên chưa từng ép hoặc không có tín hiệu cảm ứng); `liftCount > 0` thì `outcome = "fail"` và gợi ý tập lại bước giữ ép. `holdDurationSec` là thời gian thực sự ép; `offTargetSec`, `score` vẫn `null`. Không đổi schema hay API.
+4. Luồng chuẩn bị: B1 → B5 → B6 (bỏ cả B3 vì máy nằm ngửa). B5 thêm câu "Đặt điện thoại nằm ngửa trên bàn. Phủ khăn mỏng lên màn hình, rồi ép cả lòng bàn tay lên."
+5. B7 dùng nhãn Figma "Số lần nhấc tay" (`n lần` / `chưa đo`) và ghi chú "Đo bằng cảm ứng màn hình, không dùng camera."
+6. Chế độ trạm chọn phương án (b): Đ1 không cho trạm chạy Cầm máu. D3 chỉ cho chọn module CPR. Lớp Cầm máu cũ nếu còn thì C4 chạy theo đồng hồ, tự kết thúc, `liftCount = null` (không treo).
+
 ## Rationale
 
 - **`EVIDENCED`:** quyết định "AI đo không có ý nghĩa, bỏ AI theo hướng (a)" của Owner, 04/12/2026; `BUSINESS_RULES.md` mục Unmeasured Metrics.
@@ -34,7 +47,8 @@ Khi viết thử producer BLEED và chạy trên video công khai, nhóm thấy:
 
 ## Consequences
 
-- Tỉ lệ "đạt" của Cầm máu là tự báo cáo, không so sánh được với CPR. Web giảng viên và dữ liệu nghiên cứu phải hiểu `liftCount` của `cam-mau` là cờ 0/1 tự đánh giá.
+- Cầm máu đo thời gian giữ và số lần nhấc tay bằng cảm ứng, nhưng **không đo lực ép** và không biết khăn có đúng chỗ. "Đạt" nghĩa là giữ tay liên tục đủ giờ, không so sánh được với CPR. Kết quả cũ (trước cập nhật) có `liftCount` là cờ 0/1 tự đánh giá.
+- Khăn dày hoặc găng tay có thể làm màn hình không nhận chạm; app nhắc sau 10 giây nhưng không phân biệt được "chưa ép" với "khăn quá dày".
 - Figma (B2/B4/B6 Cầm máu, `B6 Cầm máu · nhấc tay` 80:384, B7 Cầm máu) chưa cập nhật theo quyết định này.
-- Còn sót trong code, chưa dọn: chữ lỗi nguy hiểm Cầm máu trong `SESSION_COPY`, kịch bản `fake-vision` "nhac-tay"/"dang-giu", fixture gallery B6 "nhac-tay", trạng thái `lifted` của `session-hud`, chữ thẻ kỹ năng ở goi2 ("giữ 60 giây không nhấc tay"), và câu B3 "Bạn không cần chạm vào máy nữa" mâu thuẫn với việc phải chạm để tự đánh giá.
+- Còn sót trong code, chưa dọn: chữ lỗi nguy hiểm Cầm máu trong `SESSION_COPY`, kịch bản `fake-vision` "nhac-tay"/"dang-giu", fixture gallery B6 "nhac-tay", trạng thái `lifted` của `session-hud`, chữ thẻ kỹ năng ở goi2 ("giữ 60 giây không nhấc tay"), và nhánh Cầm máu ở B3 (nay không còn đi qua).
 - Có thể quay lại hướng AI ở Đ2 nếu có đạo cụ đo lực (ví dụ đệm cảm biến) hoặc bộ dữ liệu có nhãn. Bản thử producer BLEED cũ được lưu ngoài git ở `logs/bleed-ai-backup/` của repo chính.

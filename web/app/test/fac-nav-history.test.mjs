@@ -188,7 +188,7 @@ test("Back từ link trực tiếp thay mục hiện tại bằng màn mặc đ�
 });
 
 // Cầm máu không dùng camera (Owner duyệt 04/12): bỏ đặt máy (B2) và căn chỉnh (B4).
-test("Cầm máu: B1 → B3 (xoay ngang) → đếm ngược B5 → B6 trong cùng mục lịch sử, không qua B2/B4", { timeout: 2000 }, async (t) => {
+test("Cầm máu (đo cảm ứng, plan mục 8): B1 → B5 → B6 trong cùng mục lịch sử, không qua B2/B3/B4", { timeout: 2000 }, async (t) => {
   const { router, root, win, visited, nextRoute } = await setup(t, {
     screens: {
       "b1-dao-cu": b1Screen,
@@ -203,8 +203,8 @@ test("Cầm máu: B1 → B3 (xoay ngang) → đếm ngược B5 → B6 trong cù
   const renderedB6 = nextRoute("b6-cam-mau");
   [...root.querySelectorAll("button")].find((b) => b.textContent.trim() === "Tiếp").click();
   await renderedB6;
-  assert.deepEqual(visited.slice(-4), ["b1-dao-cu", "b3-xoay-ngang", "b5-muc-tieu", "b6-cam-mau"]);
-  assert.equal(visited.includes("b2-dat-may") || visited.includes("b4-can-chinh"), false);
+  assert.deepEqual(visited.slice(-3), ["b1-dao-cu", "b5-muc-tieu", "b6-cam-mau"]);
+  assert.equal(visited.includes("b2-dat-may") || visited.includes("b3-xoay-ngang") || visited.includes("b4-can-chinh"), false);
   assert.equal(win.history.length, lengthAtB1 + 1);
   assert.equal((await router.back()).id, "b1-dao-cu");
 });

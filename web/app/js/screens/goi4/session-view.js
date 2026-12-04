@@ -20,6 +20,7 @@ import { createCameraRecoveryStage, openPracticeCamera, routeCameraDenial } from
 import { pickSessionFlowParams } from "../goi3/shared.js";
 import { toPracticeVM } from "../../session/practice-state-map.js";
 import { isFakeVisionRequested } from "../../session/fake-vision.js";
+import { createTouchHoldTracker } from "../../session/touch-hold.js";
 import {
   createSessionEngine,
   createFakeVision,
@@ -29,7 +30,7 @@ import {
 } from "../../session/index.js";
 
 // Trạng thái an toàn / vòng đời giữ nguyên ở Cấp 3 (I-OWN-4)
-const L3_KEPT_STATES = new Set(["mat-khung", "da-dung", "gian-doan", "may-nong", "tu-danh-gia"]);
+const L3_KEPT_STATES = new Set(["mat-khung", "da-dung", "gian-doan", "may-nong"]);
 
 /** Cấp 3: chiếu mọi pha tập thường về một vỏ trung tính, không gợi ý, không phản hồi kỹ thuật. */
 function presentViewState(viewState) {
@@ -269,7 +270,7 @@ function createB6PracticeRenderer(root, handlers, context) {
     shell.update({
       ...vm,
       audioPlaying,
-      hidePause: (vm.state === "paused" && !manuallyPaused) || projected.stateKey === "tu-danh-gia",
+      hidePause: vm.state === "paused" && !manuallyPaused,
       stepLabel: showStep ? vm.stepLabel : "",
       streak: vm.streak ?? (vm.level === 1 && context.skillId ? { n: 0, of: 3 } : null),
       timerText: vm.notice && !manuallyPaused ? "" : timer.timerText,
@@ -646,12 +647,6 @@ export async function mountSessionScreen(ctx, screenCfg) {
       renderer.applyState(next, audio.isSpeaking());
       return;
     }
-    if (actionId === "self-report-no" || actionId === "self-report-yes") {
-      const next = engine.submitSelfReport(actionId === "self-report-yes");
-      audio.syncState(next);
-      renderer.applyState(next, audio.isSpeaking());
-      return;
-    }
     if (actionId === "end") {
       const state = engine.getState();
       if (!state.paused || !state.actions.some(({ id }) => id === "end")) {
@@ -779,12 +774,17 @@ export async function mountSessionScreen(ctx, screenCfg) {
 
   // Cầm máu không dùng camera (Owner duyệt 04/12): nền tối, đồng hồ 15 nhịp/giây đẩy bộ máy phiên tập.
   // ?speed=N tua nhanh (thử nghiệm), như chế độ giả.
+  // Plan mục 8: điện thoại nằm ngửa, người tập ép lòng bàn tay lên màn hình; cảm ứng toàn màn đo giữ ép
+  // và nhấc tay. ?touch=0 tắt đo cảm ứng (đồng hồ chạy như cũ).
   let clockHandle = null;
+  let detachTouch = () => {};
   function stopClock() {
     if (clockHandle !== null) {
       clearInterval(clockHandle);
       clockHandle = null;
     }
+    detachTouch();
+    detachTouch = () => {};
   }
   if (moduleId === "cam-mau") {
     if (sharedVision) {
@@ -795,10 +795,28 @@ export async function mountSessionScreen(ctx, screenCfg) {
     const speed = Number(params.speed) > 0 ? Number(params.speed) : 1;
     const startedAt = Date.now();
     cameraReady = true;
+    // Chỉ đo cảm ứng khi gắn được bộ nghe sự kiện; không gắn được thì chạy theo đồng hồ như cũ.
+    let touchTracker = null;
+    if (params.touch !== "0" && typeof rootNode.addEventListener === "function" && typeof rootNode.removeEventListener === "function") {
+      touchTracker = createTouchHoldTracker();
+      const onDown = (e) => { touchTracker.down(e.pointerId, Date.now()); };
+      const onUp = (e) => { touchTracker.up(e.pointerId, Date.now()); };
+      const onCancel = (e) => { touchTracker.cancel(e.pointerId, Date.now()); };
+      rootNode.addEventListener("pointerdown", onDown);
+      rootNode.addEventListener("pointerup", onUp);
+      rootNode.addEventListener("pointercancel", onCancel);
+      if (rootNode.style) rootNode.style.touchAction = "none";
+      detachTouch = () => {
+        rootNode.removeEventListener("pointerdown", onDown);
+        rootNode.removeEventListener("pointerup", onUp);
+        rootNode.removeEventListener("pointercancel", onCancel);
+      };
+    }
     const tick = () => onVisionFrame({
       t: ((Date.now() - startedAt) / 1000) * speed,
       person_found: true,
       source: "clock",
+      ...(touchTracker ? { signals: { palm_on_screen: touchTracker.sample(Date.now()).pressing } } : {}),
     });
     tick();
     clockHandle = setInterval(tick, 67); // ~15 nhịp/giây

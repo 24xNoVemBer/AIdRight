@@ -94,3 +94,43 @@
   - B6: hộp tự đánh giá (câu hỏi + "Không" / "Có") là màn mới, chưa có khung Figma; nút Tạm dừng ẩn.
   - B7 Cầm máu (79:274): bỏ dòng "Ép lệch chỗ", đổi dòng thành "Nhấc tay, mở khăn" (Không/Có), thêm ghi chú "Tự đánh giá, app không chấm bằng camera".
   - Bước tự xác nhận vẫn hiện chip "Bước chưa chấm" và câu "Kết quả ghi “chưa chấm”" (hành vi sẵn có của `self-confirm`).
+
+## 8. Bổ sung: đo bằng cảm ứng màn hình (Owner duyệt 04/12/2026)
+
+**Bối cảnh:** Owner thấy câu tự khai "Bạn có nhấc tay hay mở khăn ra lần nào không?" không kiểm chứng được, nên yêu cầu thêm theo dõi. Owner chọn đo bằng cảm ứng màn hình, không dùng camera. ADR-0007 giữ nguyên: không camera, không AI, không đụng `web/vision`.
+
+**Cách tập:**
+- Điện thoại nằm ngửa trên bàn, đóng vai "vết thương".
+- Người tập phủ khăn mỏng lên màn hình rồi ép lòng bàn tay lên.
+- App đọc sự kiện chạm (Pointer Events) để đo:
+  - thời gian giữ ép;
+  - số lần nhấc tay (không còn điểm chạm nào quá ngưỡng ân hạn).
+
+**Luồng:**
+- B1 → B5 → B6. Bỏ B3: không cần xoay ngang vì máy nằm ngửa.
+- Phản hồi trong B6 bằng giọng nói, vì tay che màn hình:
+  - nhấc tay thì đọc câu có sẵn "Ép lại ngay, đừng mở khăn!" (đã có file thu sẵn `nguy-hiem-ep-lai-ngay.mp3`);
+  - đồng hồ chỉ chạy khi đang ép.
+
+**Chấm:**
+- **Đạt** khi đủ thời gian giữ ép mục tiêu (60 giây / 2 phút / 3 phút) và số lần nhấc tay = 0.
+- **Chưa đạt** khi có nhấc tay, nhưng vẫn cho hoàn thành bài.
+- **B7** hiện số đo thật: "Thời gian giữ ép", và "Nhấc tay, mở khăn" là số lần.
+- **Bỏ** hộp tự đánh giá Không/Có.
+
+**Câu chữ mới cần Owner duyệt nguyên văn:**
+1. Hướng dẫn đặt máy, hiện ở B5 hoặc ở bước đầu B6: "Đặt điện thoại nằm ngửa trên bàn. Phủ khăn mỏng lên màn hình, rồi ép cả lòng bàn tay lên."
+2. Ghi chú ở B7 (thay "Tự đánh giá, app không chấm bằng camera"): "Đo bằng cảm ứng màn hình, không dùng camera."
+3. Nếu máy không nhận chạm sau 10 giây: "Máy chưa nhận tay bạn. Dùng khăn mỏng hơn hoặc ép trực tiếp lên màn hình."
+
+**Rủi ro cần thử trên máy thật:**
+- Màn hình cảm ứng điện dung có thể không nhận tay qua khăn dày.
+- Ép mạnh lâu có thể làm trượt máy.
+- Ngưỡng ân hạn khi nhấc tay cần chỉnh theo máy thật để không đếm nhầm khi người tập chỉ dịch tay.
+
+**Phạm vi file:**
+- Mới: `web/app/js/session/touch-hold.js`, bộ theo dõi chạm thuần, có test.
+- Sửa: `steps.js`, `engine.js` (bước `timed-hold` nhận tín hiệu chạm), `goi4/session-view.js` (bắt Pointer Events toàn màn khi giữ ép), `practice-state-map.js`, `b7-ket-qua.js`, router/B1/B5, test.
+- Không đổi `supabase/*`: `liftCount` và `holdDurationSec` đã có trong schema kết quả.
+
+**Owner duyệt 04/12/2026:** duyệt spec và nguyên văn 3 câu chữ trên. Chế độ trạm chọn phương án (b): Đ1 chưa cho trạm chạy Cầm máu. Web giảng viên chỉ cho tạo lớp CPR. Lớp Cầm máu cũ nếu còn thì C4 chạy theo đồng hồ, không treo, `liftCount = null`. Bỏ hộp tự đánh giá Không/Có. B7 dùng lại nhãn Figma "Số lần nhấc tay".

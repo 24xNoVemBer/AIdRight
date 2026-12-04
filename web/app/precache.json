@@ -1,5 +1,5 @@
 {
-  "version": "dafcb407cd7e",
+  "version": "bf0ea3b6fc05",
   "assets": [
     "./",
     "./assets/fonts/BeVietnamPro-400-latin-ext.woff2",
@@ -218,6 +218,7 @@
     "./js/session/index.js",
     "./js/session/practice-state-map.js",
     "./js/session/steps.js",
+    "./js/session/touch-hold.js",
     "./js/session/voice-clips.js",
     "./manifest.webmanifest",
     "./precache.json"

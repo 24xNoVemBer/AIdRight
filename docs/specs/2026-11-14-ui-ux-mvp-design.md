@@ -664,6 +664,8 @@ Có ba chỗ thay đổi:
 ### Cầm máu bằng ép trực tiếp
 
 > **Cập nhật 04/12/2026 (Owner duyệt, [ADR-0007](../adr/0007-cam-mau-khong-dung-ai-d1.md)):** ở Đ1, Cầm máu **không dùng camera và không chấm bằng máy**. Camera 2D không đo được lực ép, vị trí vết thương hay khăn. Module là bài tập có hướng dẫn: từng bước tự xác nhận, bước giữ ép là đồng hồ đếm lên, hết giờ người tập trả lời câu hỏi "Bạn có nhấc tay hay mở khăn ra lần nào không?" ("Không" / "Có"). "Không" là đạt và mở cấp tiếp theo. Luồng chuẩn bị: B1 → B3 (chỉ xoay ngang) → B5 → B6, bỏ B2 và B4. B6 nền tối, không camera. B7 ghi "Tự đánh giá, app không chấm bằng camera". Các dòng có dấu ~~gạch~~ bên dưới không còn áp dụng ở Đ1.
+>
+> **Cập nhật tiếp 04/12/2026 (Owner duyệt, [kế hoạch mục 8](../plans/2026-12-04-cam-mau-khong-ai.md)):** bỏ câu tự đánh giá. Điện thoại nằm ngửa trên bàn, người tập phủ khăn mỏng lên màn hình rồi ép cả lòng bàn tay; app đo thời gian giữ ép và số lần nhấc tay bằng cảm ứng. Luồng B1 → B5 → B6 (bỏ B3). Nhấc tay: lời nhắc "Ép lại ngay, đừng mở khăn!", đồng hồ dừng, kết quả Chưa đạt. Chưa nhận tay sau 10 giây: "Máy chưa nhận tay bạn. Dùng khăn mỏng hơn hoặc ép trực tiếp lên màn hình." B7 ghi "Số lần nhấc tay" và "Đo bằng cảm ứng màn hình, không dùng camera." Các câu nói về "tự đánh giá" và "màn ngang" bên dưới thay bằng nội dung này.
 
 **Bố trí**
 - Người tập ngồi cạnh bàn, dán một mẩu băng dính lên cẳng tay làm "vết thương".

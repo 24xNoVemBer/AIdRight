@@ -95,11 +95,6 @@ export function toPracticeVM(engineState = {}, ctx = {}) {
   if (state.status === "unscored" || stateKey === "unscored") {
     return { ...base, state: "unscored", chip: { kind: "unscored", label: "Bước chưa chấm" }, ring: null };
   }
-  // Cầm máu: hộp tự đánh giá cuối phiên, dùng bố cục lời nhắc + nút của màn đã dừng.
-  if (stateKey === "tu-danh-gia") {
-    return { ...base, state: "stopped", chip: null, prompt: promptVM(state.prompt), caption: null,
-      actions: mapActions(state.actions, stateKey) };
-  }
   if (state.stopped || stateKey === "da-dung") {
     return { ...base, state: "stopped", chip: null, prompt: promptVM(state.prompt || SESSION_COPY.stoppedPrompt),
       caption: state.note || SESSION_COPY.stoppedNote, actions: mapActions(state.actions, stateKey) };

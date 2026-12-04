@@ -7,7 +7,7 @@ Owner chấp nhận các giới hạn này khi nghiệm thu UI V2 tại `0aec7a2
 | Camera/thiết bị | Kiểm UI dùng Chrome headless, camera tổng hợp và viewport/inset mô phỏng. CPR từ Home tới B6 với Pose trên điện thoại, mất/vào lại khung, C07, FPS, nhả camera, safe area phần cứng, VoiceOver/TalkBack, độ tương phản trên thiết bị và đọc từ 2 m chưa được xác minh trong lượt UI. |
 | Audio/model/PWA | C10 dùng đầu ra audio giả và ca đối chứng. Chưa kiểm loa/giọng/nhịp thật, tải model lạnh/ấm hoặc PWA offline trên thiết bị thật. B3 QA dùng seed cache hoặc fixture 50%. Nhãn FPS chỉ phản ánh tốc độ khung. |
 | CPR | Có heuristic Pose 2D cho BPM, count, tay và nhấc. Chưa lượng hóa trên ma trận thiết bị của app, nhấc thấp còn có thể bỏ sót. Chưa đo độ sâu, lực, độ nhả ngực, hiệu quả thổi, hoặc búp bê độc lập. B18 dùng giao thức `unscored`. |
-| Cầm máu | Từ 04/12/2026 không dùng camera ([ADR-0007](../../adr/0007-cam-mau-khong-dung-ai-d1.md)). Đạt là tự đánh giá, app không xác nhận kỹ thuật, lực ép hay vị trí. Không suy ra áp lực từ thời gian giữ. |
+| Cầm máu | Từ 04/12/2026 không dùng camera ([ADR-0007](../../adr/0007-cam-mau-khong-dung-ai-d1.md)). Giữ ép và nhấc tay đo bằng cảm ứng màn hình; app không đo lực ép hay vị trí khăn, khăn quá dày có thể không nhận chạm. Không suy ra áp lực từ thời gian giữ. |
 | Backend và AI | Source Backend có tại `7e5b360`. Preflight Git không chứng minh môi trường đã deploy cùng schema/Edge hay luồng live đã đạt. Edge station local và QR decode độc lập từng bị SKIP. AI Evaluation là phép kiểm riêng có dữ liệu được duyệt, bao gồm false positives/negatives. |
 
 ## DEFER UI đã được chấp nhận
