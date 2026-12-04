@@ -239,7 +239,8 @@ test("đối chứng Cấp 2: cùng spy vẫn ghi nhận âm thanh huấn luyệ
   const ring = root.querySelector(".practice-ring");
   assert.equal(ring.hidden, false);
   assert.equal(ring.getAttribute("data-tempo"), "engine");
-  assert.equal(ring.textContent, "");
+  assert.equal(ring.textContent, "112lần/phút");
+  assert.equal(ring.getAttribute("data-zone"), "ok");
   assert.ok(audio.spoken.length > 0);
   assert.ok(audio.beeps.length > 0);
 });

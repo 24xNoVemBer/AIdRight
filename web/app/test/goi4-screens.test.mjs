@@ -102,7 +102,8 @@ test("15 trạng thái Gói 4 dùng lời nhắc và phản hồi R2, không l�
     assert.equal(Boolean(ring && !ring.hidden), Boolean(spec.ring), key);
     if (spec.ring) {
       assert.ok(ring.querySelector("svg"), key);
-      assert.equal(ring.textContent, "", key);
+      // spec 5.3 B6: trong vòng chỉ có số nhịp (hoặc "…" khi chưa đo) kèm "lần/phút".
+      assert.match(ring.textContent, /^(\d+|…)lần\/phút$/, key);
     }
     if (spec.caption) {
       assert.equal(frame.querySelector(".practice__caption").textContent, spec.caption, key);

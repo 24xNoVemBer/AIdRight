@@ -12,7 +12,7 @@ const base = (patch = {}) => ({
   ...patch,
 });
 
-test("maps calibration and measurement without ring digits", () => {
+test("maps calibration and measurement with the ring rate (spec 5.3 B6)", () => {
   const calibrating = toPracticeVM(base({ stateKey: "calibrating", status: "calibrating" }), { checklist: [] });
   assert.equal(calibrating.state, "calibrating");
   assert.equal(calibrating.chip.label, "Đang căn chỉnh");
@@ -21,7 +21,10 @@ test("maps calibration and measurement without ring digits", () => {
   const measuring = toPracticeVM(base());
   assert.equal(measuring.chip.label, "Đang đo");
   assert.equal(measuring.ring.visible, true);
-  assert.equal("bpm" in measuring.ring, false);
+  assert.equal(measuring.ring.bpm, null);
+  assert.equal(measuring.ring.zone, "measuring");
+  const rated = toPracticeVM(base({ stateKey: "dung-nhip", status: "ok", rateRing: { visible: true, state: "ok", bpm: 111.6 } }));
+  assert.deepEqual([rated.ring.bpm, rated.ring.zone], [112, "ok"]);
 });
 
 test("maps correct and warning, with warning label kept separate from fix prompt", () => {

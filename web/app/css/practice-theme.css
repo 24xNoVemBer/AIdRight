@@ -640,7 +640,7 @@
 .practice .session-progress__seg--doing,
 .session-frame[data-v2-mode="practice"] .session-progress__seg--active,
 .session-frame[data-v2-mode="practice"] .session-progress__seg--doing {
-  background-color: var(--v2-text-brand);
+  background-color: var(--v2-text-secondary); /* spec 5.3 B6: xong trắng · đang làm xám · chưa làm xám mờ */
   opacity: 1;
 }
 
@@ -825,5 +825,105 @@
 
   .practice * {
     transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   B6 theo spec 5.3: lớp tối 74% (color/session/bg) trên camera, lời nhắc 52px,
+   vòng nhịp có số nhịp 48px và màu theo vùng nhịp.
+   ========================================================================== */
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__camera-overlay {
+  background-color: color-mix(in srgb, var(--v2-bg-app) 74%, transparent);
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__coach {
+  background-color: transparent;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__coach::before {
+  display: none;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__prompt {
+  text-align: left;
+  text-wrap: balance;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__prompt:is(.p-s, .p-m) {
+  font-size: clamp(32px, 6.2cqw, 52px);
+  line-height: 1.1;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__prompt.p-l {
+  font-size: clamp(26px, 4.6cqw, 40px);
+  line-height: 1.15;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__caption {
+  font: 500 16px/1.35 var(--font-sans);
+}
+
+.practice .practice-ring[data-zone] {
+  position: relative;
+  width: 152px;
+  height: 152px;
+}
+
+.practice-ring[data-zone] { --zone: var(--v2-border-default); }
+
+.practice-ring[data-zone="ok"] { --zone: var(--v2-status-success-ink); }
+.practice-ring[data-zone="slow"],
+.practice-ring[data-zone="fast"] { --zone: var(--v2-status-warning-ink); }
+
+.practice-ring[data-zone] .practice-ring__track {
+  stroke: var(--zone);
+}
+
+.practice-ring[data-zone] :is(.practice-ring__inner, .practice-ring__tick) {
+  display: none;
+}
+
+.practice-ring__value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.practice-ring__bpm {
+  font: 700 48px/1 var(--font-sans);
+  color: var(--v2-text-primary);
+}
+
+.practice-ring__unit {
+  font: 500 14px/1.2 var(--font-sans);
+  color: var(--v2-text-secondary);
+}
+
+@media (max-height: 340px) {
+  .practice .practice-ring[data-zone] {
+    width: 120px;
+    height: 120px;
+  }
+
+  .practice-ring__bpm {
+    font-size: 38px;
   }
 }
