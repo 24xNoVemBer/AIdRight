@@ -1,9 +1,11 @@
 import { el as createEl, svgEl } from "./dom.js";
 
 /**
- * Render vòng nhịp nhỏ SVG (KHÔNG BAO GIỜ chứa chữ số) theo OD-1 & SPEC_DELTA §4.
+ * Render vòng nhịp theo spec 5.3 B6: số nhịp ở giữa vòng (48px) kèm "lần/phút",
+ * màu viền theo vùng nhịp. Ring không có `zone` (Cấp 3, Fake cũ) giữ vòng trơn không số.
  * @param {HTMLElement} targetEl
- * @param {{ visible?: boolean, still?: boolean, grey?: boolean, tempoMs?: number | null } | null} ring
+ * @param {{ visible?: boolean, still?: boolean, grey?: boolean, tempoMs?: number | null,
+ *   bpm?: number | null, zone?: "measuring" | "ok" | "slow" | "fast" } | null} ring
  * @returns {HTMLElement}
  */
 export function renderPracticeRing(targetEl, ring = null) {
@@ -94,6 +96,19 @@ export function renderPracticeRing(targetEl, ring = null) {
   );
 
   host.setAttribute("aria-hidden", "true");
-  host.replaceChildren(svg);
+  if (!ring.zone) {
+    host.removeAttribute("data-zone");
+    host.replaceChildren(svg);
+    return host;
+  }
+
+  // Lời nhắc (role=status) đã đọc trạng thái cho trình đọc màn hình; số nhịp chỉ để nhìn.
+  host.setAttribute("data-zone", ring.zone);
+  const value = createEl("div", { className: "practice-ring__value" }, [
+    createEl("span", { className: "practice-ring__bpm tnum" },
+      typeof ring.bpm === "number" ? String(ring.bpm) : "…"),
+    createEl("span", { className: "practice-ring__unit" }, "lần/phút"),
+  ]);
+  host.replaceChildren(svg, value);
   return host;
 }

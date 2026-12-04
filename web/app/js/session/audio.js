@@ -1,11 +1,14 @@
 /**
  * Bộ điều phối âm thanh phiên tập B6:
  * 1. Tiếng bíp giữ nhịp 110 lần/phút bằng WebAudio (tự nhỏ lại khi đang đọc lời nhắc, tắt khi thổi / tạm dừng / lỗi).
- * 2. Đọc lời nhắc bằng speechSynthesis (ưu tiên giọng vi-VN), đúng nguyên văn chữ trên màn hình.
+ * 2. Đọc lời nhắc đúng nguyên văn chữ trên màn hình: ưu tiên giọng thu sẵn (voice-clips.js),
+ *    câu chưa thu hoặc clip lỗi thì dùng speechSynthesis (ưu tiên giọng vi-VN).
  * 3. Báo trạng thái đang đọc thoại để HUD B6 đồng bộ aria-live="off" tránh trình đọc màn hình đọc đè.
  *
  * An toàn tuyệt đối khi chạy trong môi trường Node (không có window / AudioContext / speechSynthesis).
  */
+
+import { voiceClipUrl } from "./voice-clips.js";
 
 const METRONOME_BPM = 110;
 const METRONOME_INTERVAL_MS = Math.round((60 * 1000) / METRONOME_BPM);
@@ -60,6 +63,8 @@ function pickVietnameseVoice(synth) {
  *   AudioContextClass?: any,
  *   speechSynth?: any,
  *   SpeechUtteranceClass?: any,
+ *   AudioElementClass?: any,
+ *   clipUrlFn?: (text: string) => string | null,
  *   setIntervalFn?: typeof setInterval,
  *   clearIntervalFn?: typeof clearInterval,
  *   nowFn?: () => number
@@ -93,6 +98,15 @@ export function createSessionAudio(options = {}) {
         ? globalThis.SpeechSynthesisUtterance
         : null;
 
+  // Giọng thu sẵn: chỉ dùng khi có HTMLAudioElement (trình duyệt). Node/test không có Audio thì đi speechSynthesis.
+  const AudioElementCtor =
+    options.AudioElementClass !== undefined
+      ? options.AudioElementClass
+      : typeof globalThis.Audio === "function"
+        ? globalThis.Audio
+        : null;
+  const clipUrlFn = typeof options.clipUrlFn === "function" ? options.clipUrlFn : voiceClipUrl;
+
   const setTimer = options.setIntervalFn || globalThis.setInterval;
   const clearTimer = options.clearIntervalFn || globalThis.clearInterval;
   const nowFn = options.nowFn || (() => Date.now());
@@ -104,6 +118,9 @@ export function createSessionAudio(options = {}) {
   let metronomeUnavailable = false;
   let speechUnavailable = false;
   let activeUtterance = null;
+  let activeClip = null;
+  const clipQueue = [];
+  const failedClipUrls = new Set();
   let speaking = false;
   let destroyed = false;
   let beatCount = 0;
@@ -239,7 +256,7 @@ export function createSessionAudio(options = {}) {
 
   function speak(text, { priority = false, atMs = nowFn() } = {}) {
     const clean = String(text || "").trim();
-    if (destroyed || speechUnavailable || !clean || voiceVolume <= 0) {
+    if (destroyed || !clean || voiceVolume <= 0) {
       return false;
     }
 
@@ -251,8 +268,124 @@ export function createSessionAudio(options = {}) {
       return false;
     }
 
+    const clipUrl = AudioElementCtor ? clipUrlFn(clean) : null;
+    if (clipUrl && !failedClipUrls.has(clipUrl)) {
+      lastSpokenText = clean;
+      lastSpokenAtMs = atMs;
+      if (priority) {
+        stopClips();
+        cancelSynth();
+      }
+      enqueueClip({ text: clean, url: clipUrl, priority, atMs });
+      return true;
+    }
+
+    if (speechUnavailable) {
+      return false;
+    }
     lastSpokenText = clean;
     lastSpokenAtMs = atMs;
+    if (priority) {
+      stopClips();
+    }
+    return speakWithSynth(clean, { priority, atMs });
+  }
+
+  /**
+   * Chính sách khi có câu mới (không ưu tiên) trong lúc một clip đang phát.
+   * Câu ưu tiên (lỗi nguy hiểm) đã được speak() dừng mọi thứ trước khi gọi tới đây.
+   * @param {{ text: string, url: string, priority: boolean, atMs: number }} item
+   */
+  function enqueueClip(item) {
+    // Không cắt câu đang phát; chỉ giữ tối đa MỘT câu chờ — câu mới thay câu chờ đã cũ.
+    clipQueue.length = 0;
+    clipQueue.push(item);
+    if (!activeClip) {
+      playNextClip();
+    }
+  }
+
+  function playNextClip() {
+    const item = clipQueue.shift();
+    if (!item || destroyed) {
+      setSpeaking(false);
+      return;
+    }
+    let el;
+    try {
+      el = new AudioElementCtor(item.url);
+      el.volume = Math.max(0, Math.min(1, voiceVolume / 100));
+    } catch {
+      fallbackFromClip(item);
+      return;
+    }
+    activeClip = el;
+    let settled = false;
+    const finish = (failed) => {
+      if (settled || activeClip !== el) return;
+      settled = true;
+      activeClip = null;
+      if (failed) {
+        fallbackFromClip(item);
+      } else if (clipQueue.length) {
+        playNextClip();
+      } else {
+        setSpeaking(false);
+      }
+    };
+    el.onended = () => finish(false);
+    el.onerror = () => finish(true);
+    spokenHistory.push({ text: item.text, atMs: item.atMs, priority: item.priority, source: "clip" });
+    setSpeaking(true);
+    try {
+      const played = el.play();
+      if (played && typeof played.catch === "function") {
+        played.catch(() => finish(true));
+      }
+    } catch {
+      finish(true);
+    }
+  }
+
+  /** Clip lỗi (thiếu file, bị chặn tự phát...): đọc câu đó bằng giọng máy, không phát lại clip lỗi. */
+  function fallbackFromClip(item) {
+    failedClipUrls.add(item.url);
+    if (!speechUnavailable) {
+      speakWithSynth(item.text, { priority: item.priority, atMs: item.atMs });
+    }
+    if (clipQueue.length) {
+      playNextClip();
+    } else if (!activeUtterance) {
+      setSpeaking(false);
+    }
+  }
+
+  function stopClips() {
+    clipQueue.length = 0;
+    const el = activeClip;
+    activeClip = null;
+    if (el) {
+      try {
+        el.onended = null;
+        el.onerror = null;
+        el.pause();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function cancelSynth() {
+    if (synth && typeof synth.cancel === "function") {
+      try {
+        synth.cancel();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function speakWithSynth(clean, { priority = false, atMs = nowFn() } = {}) {
     if (!synth || typeof synth.speak !== "function") {
       reportSpeechUnavailable();
       return false;
@@ -283,7 +416,7 @@ export function createSessionAudio(options = {}) {
       utter.onend = () => {
         if (activeUtterance === utter) {
           activeUtterance = null;
-          setSpeaking(false);
+          if (!activeClip) setSpeaking(false);
         }
       };
       utter.onerror = (event) => {
@@ -419,6 +552,7 @@ export function createSessionAudio(options = {}) {
   function destroy() {
     destroyed = true;
     stopMetronome();
+    stopClips();
     setSpeaking(false);
     if (synth && typeof synth.cancel === "function") {
       try {
