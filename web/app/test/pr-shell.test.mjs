@@ -155,10 +155,12 @@ test("a fake attempt ended before the first frame keeps unmeasured metrics null"
 
     const [result] = results;
     assert.equal(result.outcome, "interrupted");
+    // Cầm máu không dùng camera (04/12): thời gian giữ ép do đồng hồ đo (0 giây), tự đánh giá chưa có.
     const metrics = module === "cpr"
       ? ["meanRateBpm", "inTargetPct", "longestPauseSec", "handsOffCount"]
-      : ["holdDurationSec", "liftCount", "offTargetSec"];
+      : ["liftCount", "offTargetSec"];
     for (const key of metrics) assert.equal(result.metrics[key], null, key);
+    if (module === "cam-mau") assert.equal(result.metrics.holdDurationSec, 0);
   }
 });
 

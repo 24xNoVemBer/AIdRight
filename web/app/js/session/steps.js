@@ -40,6 +40,12 @@ export const SESSION_COPY = Object.freeze({
   bleedPlaceClothPrompt: "Đặt khăn đúng lên vết thương",
   bleedPalmPressPrompt: "Ép bằng cả lòng bàn tay",
   bleedAddClothPrompt: "Khăn thấm thì đặt thêm khăn",
+  // Tự đánh giá cuối phiên Cầm máu (Owner duyệt nguyên văn 04/12)
+  bleedSelfReportPrompt: "Bạn có nhấc tay hay mở khăn ra lần nào không?",
+  bleedSelfReportNoLabel: "Không",
+  bleedSelfReportYesLabel: "Có",
+  bleedSelfReportMetricLabel: "Nhấc tay, mở khăn",
+  bleedSelfReportNote: "Tự đánh giá, app không chấm bằng camera",
 
   level3SilentPrompt: "Thực hiện theo tình huống",
 
@@ -155,6 +161,11 @@ function makeSelfConfirmStep(id, label, barLabel, prompt, resumeLabel, durationS
   };
 }
 
+// Bước giữ ép Cầm máu: đồng hồ đếm xuôi tới targetHoldSec, không chờ tín hiệu camera.
+function makeTimedHoldStep(id, label, barLabel, prompt, targetHoldSec) {
+  return { id, kind: "timed-hold", label, barLabel, prompt, resumeLabel: "giữ ép", targetHoldSec };
+}
+
 /**
  * Sinh danh sách bước chuẩn cho phiên tập theo module, biến thể, cấp và kỹ năng lẻ.
  * @param {{
@@ -179,85 +190,45 @@ export function buildSessionProtocol(config = {}) {
       : 6;
 
   if (moduleId === "cam-mau") {
+    // Cầm máu không dùng AI (Owner duyệt 04/12, docs/plans/2026-12-04-cam-mau-khong-ai.md):
+    // camera không đo được lực ép, khăn hay vết thương. Đặt khăn và ép lòng bàn tay là bước tự xác
+    // nhận, giữ ép là đồng hồ đếm xuôi; hết phiên người tập tự đánh giá (xem engine).
     const variant = "mac-dinh";
     const skillId = config.skillId || (level === 1 ? "giu-ep-60-giay" : null);
+    const placeCloth = () => makeSelfConfirmStep(
+      "dat-khan",
+      "Đặt khăn đúng lên vết thương",
+      "Đặt khăn",
+      SESSION_COPY.bleedPlaceClothPrompt,
+      "đặt khăn",
+      selfConfirmSec
+    );
+    const palmPress = () => makeSelfConfirmStep(
+      "ep-long-ban-tay",
+      "Ép bằng cả lòng bàn tay",
+      "Giữ ép",
+      SESSION_COPY.bleedPalmPressPrompt,
+      "giữ ép",
+      selfConfirmSec
+    );
+    const base = { module: "cam-mau", variant, silentPrompts: false };
 
     if (level === 1) {
       if (skillId === "dat-khan") {
-        return {
-          module: "cam-mau",
-          variant,
-          level: 1,
-          skillId,
-          silentPrompts: false,
-          steps: [
-            {
-              id: "dat-khan",
-              kind: "bleed-hold",
-              label: "Đặt khăn đúng lên vết thương",
-              barLabel: "Đặt khăn",
-              prompt: SESSION_COPY.bleedPlaceClothPrompt,
-              resumeLabel: "đặt khăn",
-              targetHoldSec: 5,
-            },
-          ],
-        };
+        return { ...base, level: 1, skillId, steps: [placeCloth()] };
       }
       if (skillId === "ep-long-ban-tay") {
-        return {
-          module: "cam-mau",
-          variant,
-          level: 1,
-          skillId,
-          silentPrompts: false,
-          steps: [
-            {
-              id: "ep-long-ban-tay",
-              kind: "bleed-hold",
-              label: "Ép bằng cả lòng bàn tay",
-              barLabel: "Giữ ép",
-              prompt: SESSION_COPY.bleedPalmPressPrompt,
-              resumeLabel: "giữ ép",
-              targetHoldSec: 5,
-            },
-          ],
-        };
+        return { ...base, level: 1, skillId, steps: [palmPress()] };
       }
       // Mặc định Cấp 1 Cầm máu: khớp Figma 80:370 & 79:274 (3 bước, bước cuối giữ ép 60 giây)
       return {
-        module: "cam-mau",
-        variant,
+        ...base,
         level: 1,
         skillId: "giu-ep-60-giay",
-        silentPrompts: false,
         steps: [
-          {
-            id: "dat-khan",
-            kind: "bleed-hold",
-            label: "Đặt khăn đúng lên vết thương",
-            barLabel: "Đặt khăn",
-            prompt: SESSION_COPY.bleedPlaceClothPrompt,
-            resumeLabel: "đặt khăn",
-            targetHoldSec: 5,
-          },
-          {
-            id: "ep-long-ban-tay",
-            kind: "bleed-hold",
-            label: "Ép bằng cả lòng bàn tay",
-            barLabel: "Giữ ép",
-            prompt: SESSION_COPY.bleedPalmPressPrompt,
-            resumeLabel: "giữ ép",
-            targetHoldSec: 5,
-          },
-          {
-            id: "giu-ep-60-giay",
-            kind: "bleed-hold",
-            label: "Giữ ép 60 giây",
-            barLabel: "Giữ ép",
-            prompt: SESSION_COPY.bleedHoldPrompt,
-            resumeLabel: "giữ ép",
-            targetHoldSec: 60,
-          },
+          placeCloth(),
+          palmPress(),
+          makeTimedHoldStep("giu-ep-60-giay", "Giữ ép 60 giây", "Giữ ép", SESSION_COPY.bleedHoldPrompt, 60),
         ],
       };
     }
@@ -265,47 +236,14 @@ export function buildSessionProtocol(config = {}) {
     if (level === 2) {
       // Spec Phụ lục Cầm máu Cấp 2: Gọi 115 -> Đặt khăn -> Ép một lòng bàn tay -> Giữ 2 phút -> đặt thêm khăn -> giữ tiếp
       return {
-        module: "cam-mau",
-        variant,
+        ...base,
         level: 2,
         skillId: null,
-        silentPrompts: false,
         steps: [
-          makeSelfConfirmStep(
-            "goi-115",
-            "Gọi 115",
-            "Gọi 115",
-            "Gọi 115",
-            "gọi 115",
-            selfConfirmSec
-          ),
-          {
-            id: "dat-khan",
-            kind: "bleed-hold",
-            label: "Đặt khăn đúng lên vết thương",
-            barLabel: "Đặt khăn",
-            prompt: SESSION_COPY.bleedPlaceClothPrompt,
-            resumeLabel: "đặt khăn",
-            targetHoldSec: 5,
-          },
-          {
-            id: "ep-long-ban-tay",
-            kind: "bleed-hold",
-            label: "Ép bằng cả lòng bàn tay",
-            barLabel: "Giữ ép",
-            prompt: SESSION_COPY.bleedPalmPressPrompt,
-            resumeLabel: "giữ ép",
-            targetHoldSec: 5,
-          },
-          {
-            id: "giu-ep-2-phut",
-            kind: "bleed-hold",
-            label: "Giữ ép liên tục",
-            barLabel: "Giữ ép",
-            prompt: SESSION_COPY.bleedHoldPrompt,
-            resumeLabel: "giữ ép",
-            targetHoldSec: 120,
-          },
+          makeSelfConfirmStep("goi-115", "Gọi 115", "Gọi 115", "Gọi 115", "gọi 115", selfConfirmSec),
+          placeCloth(),
+          palmPress(),
+          makeTimedHoldStep("giu-ep-2-phut", "Giữ ép liên tục", "Giữ ép", SESSION_COPY.bleedHoldPrompt, 120),
           makeSelfConfirmStep(
             "dat-them-khan",
             "Khăn thấm thì đặt thêm khăn",
@@ -318,23 +256,14 @@ export function buildSessionProtocol(config = {}) {
       };
     }
 
-    // Cấp 3 Cầm máu: giữ 3 phút, không có lời nhắc, chỉ dừng khi gặp lỗi nguy hiểm
+    // Cấp 3 Cầm máu: giữ 3 phút, không có lời nhắc
     return {
-      module: "cam-mau",
-      variant,
+      ...base,
       level: 3,
       skillId: null,
       silentPrompts: true,
       steps: [
-        {
-          id: "giu-ep-3-phut",
-          kind: "bleed-hold",
-          label: "Giữ ép liên tục",
-          barLabel: "Tình huống",
-          prompt: SESSION_COPY.bleedHoldPrompt,
-          resumeLabel: "giữ ép",
-          targetHoldSec: 180,
-        },
+        makeTimedHoldStep("giu-ep-3-phut", "Giữ ép liên tục", "Tình huống", SESSION_COPY.bleedHoldPrompt, 180),
       ],
     };
   }

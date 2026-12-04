@@ -10,6 +10,8 @@ Bắt đầu trên `feature/ai-integration-v2` từ nhánh bàn giao. Han phụ 
 
 ## 2. Producer BLEED
 
+> **Hủy ở Đ1 (04/12/2026, [ADR-0007](../../adr/0007-cam-mau-khong-dung-ai-d1.md)).** Cầm máu không dùng camera; các mục dưới đây giữ làm tham chiếu nếu Đ2 quay lại hướng AI.
+
 - [ ] Xác định khả năng quan sát vùng vết thương/khăn, tay nhấc và lệch mục tiêu. Thống nhất tiêu chí đánh giá và dữ liệu nội bộ trước khi tích hợp. Tín hiệu áp lực/lực hoặc nội dung y khoa mới cần duyệt riêng.
 - [ ] Nối producer vào camera-only handle được B4 bàn giao hoặc nhánh vào trực tiếp B6. Phát `person_found`, `t` và hai cờ BLEED đúng ngữ nghĩa, giữ `null` khi thiếu dữ liệu và không tự phát `false` để qua guard. Giữ ba xác nhận B4 và giao thức hiện tại.
 - [ ] Chứng minh một callback/frame, đo được và chưa đo đúng theo thực tế, thiếu frame không tạo tiến độ giả. Kiểm tra mất khung, nhấc/đặt lệch, Pause/Resume/End, giải phóng camera, ba metric `null` khi thiếu quan sát. Kiểm lại Cấp 1–3, scoring, unlock, exact Result ID và cô lập mẫu.

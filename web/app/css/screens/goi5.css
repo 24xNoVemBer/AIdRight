@@ -215,6 +215,15 @@
   color: var(--color-text-secondary);
 }
 
+/* Cầm máu: ghi chú tự đánh giá dưới bảng chỉ số */
+.goi5-metric-note {
+  margin: var(--space-8) 0 0;
+  font-size: var(--font-size-app-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
 .goi5-timeline__time {
   display: inline-block;
   min-width: 36px;

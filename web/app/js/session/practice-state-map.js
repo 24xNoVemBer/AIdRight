@@ -85,6 +85,11 @@ export function toPracticeVM(engineState = {}, ctx = {}) {
   if (state.status === "unscored" || stateKey === "unscored") {
     return { ...base, state: "unscored", chip: { kind: "unscored", label: "Bước chưa chấm" }, ring: null };
   }
+  // Cầm máu: hộp tự đánh giá cuối phiên, dùng bố cục lời nhắc + nút của màn đã dừng.
+  if (stateKey === "tu-danh-gia") {
+    return { ...base, state: "stopped", chip: null, prompt: promptVM(state.prompt), caption: null,
+      actions: mapActions(state.actions, stateKey) };
+  }
   if (state.stopped || stateKey === "da-dung") {
     return { ...base, state: "stopped", chip: null, prompt: promptVM(state.prompt || SESSION_COPY.stoppedPrompt),
       caption: state.note || SESSION_COPY.stoppedNote, actions: mapActions(state.actions, stateKey) };
@@ -101,6 +106,11 @@ export function toPracticeVM(engineState = {}, ctx = {}) {
       prompt: promptVM(manuallyPaused ? (state.prompt || SESSION_COPY.timerPausedPrefix) : SESSION_COPY.timerPausedPrefix, "pause"),
       actions: mapActions(state.actions, stateKey) };
   }
+  if (l3 && module === "cam-mau") {
+    // Cầm máu không đo bằng camera: không có nhãn "Đang đo".
+    return { ...base, state: "l3", chip: null, prompt: { ...promptVM(SESSION_COPY.level3SilentPrompt), size: "l" },
+      caption: null, ring: null, band: null };
+  }
   if (l3) {
     return { ...base, state: "l3", chip: { kind: "neutral", label: "Đang đo" },
       prompt: { ...promptVM("Đang đo"), size: "l" },
@@ -109,7 +119,7 @@ export function toPracticeVM(engineState = {}, ctx = {}) {
       band: null };
   }
   if (state.hudMode === "bleed" && state.holdTimer?.visible) {
-    return { ...base, state: "hold", chip: { kind: "measuring", label: "Đang đo" },
+    return { ...base, state: "hold", chip: null,
       prompt: promptVM(state.prompt),
       caption: state.holdTimer.elapsedText || "0:00" };
   }

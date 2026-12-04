@@ -388,7 +388,8 @@ export function formatHistoryRowModel(result) {
   if (result.metrics && result.metrics.handsOffCount > 0) {
     warnDetail = `tay rời ngực ${result.metrics.handsOffCount} lần`;
   } else if (result.metrics && Number(result.metrics.liftCount || 0) > 0) {
-    warnDetail = `nhấc tay ${result.metrics.liftCount} lần`;
+    // Cầm máu: liftCount là cờ tự đánh giá, không phải số lần đếm được.
+    warnDetail = "nhấc tay, mở khăn";
   } else {
     const badStep = (result.steps || []).find((s) => s.status === "warn" || s.status === "fail");
     if (badStep && (badStep.detail || badStep.label)) {

@@ -663,19 +663,21 @@ Có ba chỗ thay đổi:
 
 ### Cầm máu bằng ép trực tiếp
 
+> **Cập nhật 04/12/2026 (Owner duyệt, [ADR-0007](../adr/0007-cam-mau-khong-dung-ai-d1.md)):** ở Đ1, Cầm máu **không dùng camera và không chấm bằng máy**. Camera 2D không đo được lực ép, vị trí vết thương hay khăn. Module là bài tập có hướng dẫn: từng bước tự xác nhận, bước giữ ép là đồng hồ đếm lên, hết giờ người tập trả lời câu hỏi "Bạn có nhấc tay hay mở khăn ra lần nào không?" ("Không" / "Có"). "Không" là đạt và mở cấp tiếp theo. Luồng chuẩn bị: B1 → B3 (chỉ xoay ngang) → B5 → B6, bỏ B2 và B4. B6 nền tối, không camera. B7 ghi "Tự đánh giá, app không chấm bằng camera". Các dòng có dấu ~~gạch~~ bên dưới không còn áp dụng ở Đ1.
+
 **Bố trí**
 - Người tập ngồi cạnh bàn, dán một mẩu băng dính lên cẳng tay làm "vết thương".
-- Máy đặt trên bàn hoặc chân máy, cách khoảng 1 m, màn ngang.
-- Căn chỉnh: thấy hai tay, cẳng tay có dấu, khăn.
+- ~~Máy đặt trên bàn hoặc chân máy, cách khoảng 1 m, màn ngang.~~ Máy để màn ngang ở chỗ người tập nhìn thấy đồng hồ.
+- ~~Căn chỉnh: thấy hai tay, cẳng tay có dấu, khăn.~~ Không có bước căn chỉnh camera.
 
 **Cấp 1: kỹ năng**
 
 | Kỹ năng | Một lần đạt |
 |---|---|
 | Gọi 115 | Tự xác nhận |
-| Đặt khăn đúng lên vết thương\* | Khăn che dấu băng dính, giữ 5 giây |
-| Ép bằng cả lòng bàn tay\* | Một lòng bàn tay ép thẳng xuống khăn (tay kia là tay bị thương), giữ 5 giây |
-| Giữ ép liên tục\* | Giữ 60 giây không nhấc tay (bài tập rút ngắn; ngoài đời ép ít nhất 10 phút) |
+| Đặt khăn đúng lên vết thương | Tự xác nhận (~~khăn che dấu băng dính, giữ 5 giây~~) |
+| Ép bằng cả lòng bàn tay | Tự xác nhận (~~một lòng bàn tay ép thẳng xuống khăn, giữ 5 giây~~) |
+| Giữ ép liên tục | Đồng hồ giữ 60 giây, hết giờ tự đánh giá không nhấc tay, không mở khăn (bài tập rút ngắn; ngoài đời ép ít nhất 10 phút) |
 | Khăn thấm thì đặt thêm khăn, không bỏ khăn cũ | Tự xác nhận |
 
 **Cấp 2**
@@ -684,15 +686,16 @@ Có ba chỗ thay đổi:
 **Cấp 3**
 - Tình huống "Đứt tay vì dao trong bếp, máu chảy nhiều", giữ 3 phút.
 - Có tiếng hối thúc thử phản xạ: "cho tôi xem vết thương nào!".
-- Chấm giống CPR cấp 3.
+- ~~Chấm giống CPR cấp 3.~~ Không có điểm do máy chấm; đạt theo tự đánh giá như Cấp 1.
 
 **Màn phiên tập** (thay cho vòng nhịp)
 - Vòng đếm thời gian giữ: "Đã giữ 0:42 / 1:00".
-- Trạng thái tay trên khăn.
+- ~~Trạng thái tay trên khăn.~~
+- Hết giờ: hộp tự đánh giá, ẩn nút Tạm dừng.
 
 **Lỗi nguy hiểm**
-- Nhấc tay hoặc mở khăn ra xem trước khi hết giờ.
-- Ép sai chỗ quá 5 giây.
+- ~~Nhấc tay hoặc mở khăn ra xem trước khi hết giờ.~~ Chuyển thành câu tự đánh giá; trả lời "Có" thì chưa đạt.
+- ~~Ép sai chỗ quá 5 giây.~~ Không đo.
 
 **Cảnh báo**
-- Chỉ ép một tay.
+- ~~Chỉ ép một tay.~~ Không đo.

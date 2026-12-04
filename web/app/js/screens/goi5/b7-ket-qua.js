@@ -11,6 +11,7 @@ import {
   createStatusChip,
 } from "../../components/index.js";
 import { getVariantSkillDefs } from "../goi2/progress-logic.js";
+import { SESSION_COPY } from "../../session/steps.js";
 import {
   formatMmSs,
   lowerFirstChar,
@@ -155,10 +156,16 @@ function buildMetricsCard(result) {
             ]),
       ]);
 
+    // Cầm máu không chấm bằng camera (Owner duyệt 04/12): liftCount là cờ tự đánh giá 0/1.
     rows = [
       row("Thời gian giữ ép", m.holdDurationSec, null),
-      row("Số lần nhấc tay", m.liftCount, " lần"),
-      row("Ép lệch chỗ", m.offTargetSec, " giây"),
+      el("li", { className: "metric-list__row" }, [
+        el("span", { className: "metric-list__label" }, SESSION_COPY.bleedSelfReportMetricLabel),
+        isMissing(m.liftCount)
+          ? missingEl()
+          : el("span", { className: "metric-list__value" },
+            Number(m.liftCount) > 0 ? SESSION_COPY.bleedSelfReportYesLabel : SESSION_COPY.bleedSelfReportNoLabel),
+      ]),
     ];
   } else {
     rows = [
@@ -232,6 +239,9 @@ function buildMetricsCard(result) {
     [
       el("h2", { className: "clinical-panel__heading", id: headingId }, "Chỉ số"),
       el("ul", { className: "metric-list" }, rows),
+      ...(result.module === "cam-mau"
+        ? [el("p", { className: "goi5-metric-note" }, SESSION_COPY.bleedSelfReportNote)]
+        : []),
     ]
   );
 }

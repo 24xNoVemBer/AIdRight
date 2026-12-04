@@ -13,7 +13,7 @@
 | Engine và kết quả | [Engine](../../../web/app/js/session/engine.js) nhận frame qua `onFrame(msg)`, dùng giao thức trong [steps](../../../web/app/js/session/steps.js), sở hữu chuyển bước, ưu tiên an toàn, thời gian, scoring và outcome. `onComplete` trả `SessionResult`. B6 lưu kết quả qua store, rồi [B7](../../../web/app/js/screens/goi5/b7-ket-qua.js) mở bằng đúng ID. |
 | Trạm và Web giảng viên | [Gói 6](../../../web/app/js/screens/goi6/), [Web giảng viên](../../../web/instructor/), [cấu hình public client](../../../web/shared/api-config.js) và [Edge station](../../../supabase/functions/station/). Đây là luồng riêng. [Kiến trúc Backend](../../architecture/BACKEND_ARCHITECTURE.md) · [Hợp đồng API](../../architecture/API_CONTRACTS.md). |
 
-CPR đi Home → Module → Cấp/Kỹ năng → B1/B2 → B3 → B4 → B5 → B6. B4 khóa khi có người, thấy hai vai và ánh sáng đủ liên tục 2 giây. Mẫu ánh sáng không đọc được giữ `unknown` và đặt lại khoảng giữ. Cầm máu ở B4 dùng camera và ba xác nhận chuẩn bị của người tập. B5 bàn giao handle, tránh mở lại stream giữa các gate.
+CPR đi Home → Module → Cấp/Kỹ năng → B1/B2 → B3 → B4 → B5 → B6. B4 khóa khi có người, thấy hai vai và ánh sáng đủ liên tục 2 giây. Mẫu ánh sáng không đọc được giữ `unknown` và đặt lại khoảng giữ. Cầm máu đi B1 → B3 → B5 → B6, không mở camera. *(Cập nhật 04/12/2026, [ADR-0007](../../adr/0007-cam-mau-khong-dung-ai-d1.md): Cầm máu không dùng camera ở Đ1; các dòng BLEED trong tài liệu này là lịch sử.)* B5 bàn giao handle, tránh mở lại stream giữa các gate.
 
 B6 dùng handle của B4 nếu còn phù hợp. Nhánh trực tiếp có thể tự mở camera và gắn Pose cho CPR. Khi thay producer, giữ API `onFrame`, `attach(video)`, `meter.resetCount()`, `meter.reset()`, `stop()` và `close()` theo vai trò ở source. Engine điều khiển reset count lúc đổi pha/chu kỳ và reset meter khi phục hồi theo giao thức. Một callback cho mỗi frame được xử lý. Giữ cùng stream/instance qua C05. Khi thoát hoặc kết thúc, gỡ callback và đóng handle, stream, audio của phiên.
 
@@ -34,7 +34,7 @@ Giữ phân biệt `null`, `false` và số 0 trên kết quả. Nếu cả phi�
 ## Năng lực và mức chứng cứ
 
 - **CPR hiện có trong mã.** Pose 2D cấp lần ép, BPM, vùng nhịp, proxy tư thế tay và nhấc búp bê, cờ thấy người/vai. Các ca mô phỏng và bộ test tín hiệu kiểm phần mềm. Độ nhạy, sai số, trường hợp nhấc thấp, FPS và phục hồi trên thiết bị thật của luồng tích hợp cần AI Evaluation. Không có phép đo đủ tin cậy cho độ sâu, lực, độ nhả ngực, hiệu quả thổi hoặc nhận diện búp bê độc lập.
-- **Cầm máu còn thiếu.** B4 hiện bàn giao handle camera-only. Cần producer quan sát vùng vết thương/khăn, tay nhấc và tay lệch để cấp callback BLEED. Một tín hiệu giữ đúng theo cờ chỉ chứng minh thời gian quan sát được, không đo áp lực hoặc chính xác giải phẫu. Xem [nhiệm vụ BLEED](AI_INTEGRATION_TASKS.md#2-producer-bleed).
+- **Cầm máu không cần producer ở Đ1.** B6 chạy theo đồng hồ (`source: "clock"`), hết giờ người tập tự đánh giá; không nối vision. [ADR-0007](../../adr/0007-cam-mau-khong-dung-ai-d1.md). ~~Cần producer quan sát vùng vết thương/khăn, tay nhấc và tay lệch để cấp callback BLEED.~~
 - **Thiết bị.** C10 là fallback thông báo âm thanh khi mất đầu ra, prompt chữ và đường C05 vẫn hoạt động. FPS thấp là tín hiệu tốc độ khung, không phải nhiệt độ. Phạm vi thử thật nằm ở [Giới hạn](KNOWN_LIMITATIONS.md).
 
 ## Bảo toàn hành vi

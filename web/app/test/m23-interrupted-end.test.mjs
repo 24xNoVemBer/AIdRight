@@ -27,14 +27,16 @@ for (const module of ["cpr", "cam-mau"]) {
     const progressBefore = store.getProgress(module, variant, 2);
     assert.equal(store.getProgress(module, variant, 3).state, "locked");
 
+    // Cầm máu không dùng camera (04/12): đồng hồ phiên tập chạy theo setInterval/Date.
+    if (module === "cam-mau") t.mock.timers.enable({ apis: ["setInterval", "Date"] });
     await router.go(route, { module, variant, cap: 2 });
     const action = (id) => root.querySelector(`.practice__actions [data-action="${id}"]`);
-    for (let i = 0; i < 400; i += 1) {
-      onFrame({
-        t: i / 30,
-        person_found: true,
-        signals: { hands_on_chest: true, hand_lifted: false, off_target: false },
-      });
+    if (module === "cam-mau") {
+      stepTimers(t, 35000); // 3 bước tự xác nhận × 10 giây rồi giữ ép 5 giây
+    } else {
+      for (let i = 0; i < 400; i += 1) {
+        onFrame({ t: i / 30, person_found: true, signals: { hands_on_chest: true } });
+      }
     }
     if (module === "cpr") {
       for (let i = 400; i < 1250; i += 1) {
@@ -101,16 +103,15 @@ for (const [module, variant] of [
         await store.setProgress(module, variant, level, { state: "done", pct: 100 });
       }
       const before = store.getProgress(module, variant);
+      if (module === "cam-mau") t.mock.timers.enable({ apis: ["setInterval", "Date"] });
       await router.go(module === "cpr" ? "b6-cpr" : "b6-cam-mau", { module, variant, cap });
       const action = (id) => root.querySelector(`[data-action="${id}"]`);
 
       if (module === "cam-mau") {
-        // The CPR Pose adapter has no bleed-specific measurements.
-        for (let i = 0; i <= 6000; i += 1) {
-          emitFrame({ t: i / 30, person_found: true, signals: { hands_on_chest: true } });
-        }
-        assert.equal(root.querySelector(".schip__label")?.textContent, "Chưa đo");
-        assert.ok(!root.querySelector('.practice__caption[role="timer"]'));
+        // Cầm máu không dùng camera (04/12): không có nhãn đo, đồng hồ phiên vẫn chạy.
+        stepTimers(t, 5000);
+        const chip = root.querySelector(".schip__label")?.textContent ?? null;
+        assert.ok(chip === null || chip === "Bước chưa chấm", `nhãn trạng thái: ${chip}`);
       }
 
       assert.deepEqual(store.getResults(), []);
@@ -122,10 +123,8 @@ for (const [module, variant] of [
       }
       const elapsed = root.querySelector(".practice__timer")?.textContent;
       const elapsedAria = root.querySelector(".practice__timer")?.getAttribute("aria-label");
-      if (module === "cpr") {
-        assert.match(elapsed, /0:0[56]/);
-        assert.match(elapsedAria, /đã tập/i);
-      }
+      assert.match(elapsed, /0:0[56]/);
+      assert.match(elapsedAria, /đã tập/i);
       root.querySelector(".practice__pause-btn").click();
       assert.equal(root.querySelector(".practice").getAttribute("data-state"), "paused");
       assert.equal(root.querySelector(".practice__timer")?.textContent, elapsed);
@@ -141,13 +140,20 @@ for (const [module, variant] of [
       assert.equal(result.interruptionReason, "Người tập chọn kết thúc");
       assert.equal(result.unlockedLevel, null);
       if (module === "cam-mau") {
-        for (const metric of ["holdDurationSec", "liftCount", "offTargetSec"]) {
-          assert.equal(result.metrics[metric], null);
-        }
+        // Không có tự đánh giá và không đo lệch chỗ; thời gian giữ ép do đồng hồ đo (Cấp 3 giữ ngay từ đầu).
+        assert.equal(result.metrics.liftCount, null);
+        assert.equal(result.metrics.offTargetSec, null);
+        assert.equal(result.metrics.holdDurationSec, cap === 3 ? 5 : 0);
       }
       assert.ok(root.querySelector(`[data-result-id="${result.id}"]`));
       assert.equal(new URLSearchParams(router.getCurrentHash().split("?")[1]).get("id"), result.id);
       assert.deepEqual(store.getProgress(module, variant), before);
     });
   }
+}
+
+// Đồng hồ giả của Node chỉ dời Date.now tới cuối mỗi lần tick: tick từng 50 ms để mỗi nhịp đồng hồ
+// phiên tập (Cầm máu, ~15 nhịp/giây) thấy thời gian trôi đúng.
+function stepTimers(t, ms) {
+  for (let i = 0; i < ms; i += 50) t.mock.timers.tick(50);
 }

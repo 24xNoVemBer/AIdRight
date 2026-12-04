@@ -91,7 +91,7 @@ export function render(ctx) {
     timerText: introSpec.timerText,
     onPause: () => {
       forwardingVision = false;
-      back("b2-dat-may", pickSessionFlowParams(params, { module: moduleKey }));
+      back(moduleKey === "cam-mau" ? "b1-dao-cu" : "b2-dat-may", pickSessionFlowParams(params, { module: moduleKey }));
     },
   });
   const h1El = topBarNode.querySelector(".session-topbar__context");
