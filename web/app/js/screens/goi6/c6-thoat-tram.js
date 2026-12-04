@@ -181,6 +181,14 @@ export async function render(ctx) {
         { className: "goi6-station-heading goi6-station-heading--top" },
         GOI6_COPY.c6.title
       ),
+      el("div", { className: "goi6-aside-art", "aria-hidden": "true" }, [
+        el("img", {
+          src: "./assets/illustrations/mat-mang.webp",
+          alt: "",
+          width: 220,
+          height: 165,
+        }),
+      ]),
     ]);
 
     const main = el("main", { className: "goi6-station-main" }, [

@@ -422,6 +422,58 @@
   object-fit: contain;
 }
 
+.goi5-hero-art--full {
+  padding-bottom: 0;
+}
+
+.goi5-pass-art {
+  flex-shrink: 0;
+  border-radius: var(--v2-radius-16);
+  background-color: var(--v2-status-success-bg);
+  overflow: hidden;
+}
+
+.goi5-pass-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.goi5-not-found-art {
+  flex-shrink: 0;
+  border-radius: var(--v2-radius-16);
+  background-color: var(--v2-bg-brand-soft);
+  overflow: hidden;
+}
+
+.goi5-not-found-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.b7-summary[data-state="not-found"] .goi5-not-found-grid {
+  width: 100%;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: center;
+  gap: var(--space-24);
+}
+
+.b7-summary[data-state="not-found"] .goi5-not-found-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.b7-summary[data-state="not-found"] .goi5-not-found-art {
+  width: 100%;
+  border: 1px solid var(--v2-border-default);
+}
+
 .goi5-empty-title {
   font-size: var(--font-size-app-title);
   font-weight: 700;

@@ -40,12 +40,12 @@ function resolveA2Results(ctx) {
 
 function buildEmptyContent(ctx) {
   return el("div", { className: "goi5-empty-box", dataset: { state: "trong" } }, [
-    el("div", { className: "goi5-hero-art" }, [
+    el("div", { className: "goi5-hero-art goi5-hero-art--full" }, [
       el("img", {
         src: "./assets/illustrations/a2-trong.webp",
         alt: "Chưa có gì ở đây",
         width: 358,
-        height: 173,
+        height: 200,
       }),
     ]),
     el("h2", { className: "goi5-empty-title" }, "Chưa có buổi tập nào"),

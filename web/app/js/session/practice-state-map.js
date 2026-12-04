@@ -7,6 +7,16 @@ function promptVM(text, glyph = null) {
   return { text: text || "", glyph, size: length <= 12 ? "s" : length <= 20 ? "m" : "l" };
 }
 
+/** Số nhịp và vùng nhịp cho vòng nhịp (spec 5.3 B6: số nhịp trong vòng, màu theo trạng thái nhịp). */
+function ringRate(state) {
+  const bpm = state.rateRing?.bpm;
+  const zone = state.rateRing?.state;
+  return {
+    bpm: typeof bpm === "number" && Number.isFinite(bpm) ? Math.round(bpm) : null,
+    zone: zone === "ok" || zone === "slow" || zone === "fast" ? zone : "measuring",
+  };
+}
+
 function resolveLevel(state, ctx) {
   const level = Number(ctx.level ?? state.level ?? /Cấp\s*([123])/.exec(state.contextText || "")?.[1]);
   return level === 1 || level === 2 || level === 3 ? level : null;
@@ -126,17 +136,17 @@ export function toPracticeVM(engineState = {}, ctx = {}) {
   if (state.status === "warn") {
     return { ...base, state: "warning", chip: { kind: "warning", label: "Cảnh báo" },
       prompt: promptVM(state.prompt),
-      ring: !l3 && state.rateRing?.visible ? { visible: true, still: false, tempoMs: ctx.tempoMs || null } : null,
+      ring: !l3 && state.rateRing?.visible ? { visible: true, still: false, tempoMs: ctx.tempoMs || null, ...ringRate(state) } : null,
       band: { label: state.warning?.label || "" } };
   }
   if (state.stateKey === "dung-nhip" && state.status === "ok" && !l3) {
     return { ...base, state: "correct", chip: { kind: "measuring", label: "Đang đo" },
       prompt: promptVM(state.prompt, "check"),
-      ring: { visible: true, still: false, tempoMs: ctx.tempoMs || null } };
+      ring: { visible: true, still: false, tempoMs: ctx.tempoMs || null, ...ringRate(state) } };
   }
   return { ...base, state: state.status === "measuring" ? "measuring" : "measuring",
     chip: { kind: "measuring", label: "Đang đo" },
-    ring: state.rateRing?.visible ? { visible: true, still: true, tempoMs: null } : null };
+    ring: state.rateRing?.visible ? { visible: true, still: true, tempoMs: null, ...ringRate(state) } : null };
 }
 
 export default toPracticeVM;

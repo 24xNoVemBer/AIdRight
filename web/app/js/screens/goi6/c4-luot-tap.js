@@ -93,6 +93,14 @@ function buildSaveFailedDom({ onRetry, retrying = false }) {
           },
           "Chưa lưu được kết quả."
         ),
+        el("div", { className: "goi6-aside-art", "aria-hidden": "true" }, [
+          el("img", {
+            src: "./assets/illustrations/mat-mang.webp",
+            alt: "",
+            width: 220,
+            height: 165,
+          }),
+        ]),
       ]),
       el("main", { className: "goi6-station-main" }, [
         el("div", { className: "goi6-temp-form" }, [

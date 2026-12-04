@@ -74,7 +74,7 @@ export function renderOnboardStageGraphic(name, alt, height) {
   return el("img", {
     src: `./assets/illustrations/${name}.webp`,
     alt,
-    width: 358,
+    width: 390,
     height,
   });
 }
@@ -108,20 +108,22 @@ export function renderWelcomeSlide(step, ctx = {}) {
     [
       el("main", { className: "onboard-screen", id: "main-content" }, [
         el("div", { className: "onboard-stage" }, [
-          renderOnboardStageGraphic(slide.id, slide.caption, 233),
+          renderOnboardStageGraphic(slide.id, slide.caption, 460),
         ]),
-        el("div", { className: "onboard-copy" }, [
-          el("h1", { className: "onboard-title" }, slide.title),
-          el("p", { className: "onboard-body" }, slide.body),
-          renderStepDots(slide.step, slide.total),
-        ]),
-        el("div", { className: "onboard-actions" }, [
-          createButton({
-            label: slide.ctaLabel,
-            kind: "primary",
-            size: "lg",
-            onClick: handleNext,
-          }),
+        el("div", { className: "onboard-sheet" }, [
+          el("div", { className: "onboard-copy" }, [
+            renderStepDots(slide.step, slide.total),
+            el("h1", { className: "onboard-title" }, slide.title),
+            el("p", { className: "onboard-body" }, slide.body),
+          ]),
+          el("div", { className: "onboard-actions" }, [
+            createButton({
+              label: slide.ctaLabel,
+              kind: "primary",
+              size: "lg",
+              onClick: handleNext,
+            }),
+          ]),
         ]),
       ]),
     ]

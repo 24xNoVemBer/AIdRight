@@ -278,6 +278,14 @@ export function render(ctx) {
 
     // Trạng thái lỗi mạng (79:131)
     const spec = B3_XOAY_NGANG_FIXTURES["loi-mang"];
+    const offlineArt = el("div", { className: "goi3-offline-art", "aria-hidden": "true" }, [
+      el("img", {
+        src: "./assets/illustrations/mat-mang.webp",
+        alt: "",
+        width: 220,
+        height: 165,
+      }),
+    ]);
     const card = el("section", { className: "clinical-panel goi3-card" }, [
       createStatusChip({ status: spec.chipStatus, label: spec.chipLabel }),
       el("p", { className: "goi3-card__body" }, spec.body),
@@ -295,6 +303,7 @@ export function render(ctx) {
     frame.replaceChildren(
       el("main", { className: "goi3-body" }, [
         el("h1", { className: "goi3-title", id: "b3-heading" }, spec.title),
+        offlineArt,
         card,
         el("div", { className: "goi3-actions" }, [retryBtn]),
       ])

@@ -295,3 +295,110 @@ button.practice__check-content:focus-visible {
     height: 28px;
   }
 }
+
+/* ==========================================================================
+   B6 theo spec 5.3 (UI/UX MVP): camera phủ cả màn + lớp tối 74%,
+   vòng nhịp bên trái, MỘT lời nhắc bên phải, dải cảnh báo ngay trên viền tiến độ.
+   Căn chỉnh (calibrating) và Phiên đã dừng (stopped) giữ bố cục riêng ở trên.
+   ========================================================================== */
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) {
+  --band-h: 40px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__camera {
+  grid-area: 1 / 1 / -1 / -1;
+  z-index: 0;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__top {
+  position: relative;
+  z-index: 2;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__coach {
+  grid-area: 2 / 1 / 3 / 2;
+  z-index: 1;
+  padding: var(--v2-space-16) max(40px, env(safe-area-inset-right, 0px))
+    0 max(40px, env(safe-area-inset-left, 0px));
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__step {
+  display: none;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__center {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  justify-items: start;
+  column-gap: 40px;
+  row-gap: var(--v2-space-8);
+  padding-bottom: var(--band-h);
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"])
+  :is(.practice__ring-slot, .practice__signal-lost) {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.practice__center:not(:has(.practice__caption:not([hidden]))) > :is(.practice__ring-slot, .practice__signal-lost) {
+  grid-row: 1;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"])
+  :is(.practice__prompt, .practice__caption) {
+  grid-column: 2;
+  text-align: left;
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__actions {
+  grid-template-columns: repeat(2, minmax(0, 180px));
+  justify-content: start;
+  margin-bottom: calc(var(--band-h) + var(--v2-space-8));
+}
+
+.practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+  [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+  [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__band-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--band-h);
+  margin: 0;
+}
+
+@media (max-width: 620px), (max-height: 340px) {
+  .practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+    [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+    [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__coach {
+    padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px));
+  }
+
+  .practice:is([data-state="measuring"], [data-state="correct"], [data-state="warning"],
+    [data-state="thermal"], [data-state="lost"], [data-state="paused"],
+    [data-state="unscored"], [data-state="l3"], [data-state="hold"]) .practice__center {
+    column-gap: var(--v2-space-24);
+  }
+}
