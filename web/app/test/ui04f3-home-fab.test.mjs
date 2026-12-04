@@ -57,7 +57,7 @@ test("UI-04F3: goi1.css chừa đáy cho phần tử cuộn thật #main-content
   );
 });
 
-test("UI-04F3: Trang chủ ở cả 3 trạng thái (người mới, đang học, đã xong) đặt Sắp có trong #main-content.app-scroll và FAB ngoài vùng cuộn", () => {
+test("UI-04F3: Trang chủ ở cả 3 trạng thái (người mới, đang học, đã xong) không còn Sắp có, đặt Module trong #main-content.app-scroll và FAB + bóng thoại ngoài vùng cuộn", () => {
   installDomShim();
 
   const doneState = createCommonFixtureState("dang-hoc");
@@ -88,9 +88,18 @@ test("UI-04F3: Trang chủ ở cả 3 trạng thái (người mới, đang học
     assert.ok(fab, `Thiếu FAB 115 ở trạng thái ${c.name}`);
     assert.equal(scroller.querySelector(".fab-115"), null, `FAB không được nằm trong .app-scroll (${c.name})`);
 
-    const upcoming = scroller.querySelector(".module-upcoming");
-    assert.ok(upcoming, `Thiếu thẻ Sắp có ở trạng thái ${c.name}`);
+    assert.equal(scroller.querySelector(".module-upcoming"), null, `Không còn thẻ Sắp có ở trạng thái ${c.name}`);
+    assert.equal(scroller.querySelector(".fab-115-bubble"), null, `Bóng thoại 115 không được nằm trong .app-scroll (${c.name})`);
+    const fabBubble = frame.querySelector(".fab-115-bubble");
+    assert.ok(fabBubble, `Thiếu bóng thoại Gọi 115 ở trạng thái ${c.name}`);
+    assert.equal(fabBubble.textContent, "Gọi 115", `Nội dung bóng thoại phải là Gọi 115 (${c.name})`);
+
     const lastSection = scroller.children[scroller.children.length - 1];
-    assert.ok(lastSection && lastSection.querySelector(".module-upcoming"), `Sắp có phải là nội dung cuối cùng (${c.name})`);
+    assert.ok(lastSection, `Thiếu section cuối trên Trang chủ (${c.name})`);
+    assert.equal(
+      lastSection.querySelectorAll(".module-item").length,
+      2,
+      `Section cuối phải chứa đủ 2 thẻ Module (${c.name})`
+    );
   }
 });

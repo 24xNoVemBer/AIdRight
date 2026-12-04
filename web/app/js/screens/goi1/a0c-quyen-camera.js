@@ -175,26 +175,28 @@ export const a0cQuyenCameraScreen = {
       },
       [
         el("main", { className: "onboard-screen", id: "main-content" }, [
-          el("div", { className: "onboard-stage" }, [
-            renderOnboardStageGraphic("a0c-quyen-camera", promptCopy.caption, 193),
+          el("div", { className: "onboard-stage onboard-stage--camera" }, [
+            renderOnboardStageGraphic("a0c-quyen-camera", promptCopy.caption, 420),
           ]),
-          el("div", { className: "onboard-copy" }, [
-            el("h1", { className: "onboard-title" }, promptCopy.title),
-            el("p", { className: "onboard-body" }, promptCopy.body),
-          ]),
-          el("div", { className: "onboard-actions" }, [
-            createButton({
-              label: promptCopy.allowLabel,
-              kind: "primary",
-              size: "lg",
-              onClick: handleAllowOrRetry,
-            }),
-            createButton({
-              label: promptCopy.skipLabel,
-              kind: "text",
-              size: "md",
-              onClick: handleSkip,
-            }),
+          el("div", { className: "onboard-sheet" }, [
+            el("div", { className: "onboard-copy" }, [
+              el("h1", { className: "onboard-title" }, promptCopy.title),
+              el("p", { className: "onboard-body" }, promptCopy.body),
+            ]),
+            el("div", { className: "onboard-actions" }, [
+              createButton({
+                label: promptCopy.allowLabel,
+                kind: "primary",
+                size: "lg",
+                onClick: handleAllowOrRetry,
+              }),
+              createButton({
+                label: promptCopy.skipLabel,
+                kind: "text",
+                size: "md",
+                onClick: handleSkip,
+              }),
+            ]),
           ]),
         ]),
       ]

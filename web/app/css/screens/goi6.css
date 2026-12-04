@@ -361,6 +361,21 @@
   align-items: flex-start;
 }
 
+.goi6-aside-art {
+  margin-top: var(--space-16);
+  width: 100%;
+  flex-shrink: 0;
+  border-radius: var(--radius-12);
+  background-color: var(--color-brand-cobalt-subtle);
+  overflow: hidden;
+}
+
+.goi6-aside-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .goi6-station-banner {
   width: 100%;
   padding: var(--space-10) var(--space-12);

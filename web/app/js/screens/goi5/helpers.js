@@ -161,6 +161,58 @@ export function resolveSessionResult({ params = {}, store, fixturePreview } = {}
 }
 
 export function renderResultNotFound(ctx, { landscape = false } = {}) {
+  const artNode = el("div", { className: "goi5-not-found-art", "aria-hidden": "true" }, [
+    el("img", {
+      src: "./assets/illustrations/khong-tim-thay.webp",
+      alt: "",
+      width: 358,
+      height: 180,
+    }),
+  ]);
+
+  const headerNode = el("header", { className: "result-header" }, [
+    el("h1", { className: "result-header__title" }, "Kết quả bài tập"),
+  ]);
+  const sampleNode = ctx.fixturePreview ? el("p", { className: "result-header__meta" }, "Mẫu") : null;
+  const descNode = el("p", { className: "goi5-empty-desc" }, "Không tìm thấy kết quả này.");
+  const disclaimerNode = el("p", { className: "result-disclaimer" },
+    "Đây là bản ghi luyện tập, không phải giấy xác nhận trình độ.");
+  const actionsNode = el("div", { className: "result-actions" }, [
+    createButton({
+      label: "Lịch sử",
+      kind: "primary",
+      onClick: () => ctx.go("a2-tien-do"),
+    }),
+  ]);
+
+  const mainChildren = [
+    createBackNav("Quay lại", () => ctx.back("a2-tien-do", { filter: ctx.params?.filter })),
+  ];
+
+  if (landscape) {
+    mainChildren.push(
+      el("div", { className: "goi5-not-found-grid" }, [
+        el("div", { className: "goi5-not-found-copy" }, [
+          headerNode,
+          sampleNode,
+          descNode,
+          disclaimerNode,
+          actionsNode,
+        ]),
+        artNode,
+      ])
+    );
+  } else {
+    mainChildren.push(
+      headerNode,
+      sampleNode,
+      artNode,
+      descNode,
+      disclaimerNode,
+      actionsNode
+    );
+  }
+
   return el("div", {
     className: landscape ? "session-frame b7-summary" : "app-frame--scroll",
     dataset: { state: "not-found" },
@@ -168,23 +220,7 @@ export function renderResultNotFound(ctx, { landscape = false } = {}) {
     el("main", {
       className: landscape ? "b7-summary__stage" : "result-scroll",
       id: "main-content",
-    }, [
-      createBackNav("Quay lại", () => ctx.back("a2-tien-do", { filter: ctx.params?.filter })),
-      el("header", { className: "result-header" }, [
-        el("h1", { className: "result-header__title" }, "Kết quả bài tập"),
-      ]),
-      ctx.fixturePreview ? el("p", { className: "result-header__meta" }, "Mẫu") : null,
-      el("p", { className: "goi5-empty-desc" }, "Không tìm thấy kết quả này."),
-      el("p", { className: "result-disclaimer" },
-        "Đây là bản ghi luyện tập, không phải giấy xác nhận trình độ."),
-      el("div", { className: "result-actions" }, [
-        createButton({
-          label: "Lịch sử",
-          kind: "primary",
-          onClick: () => ctx.go("a2-tien-do"),
-        }),
-      ]),
-    ]),
+    }, mainChildren),
   ]);
 }
 
