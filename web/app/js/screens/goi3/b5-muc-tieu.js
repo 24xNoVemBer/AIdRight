@@ -1,9 +1,10 @@
 /**
- * Màn B5 — Mục tiêu cấp 1, tình huống cấp 3 & đếm ngược 3–2–1 (ngang 844×390).
+ * Màn B5 — Mục tiêu cấp 1, tình huống cấp 3 & đếm ngược (ngang 844×390).
  * Figma: 80:134 (mục tiêu cấp 1) · 80:148 (tình huống cấp 3) · 80:162 (đếm ngược).
  *
  * Quy tắc bắt buộc:
  * - Tái sử dụng luồng camera + đối tượng `vision` đang mở từ B4 qua `store.getActiveVision()`.
+ * - CPR đếm 5 → 1 rồi "Bắt đầu" (Owner duyệt 04/12); Cầm máu giữ 3–2–1.
  * - Đếm ngược xong -> thay mục lịch sử bằng B6 và dùng tiếp camera hiện tại.
  */
 
@@ -21,6 +22,7 @@ import {
 } from "./shared.js";
 
 const VALID_STATES = ["muc-tieu-cap-1", "tinh-huong-cap-3", "dem-nguoc"];
+const CPR_COUNTDOWN_SEC = 5;
 
 function resolveLiveIntroSpec(params = {}) {
   const moduleKey = params.module === "cam-mau" ? "cam-mau" : "cpr";
@@ -91,6 +93,8 @@ export function render(ctx) {
     contextText: introSpec.contextText,
     timerText: introSpec.timerText,
     onPause: () => {
+      // Hủy ngay: back() qua lịch sử trình duyệt là bất đồng bộ, timer không được chen vào B6.
+      if (moduleKey === "cpr") clearTimeout(stepTimer);
       forwardingVision = false;
       back(moduleKey === "cam-mau" ? "b1-dao-cu" : "b2-dat-may", pickSessionFlowParams(params, { module: moduleKey }));
     },
@@ -111,15 +115,18 @@ export function render(ctx) {
 
     if (currentPhase === "countdown") {
       mainStageEl.setAttribute("class", "goi3-b5-main goi3-b5-main--center");
+      const starting = countdownValue === 0;
       mainStageEl.replaceChildren(
         el(
           "p",
           {
-            className: "goi3-b5-countdown tnum",
+            className: starting
+              ? "goi3-b5-countdown goi3-b5-countdown--start"
+              : "goi3-b5-countdown tnum",
             "aria-live": "assertive",
-            "aria-label": `Bắt đầu sau ${countdownValue} giây`,
+            "aria-label": starting ? "Bắt đầu" : `Bắt đầu sau ${countdownValue} giây`,
           },
-          String(countdownValue)
+          starting ? "Bắt đầu" : String(countdownValue)
         )
       );
       return;
@@ -172,7 +179,7 @@ export function render(ctx) {
     }
     const tickMs = params.fast === "1" ? 50 : isFake ? 250 : 1000;
     currentPhase = "countdown";
-    countdownValue = 3;
+    countdownValue = moduleKey === "cpr" ? CPR_COUNTDOWN_SEC : 3;
     renderStage();
 
     const stepDown = () => {
@@ -183,6 +190,10 @@ export function render(ctx) {
         countdownValue -= 1;
         renderStage();
         stepTimer = setTimeout(stepDown, tickMs);
+      } else if (moduleKey === "cpr") {
+        countdownValue = 0;
+        renderStage();
+        stepTimer = setTimeout(finishCountdownAndEnterB6, tickMs * 0.7);
       } else {
         finishCountdownAndEnterB6();
       }

@@ -170,7 +170,7 @@ test("Gói 3: Mọi tổ hợp 15 trạng thái (id × state) của B1–B5 rend
     "b3-xoay-ngang:xoay-ngang": ["Xoay ngang điện thoại"],
     "b3-xoay-ngang:tai-bo-nhan-dien": ["Đang chuẩn bị", "khoảng 19 MB", "Đã tải", "9,5", "19", "MB"],
     "b3-xoay-ngang:loi-mang": ["Không tải được", "Mất kết nối mạng", "Thử lại"],
-    "b4-can-chinh:chua-dat": ["CPR · Chuẩn bị", "Chưa thấy hai vai", "Đặt gối vào khung này", "Chưa đọc được", "Lùi máy ra một chút, tôi chưa thấy vai bạn"],
+    "b4-can-chinh:chua-dat": ["CPR · Chuẩn bị", "Chưa thấy hai vai", "Chưa đọc được", "Lùi máy ra một chút, tôi chưa thấy vai bạn"],
     "b4-can-chinh:dang-khoa": ["CPR · Chuẩn bị", "Thấy hai vai", "Giữ nguyên… Đã khoá vị trí"],
     "b4-can-chinh:cam-mau": ["Cầm máu · Chuẩn bị", "Thấy hai bàn tay", "Thấy dấu vết thương", "Khăn sạch", "Đưa khăn vào trong khung"],
     "b5-muc-tieu:muc-tieu-cap-1": ["CPR · Cấp 1 · Ép đúng nhịp", "Mục tiêu", "Ép 30 lần, 100–120 lần/phút", "2/3"],
@@ -362,7 +362,7 @@ test("B4 Căn chỉnh: điều kiện liên tục đúng 2 giây mới khoá, đ
   assert.equal(s.locked, true);
   assert.equal(lockedCount, 1);
   assert.equal(s.prompt, "Giữ nguyên… Đã khoá vị trí");
-  assert.equal(s.frameLabel, "Đã khoá vị trí gối");
+  assert.deepEqual(s.conditions.map(({ id }) => id), ["shoulders", "light"]);
 });
 
 test("B4 CPR giữ trạng thái chưa đọc khi thiếu mẫu độ sáng", () => {
@@ -582,7 +582,7 @@ test("Chế độ giả (?fake=1) & truyền đối tượng vision qua store: B
     fast: "1",
   });
 
-  // Đợi B4 tự căn chỉnh giả lập -> khoá -> sang B5 -> đếm ngược 3-2-1 -> sang b6-cpr
+  // Đợi B4 tự căn chỉnh giả lập -> khoá -> sang B5 -> đếm ngược 5-4-3-2-1 -> sang b6-cpr
   const deadline = Date.now() + 3000;
   while (Date.now() < deadline && !win.location.hash.startsWith("#/b6-cpr")) {
     await new Promise((r) => setTimeout(r, 40));

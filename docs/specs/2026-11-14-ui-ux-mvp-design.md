@@ -326,7 +326,7 @@ Mỗi module có một bộ cấu hình chuẩn bị riêng: đạo cụ, cách 
 
 **B4 Căn chỉnh (Đ1)**
 - Điều kiện theo module:
-  - CPR: thấy vai, đạo cụ trong khung, đủ sáng.
+  - CPR: thấy vai, đủ sáng. *(sửa 04/12, Owner duyệt: bỏ "đạo cụ trong khung" vì bộ nhận diện chưa nhận ra gối/búp bê)*
   - Cầm máu: thấy hai tay và khăn.
 - Mỗi điều kiện có ✓/✗ kèm chữ.
 - Câu sửa bằng giọng nói, nhắc lại mỗi 6 giây.
@@ -336,7 +336,7 @@ Mỗi module có một bộ cấu hình chuẩn bị riêng: đạo cụ, cách 
 - Cấp 1: mục tiêu.
 - Cấp 2: các bước.
 - Cấp 3: câu chuyện tình huống, đọc bằng giọng.
-- Đếm ngược 3-2-1.
+- Đếm ngược: CPR 5-4-3-2-1 rồi "Bắt đầu"; Cầm máu 3-2-1. *(sửa 04/12, Owner duyệt)*
 
 **B6 Phiên tập (Đ1)**, màn ngang, nền tối.
 - **Bố cục** *(sửa ngày 17/11)*:

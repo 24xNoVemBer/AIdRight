@@ -4,6 +4,7 @@
  *
  * Quy tắc chuyên môn & kỹ thuật (08-goi-3-chuan-bi.md & Figma 80:59, 80:84, 80:109):
  * - Điều kiện CPR: thấy người (`person_found`), thấy vai (`debug.shoulders_visible`), đủ sáng.
+ *   Không kiểm đạo cụ (búp bê / gối / thú bông): bộ nhận diện chưa làm được (`doll_found: null`).
  * - Đủ liên tục đúng 2.0 giây (2000 ms) mới khoá vị trí rồi chuyển sang B5; đứt quãng thì đếm lại từ 0.
  * - Câu nhắc sửa tư thế đọc bằng giọng nói (`speechSynthesis`, ưu tiên `vi-VN`) mỗi 6 giây (6000 ms).
  */
@@ -11,31 +12,6 @@
 export const ALIGN_LOCK_HOLD_MS = 2000;
 export const VOICE_REPEAT_INTERVAL_MS = 6000;
 export const DEFAULT_MIN_BRIGHTNESS = 42; // Thang độ chói 0..255
-
-const PROP_LABELS = Object.freeze({
-  "bup-be": {
-    inFrameMet: "Búp bê tập CPR nằm trong khung",
-    inFrameUnmet: "Đặt búp bê tập CPR vào khung này",
-    frameBox: "Đặt búp bê tập CPR vào khung này",
-    lockedBox: "Đã khoá vị trí búp bê tập CPR",
-  },
-  goi: {
-    inFrameMet: "Gối nằm trong khung",
-    inFrameUnmet: "Đặt gối vào khung này",
-    frameBox: "Đặt gối vào khung này",
-    lockedBox: "Đã khoá vị trí gối",
-  },
-  "thu-bong": {
-    inFrameMet: "Thú bông nằm trong khung",
-    inFrameUnmet: "Đặt thú bông vào khung này",
-    frameBox: "Đặt thú bông vào khung này",
-    lockedBox: "Đã khoá vị trí thú bông",
-  },
-});
-
-export function getCprPropCopy(propId = "goi") {
-  return PROP_LABELS[propId] || PROP_LABELS.goi;
-}
 
 /**
  * Tính độ sáng trung bình (luminance ITU-R BT.709, 0..255) từ mảng RGBA ImageData.
@@ -104,8 +80,7 @@ export function createVideoBrightnessMeter(doc = globalThis.document) {
  * } | null} msg
  * @param {{
  *   brightness?: number | null,
- *   minBrightness?: number,
- *   prop?: string
+ *   minBrightness?: number
  * }} [opts]
  */
 export function evaluateCprAlignmentSample(msg, opts = {}) {
@@ -113,7 +88,6 @@ export function evaluateCprAlignmentSample(msg, opts = {}) {
   const { brightness } = opts;
   const brightnessKnown = Number.isFinite(brightness);
   const lightLabel = brightnessKnown ? "Đủ sáng" : "Chưa đọc được";
-  const propCopy = getCprPropCopy(opts.prop || "goi");
 
   const personFound = Boolean(msg && msg.person_found);
   const shouldersVisible = Boolean(personFound && msg?.debug?.shoulders_visible);
@@ -139,11 +113,6 @@ export function evaluateCprAlignmentSample(msg, opts = {}) {
       label: shouldersVisible ? "Thấy hai vai" : "Chưa thấy hai vai",
     },
     {
-      id: "prop",
-      met: personFound,
-      label: personFound ? propCopy.inFrameMet : propCopy.inFrameUnmet,
-    },
-    {
       id: "light",
       met: brightEnough,
       status: brightEnough ? "ok" : brightnessKnown ? "pending" : "unknown",
@@ -158,7 +127,6 @@ export function evaluateCprAlignmentSample(msg, opts = {}) {
     allMet,
     conditions,
     prompt,
-    frameLabel: allMet ? propCopy.lockedBox : propCopy.frameBox,
   };
 }
 
@@ -168,7 +136,6 @@ export function evaluateCprAlignmentSample(msg, opts = {}) {
  *   holdMs?: number,
  *   voiceIntervalMs?: number,
  *   minBrightness?: number,
- *   prop?: string,
  *   onSpeak?: (text: string, atMs: number) => void,
  *   onLocked?: (snapshot: object) => void
  * }} [config]
@@ -177,7 +144,6 @@ export function createCprAlignmentTracker(config = {}) {
   const holdMs = config.holdMs ?? ALIGN_LOCK_HOLD_MS;
   const voiceIntervalMs = config.voiceIntervalMs ?? VOICE_REPEAT_INTERVAL_MS;
   const minBrightness = config.minBrightness ?? DEFAULT_MIN_BRIGHTNESS;
-  const prop = config.prop || "goi";
   const onSpeak = typeof config.onSpeak === "function" ? config.onSpeak : null;
   const onLocked = typeof config.onLocked === "function" ? config.onLocked : null;
 
@@ -208,7 +174,6 @@ export function createCprAlignmentTracker(config = {}) {
       const evaluated = evaluateCprAlignmentSample(msg, {
         brightness: meta.brightness,
         minBrightness,
-        prop,
       });
 
       if (locked) {
@@ -219,7 +184,6 @@ export function createCprAlignmentTracker(config = {}) {
           holdElapsedMs: holdMs,
           holdProgress: 1,
           prompt: "Giữ nguyên… Đã khoá vị trí",
-          frameLabel: getCprPropCopy(prop).lockedBox,
         };
       }
 
@@ -236,7 +200,6 @@ export function createCprAlignmentTracker(config = {}) {
             holdElapsedMs,
             holdProgress: 1,
             prompt: "Giữ nguyên… Đã khoá vị trí",
-            frameLabel: getCprPropCopy(prop).lockedBox,
           };
           if (onSpeak) {
             onSpeak("Đã khoá vị trí", nowMs);
@@ -253,7 +216,6 @@ export function createCprAlignmentTracker(config = {}) {
           holdElapsedMs,
           holdProgress: holdMs > 0 ? Math.min(1, holdElapsedMs / holdMs) : 1,
           prompt: "Giữ nguyên… Đã khoá vị trí",
-          frameLabel: getCprPropCopy(prop).frameBox,
         };
       }
 

@@ -173,7 +173,6 @@ export const B4_CAN_CHINH_FIXTURES = Object.freeze({
     locked: false,
     conditions: [
       { id: "shoulders", met: false, label: "Chưa thấy hai vai" },
-      { id: "prop", met: false, label: "Đặt gối vào khung này" },
       { id: "light", met: false, status: "unknown", label: "Chưa đọc được" },
     ],
     prompt: "Lùi máy ra một chút, tôi chưa thấy vai bạn",
@@ -186,7 +185,6 @@ export const B4_CAN_CHINH_FIXTURES = Object.freeze({
     locked: true,
     conditions: [
       { id: "shoulders", met: true, label: "Thấy hai vai" },
-      { id: "prop", met: true, label: "Gối nằm trong khung" },
       { id: "light", met: true, label: "Đủ sáng" },
     ],
     prompt: "Giữ nguyên… Đã khoá vị trí",

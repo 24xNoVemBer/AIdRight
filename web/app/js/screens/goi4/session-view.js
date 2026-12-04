@@ -920,6 +920,11 @@ export async function mountSessionScreen(ctx, screenCfg) {
         if (sharedVision) {
           const visionInstance = sharedVision.vision || sharedVision;
           activeVisionRef = visionInstance;
+          if (moduleId === "cpr") {
+            // Bộ đo vẫn chạy ngầm ở B4/B5: bỏ mọi thứ gom được lúc căn chỉnh và đếm ngược.
+            visionInstance.meter?.reset?.();
+            visionInstance.meter?.resetCount?.();
+          }
           if (typeof sharedVision.setOnFrame === "function") {
             sharedVision.setOnFrame(onVisionFrame);
           } else if (typeof sharedVision.setFrameHandler === "function") {
