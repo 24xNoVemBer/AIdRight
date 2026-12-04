@@ -1,5 +1,5 @@
 {
-  "version": "a53b62e10a6f",
+  "version": "7788d351b43b",
   "assets": [
     "./",
     "./assets/fonts/BeVietnamPro-400-latin-ext.woff2",
@@ -52,6 +52,7 @@
     "./assets/illustrations/b2-dat-may-cam-mau.webp",
     "./assets/illustrations/b2-dat-may-cpr.webp",
     "./assets/illustrations/b3-xoay-ngang.webp",
+    "./assets/illustrations/b7-ket-qua-dat.webp",
     "./assets/illustrations/h1-ep-tim-len.svg",
     "./assets/illustrations/h1-ep-tim-xuong.svg",
     "./assets/illustrations/h2-dat-tay.svg",
@@ -62,6 +63,9 @@
     "./assets/illustrations/h5-goi.svg",
     "./assets/illustrations/h5-khan.svg",
     "./assets/illustrations/h5-thu-bong.svg",
+    "./assets/illustrations/khong-tim-thay.webp",
+    "./assets/illustrations/mat-mang.webp",
+    "./assets/illustrations/trang-chu-banner.webp",
     "./assets/pictograms/pictogram-bleed.svg",
     "./assets/pictograms/pictogram-camera.svg",
     "./assets/pictograms/pictogram-cpr.svg",

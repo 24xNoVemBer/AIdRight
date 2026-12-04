@@ -407,16 +407,17 @@ export const homeScreen = {
       return card;
     });
 
-    moduleNodes.push(
-      createModuleCard({
-        state: "soon",
-        title: vm.upcoming.title,
-        meta: vm.upcoming.meta,
-      })
-    );
-
     const { fab, dialog } = createEmergency115({
       dialogProps: { id: "dialog-115" },
+    });
+
+    const fabBubble = el(
+      "span",
+      { className: "fab-115-bubble", "aria-hidden": "true" },
+      "Gọi 115"
+    );
+    fabBubble.addEventListener("click", () => {
+      fab.click();
     });
 
     const tabRoutes = {
@@ -463,12 +464,23 @@ export const homeScreen = {
             el("h1", { className: "home-header__title" }, vm.greeting),
             el("p", { className: "home-header__subtitle" }, vm.subtitle),
           ]),
-          heroNode,
+          el("div", { className: "home-hero-showcase" }, [
+            el("div", { className: "home-banner", "aria-hidden": "true" }, [
+              el("img", {
+                src: "./assets/illustrations/trang-chu-banner.webp",
+                alt: "",
+                width: 358,
+                height: 192,
+              }),
+            ]),
+            heroNode,
+          ]),
           el("section", { "aria-labelledby": "modules-heading" }, [
             el("h2", { className: "section-heading", id: "modules-heading" }, "Module"),
             el("div", { className: "module-stack" }, moduleNodes),
           ]),
         ]),
+        fabBubble,
         fab,
         dialog,
         tabBar,

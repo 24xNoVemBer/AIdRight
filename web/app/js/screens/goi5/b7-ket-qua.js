@@ -427,6 +427,16 @@ export function render(ctx) {
       ]),
     ]),
     sampleLabel,
+    isPass
+      ? el("div", { className: "goi5-pass-art", "aria-hidden": "true" }, [
+          el("img", {
+            src: "./assets/illustrations/b7-ket-qua-dat.webp",
+            alt: "",
+            width: 358,
+            height: 170,
+          }),
+        ])
+      : null,
   ];
 
   // Quy tắc bắt buộc: Lỗi nguy hiểm luôn đặt lên đầu tiên ngay dưới header
