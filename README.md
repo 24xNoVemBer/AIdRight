@@ -74,8 +74,22 @@ flowchart TD
 - **Lớp học** dùng Supabase, PostgreSQL, RLS, RPC và Edge Function TypeScript. [Kiến trúc backend](docs/architecture/BACKEND_ARCHITECTURE.md). Đường xử lý pose nằm trên máy. Chính sách dữ liệu và phạm vi đã kiểm tra được tách trong [tài liệu bảo mật](docs/engineering/SECURITY.md).
 - **Kiểm thử** dùng Node Test Runner và đối chiếu với tín hiệu Python/NumPy/SciPy. [Hướng dẫn tái lập](docs/SETUP.md).
 
+## Định hướng triển khai và kinh doanh
+
+AIdRight ưu tiên khả năng tiếp cận bằng camera độc lập. Khách hàng trả tiền trọng tâm là các doanh nghiệp, tổ chức và đơn vị đào tạo có nhu cầu luyện tập định kỳ hoặc theo tình huống đặc thù (ví dụ hàng không, trường học, bể bơi và môi trường làm việc). Nền tảng hướng tới hỗ trợ giảng viên theo dõi kết quả từng người, không thay thế chuyên gia.
+
+Gói Basic cho cá nhân, Family cho gia đình và Enterprise cho tổ chức là phương án thương mại hóa dự kiến. Kit cảm biến thuộc hướng mở rộng, không phải điều kiện bắt buộc của sản phẩm cốt lõi. [Chi tiết định hướng và kế hoạch kiểm chứng thị trường](docs/PRODUCT_STRATEGY.md).
+
 ## Đội ngũ và quyền sử dụng
 
-**YIRLoDT_Reach** · P-Innovation 2027. [Đóng góp theo lịch sử Git](docs/CONTRIBUTIONS.md) · [Nghiên cứu, nguồn tài nguyên và giấy phép](docs/RESEARCH_REFERENCES.md).
+**YIRLoDT_Reach** · P-Innovation 2027.
+
+| Thành viên | Phụ trách |
+|---|---|
+| Nguyễn Văn Tuấn Anh | AI & Computer Vision |
+| Lê Quang Vinh | App, web giảng viên, backend, tích hợp hệ thống & nghiên cứu kit |
+| Trần Kiều Minh Dũng | Kinh tế & phát triển thị trường, hỗ trợ Computer Vision |
+
+[Phân công, minh chứng và lịch sử Git](docs/CONTRIBUTIONS.md) · [Nghiên cứu, nguồn tài nguyên và giấy phép](docs/RESEARCH_REFERENCES.md).
 
 Repo chưa có giấy phép chung cho mã dự án. Các tài nguyên bên thứ ba có điều kiện sử dụng riêng. Không mặc định mã, giọng đọc, dữ liệu và hình minh họa cùng một giấy phép.

@@ -37,3 +37,12 @@ Mọi phép replay dùng fixture cổ tay đã trích, không đọc video gốc
 5. Không đưa bộ clip riêng, khóa, dữ liệu người dùng hoặc kết quả chưa đo vào kho công khai. Chỉ đưa nhánh review lên sau khi đội duyệt.
 
 Xem [checklist demo](../DEMO_CHECKLIST.md) để chuẩn bị trên đúng thiết bị.
+
+## Kiểm tra cuối — hoàn thiện phân công và định hướng kinh doanh
+
+Bổ sung bảng phân công ba thành viên theo định hướng của đội, vai trò nghiên cứu kit, tài liệu [định hướng thị trường](../PRODUCT_STRATEGY.md) và đường đọc tương ứng cho giám khảo. Các đầu việc R&D, kiểm chứng thị trường và hỗ trợ đánh giá CV là phạm vi phụ trách, không phải tuyên bố đã thực hiện đầy đủ. Không gán bí danh Git cho thành viên khi chưa xác nhận.
+
+- Chạy lại toàn bộ test web: **351 qua, 0 lỗi, 1 bỏ qua** (Supabase local).
+- HTTP smoke: **221 URL precache**, PASS; SHA-256: **12/12**, PASS.
+- Kiểm tra liên kết nội bộ và nhất quán tên thành viên trong các tài liệu cập nhật, `git diff --check`, `git fsck --full`: PASS.
+- Không sửa mã runtime, Vision, backend, API hoặc dữ liệu kiểm thử. Các giới hạn về thiết bị thật, backend live, kết quả khảo sát và phần cứng vẫn như biên bản trên.

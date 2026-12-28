@@ -40,7 +40,9 @@ python web/serve.py 8123 web
 | Vì sao có độ trễ? | [Cửa sổ đo và điều kiện cập nhật](web/vision/rate.js), [quy trình đo trên thiết bị](docs/TECHNICAL_VALIDATION.md) |
 | Cầm máu dùng AI không? | [Theo dõi cảm ứng](web/app/js/session/touch-hold.js) và [quyết định thiết kế](docs/adr/0007-cam-mau-khong-dung-ai-d1.md) |
 | Kết quả được lưu thế nào? | [Store](web/app/js/core/store.js), [luồng lớp học](docs/architecture/DATA_FLOW.md) |
-| Ai đã thay đổi phần nào? | [Lịch sử theo module](docs/CONTRIBUTIONS.md). Chạy `git log --graph --oneline --all` và `git show --stat <mã-commit>` trong bản Git. |
+| Ai đã thay đổi phần nào? | [Phân công, minh chứng và lịch sử theo module](docs/CONTRIBUTIONS.md). Chạy `git log --graph --oneline --all` và `git show --stat <mã-commit>` trong bản Git. |
+| Ai trả tiền và mô hình kinh doanh thế nào? | [Định hướng sản phẩm và kế hoạch kiểm chứng thị trường](docs/PRODUCT_STRATEGY.md). Chưa xác nhận giá bán, chi phí hay doanh thu trên mỗi khách hàng. |
+| Hướng mở rộng kit và người phụ trách? | [Phân công R&D](docs/CONTRIBUTIONS.md) và [lộ trình](docs/ROADMAP.md). Chưa có đo kiểm phần cứng trong repo. |
 | Còn thiếu bằng chứng gì? | [Phép thử và giới hạn](docs/TECHNICAL_VALIDATION.md), [lộ trình](docs/ROADMAP.md) |
 
 **Giới hạn quan trọng** · Một kết quả “đạt” trong app không chứng minh chất lượng CPR. Có nhánh chấm điểm cho phép thiếu mẫu nhịp. Chưa xác nhận độ sâu, độ hồi, chất lượng thổi hoặc hiệu quả đào tạo. Đánh giá bằng manikin có cảm biến và đo độ trễ trên điện thoại còn ở trạng thái **Pending Physical Validation**.

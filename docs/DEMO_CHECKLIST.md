@@ -12,7 +12,8 @@
 - [ ] Kiểm tra vị trí đặt máy, màn hình thực hành ngang, loa, cáp sạc và kết nối. Thử mất khung rồi đưa người vào khung trở lại.
 - [ ] Ghi kết quả thực tế bằng [mẫu đo](validation/physical-template.csv): điều kiện, số lần thử, số đo tham chiếu, số đo máy, lỗi và lượt thiếu dữ liệu. Không điền số ước đoán.
 - [ ] Mở terminal đã kiểm tra, chạy lệnh replay; chuẩn bị sẵn [bảng CSV](validation/replay-8s.csv) và đường đọc mã.
-- [ ] Mỗi thành viên xác nhận nhiệm vụ thật và phần có thể giải thích: [lịch sử đóng góp](CONTRIBUTIONS.md).
+- [ ] Mỗi thành viên xác nhận nhiệm vụ thật và phần có thể giải thích: [phân công và lịch sử đóng góp](CONTRIBUTIONS.md). Chuẩn bị minh chứng ngoài Git nếu có.
+- [ ] Chuẩn bị khách hàng trả tiền, căn cứ nhu cầu, giá dự kiến/cách xác định giá và chi phí đơn vị; phân biệt dữ liệu đã có với giả định trong [định hướng kinh doanh](PRODUCT_STRATEGY.md).
 - [ ] Nếu quay video gửi BTC, ghi một lượt chạy thật liền mạch theo yêu cầu của BTC; không trình bày mockup như sản phẩm đã chạy.
 
 ## Nếu giám khảo yêu cầu kiểm chứng
