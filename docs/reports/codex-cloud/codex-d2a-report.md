@@ -1,5 +1,5 @@
-> **Metadata lưu trữ:** Bản sao nguyên văn báo cáo Codex Cloud do Owner cung cấp ngày 26/11/2026.  
-> **Trạng thái đối chiếu workspace `668b7ce`:** **`REPORTED — Codex Cloud, chưa có trong workspace và chưa lên GitHub `main`.** Các đường dẫn tương đối bên trong là nguyên văn từ báo cáo gốc.
+> **Metadata lưu trữ:** Bản lưu báo cáo Codex Cloud do Owner cung cấp ngày 26/11/2026.
+> **Trạng thái đối chiếu workspace `668b7ce`:** **`REPORTED — Codex Cloud, chưa có trong workspace và chưa lên GitHub `main`.** Đường dẫn đã căn lại theo cây mã hiện nay. Số dòng gốc chỉ có ý nghĩa lịch sử, xem bản nguyên văn bằng Git tại `3bb3d1f`.
 
 ---
 
@@ -23,9 +23,9 @@
 
 ### File thay đổi trong Đ2A
 
-- [Migration `20261126000400_khoa-buoi-khi-ghi-ket-qua.sql`](supabase/migrations/20261126000400_khoa-buoi-khi-ghi-ket-qua.sql) thêm RPC ghi có khóa và quyền thực thi riêng.
-- [handlers.ts](supabase/functions/station/handlers.ts#L769) chuyển thao tác ghi của trạm sang RPC và trả `401 station_closed` khi đóng thắng khóa.
-- [be-station-function.test.mjs](web/app/test/be-station-function.test.mjs#L534) thêm ca đóng buổi xen giữa xác thực và ghi. Test cũng kiểm tra sai học viên, gửi đồng thời cùng UUID và retry.
+- [Migration `20261126000400_khoa-buoi-khi-ghi-ket-qua.sql`](../../../supabase/migrations/20261126000400_khoa-buoi-khi-ghi-ket-qua.sql) thêm RPC ghi có khóa và quyền thực thi riêng.
+- [handlers.ts](../../../supabase/functions/station/handlers.ts) (mốc cũ L769) chuyển thao tác ghi của trạm sang RPC và trả `401 station_closed` khi đóng thắng khóa.
+- [be-station-function.test.mjs](../../../web/app/test/be-station-function.test.mjs) (mốc cũ L534) thêm ca đóng buổi xen giữa xác thực và ghi. Test cũng kiểm tra sai học viên, gửi đồng thời cùng UUID và retry.
 - `BACKEND_D2A_CHECKPOINT.md` ghi lại các mốc và kết quả.
 
 ## Mốc 4 · Kiểm thử và bàn giao

@@ -1,5 +1,5 @@
-> **Metadata lưu trữ:** Bản sao nguyên văn báo cáo Codex Cloud do Owner cung cấp ngày 26/11/2026.  
-> **Trạng thái đối chiếu workspace `668b7ce`:** **`REPORTED — Codex Cloud, chưa có trong workspace và chưa lên GitHub `main`.** Các đường dẫn tương đối bên trong là nguyên văn từ báo cáo gốc.
+> **Metadata lưu trữ:** Bản lưu báo cáo Codex Cloud do Owner cung cấp ngày 26/11/2026.
+> **Trạng thái đối chiếu workspace `668b7ce`:** **`REPORTED — Codex Cloud, chưa có trong workspace và chưa lên GitHub `main`.** Đường dẫn đã căn lại theo cây mã hiện nay. Số dòng gốc chỉ có ý nghĩa lịch sử, xem bản nguyên văn bằng Git tại `3bb3d1f`.
 
 ---
 
@@ -30,10 +30,10 @@
 
 ## File thay đổi trong Đ2B
 
-- [Migration `20261126000500_dong-bo-giao-dich-consent.sql`](supabase/migrations/20261126000500_dong-bo-giao-dich-consent.sql) thay chữ ký RPC ghi và thêm RPC gửi phiếu có khóa.
-- [Edge handler](supabase/functions/station/handlers.ts#L762) đọc cờ từ kết quả RPC.
-- [API giảng viên](web/instructor/js/api-supabase.js#L1362) chuyển D8 từ upsert trực tiếp sang RPC. [Test API](web/instructor/test/be-api-supabase.test.mjs)
-- [Script kiểm tra giao dịch](supabase/tests/station_transaction_checks.py) cập nhật các ca Đ2A theo chữ ký mới và thêm ca consent. `--audit-consent` vẫn là bí danh của `--test-consent`.
+- [Migration `20261126000500_dong-bo-giao-dich-consent.sql`](../../../supabase/migrations/20261126000500_dong-bo-giao-dich-consent.sql) thay chữ ký RPC ghi và thêm RPC gửi phiếu có khóa.
+- [Edge handler](../../../supabase/functions/station/handlers.ts) (mốc cũ L762) đọc cờ từ kết quả RPC.
+- [API giảng viên](../../../web/instructor/js/api-supabase.js) (mốc cũ L1362) chuyển D8 từ upsert trực tiếp sang RPC. [Test API](../../../web/instructor/test/be-api-supabase.test.mjs)
+- [Script kiểm tra giao dịch](../../../supabase/tests/station_transaction_checks.py) cập nhật các ca Đ2A theo chữ ký mới và thêm ca consent. `--audit-consent` vẫn là bí danh của `--test-consent`.
 - `BACKEND_D2B_CHECKPOINT.md` ghi các mốc và kết quả.
 
 ## Còn mở và bàn giao
