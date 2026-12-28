@@ -31,3 +31,18 @@ logs/
 # Biến môi trường local (Supabase URL, khoá local...)
 .env*
 
+# Công cụ kiểm thử và môi trường phát triển
+node_modules/
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+*.log
+.pytest_cache/
+*.pyo
+
+# Giữ dữ liệu thử thiết bị, ảnh và bản ghi thô ngoài Git
+/validation-local/
+*.pem
+*.key
+*.p12

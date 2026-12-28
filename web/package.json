@@ -5,6 +5,9 @@
   "scripts": {
     "test": "node --test vision/test/*.test.mjs",
     "test:app": "node --test app/test/*.test.mjs",
-    "test:instructor": "node --test instructor/test/*.test.mjs"
+    "test:instructor": "node --test instructor/test/*.test.mjs",
+    "test:tools": "node --test tools/*.test.mjs",
+    "test:all": "npm test && npm run test:app && npm run test:instructor && npm run test:tools",
+    "replay": "node tools/replay.mjs"
   }
 }

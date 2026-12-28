@@ -16,7 +16,7 @@ Supabase local hiện có `mark_research_consent_submitted` và `create_class_wi
 | Đ4-mini · Hàng đợi offline | NOT STARTED |
 | Hồi quy cuối | NOT STARTED |
 
-Đ2B đã được áp dụng và kiểm thử trên Supabase local theo [checkpoint Đ2B](BACKEND_D2B_CHECKPOINT.md). Workspace còn các thay đổi chưa commit từ các batch trước. Chính sách consent cuối cùng vẫn chờ PO.
+Đ2B đã được áp dụng và kiểm thử trên Supabase local theo checkpoint Đ2B (`BACKEND_D2B_CHECKPOINT.md` không có trong cây mã này, xem [báo cáo Đ2B lưu trữ](docs/reports/codex-cloud/codex-d2b-report.md)). Workspace còn các thay đổi chưa commit từ các batch trước. Chính sách consent cuối cùng vẫn chờ PO.
 
 ## Đ3A
 

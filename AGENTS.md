@@ -39,11 +39,11 @@
 
 ## 3. Nguồn sự thật & Quy tắc UI/UX Đ1 (bảo toàn từ thiết kế gốc)
 
-1. **Figma file `0R6q7yDNWMyeBdWrxbrrhP`** (chỉ 3 trang):
+1. **Figma file `0R6q7yDNWMyeBdWrxbrrhP`** (chỉ 3 trang dưới đây là nguồn thiết kế sản phẩm; dùng node ID để nhận diện nếu tên trang thay đổi):
    - `"Design system"` (`71:2`)
    - `"MVP – App (A · B · C)"` (`71:3`)
    - `"MVP – Web giảng viên"` (`71:6`)
-   - Chỉ đọc qua MCP `figma` (`get_file_nodes`, `get_image` hoặc công cụ read-only tương đương). **Không** ghi/bình luận/đổi key Figma. Bỏ qua các trang đuôi `"– lưu trữ"` và `design/screens.html`.
+   - Chỉ đọc qua MCP `figma` (`get_file_nodes`, `get_image` hoặc công cụ read-only tương đương). **Không** ghi/bình luận/đổi key Figma. Bỏ qua các trang lưu trữ, poster, lab thử nghiệm và `design/screens.html` khi triển khai UI sản phẩm.
 2. **`docs/specs/2026-11-14-ui-ux-mvp-design.md`** (mục 5 là UI/UX). Spec và Figma lệch nhau thì **DỪNG LẠI HỎI**, không tự chọn.
 
 **Ràng buộc giao diện bắt buộc (phạm vi Đ1 — bỏ mọi thứ ghi `(Đ2)`):**

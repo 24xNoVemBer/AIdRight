@@ -3,7 +3,9 @@
 > [!WARNING]
 > **Trạng thái:** **`REPORTED — Codex Cloud, chưa có trong workspace `668b7ce` và chưa có trên GitHub `main`.**
 >
-> 4 file trong thư mục này là **bản sao nguyên văn** các báo cáo do Owner cung cấp từ phiên làm việc Codex Cloud (Đ1 Hardening, Đ2A, Đ2B-mini, Đ2B). Chúng được lưu lại làm tài liệu tham chiếu kỹ thuật cho nhiệm vụ **P0** (`BE-P0-01` trong `docs/BACKLOG.md`) và **KHÔNG** được dùng làm bằng chứng rằng source code tương ứng đã tồn tại trong repository hiện tại.
+> 4 file trong thư mục này là **bản lưu** các báo cáo do Owner cung cấp từ phiên làm việc Codex Cloud (Đ1 Hardening, Đ2A, Đ2B-mini, Đ2B). Chúng được lưu lại làm tài liệu tham chiếu kỹ thuật cho nhiệm vụ **P0** (`BE-P0-01` trong `docs/BACKLOG.md`) và **KHÔNG** được dùng làm bằng chứng rằng source code tương ứng đã tồn tại trong repository hiện tại.
+
+Bản nguyên văn ở commit `3bb3d1f`. Chỉ dẫn tương đối được cập nhật ngày 28/12/2026 để mở được từ thư mục này. Các kết luận cũ vẫn giữ nguyên phạm vi.
 
 | File | Batch | Trạng thái trong workspace `668b7ce` |
 |---|---|---|
