@@ -6,7 +6,9 @@ AIdRight hướng tới một môi trường tự luyện sơ cứu dễ tiếp 
 
 **Bản MVP hiện tại tập trung vào CPR:** theo dõi chuyển động cổ tay, ước lượng nhịp ép và nhắc điều chỉnh bằng tiếng Việt ngay trong phiên tập. Mục tiêu mở rộng là luyện ra quyết định trong tình huống mô phỏng, kết hợp thao tác thực hành, và bổ sung kit cảm biến tùy chọn để đo các đại lượng camera chưa đo được. Đây là lộ trình, không phải tính năng đã hoàn thiện.
 
-**[Hướng dẫn giám khảo](REVIEWER_GUIDE.md)** · [Chạy thử](docs/SETUP.md) · [Đọc mã](docs/architecture/CPR_PIPELINE.md) · [Kết quả kiểm thử](docs/TECHNICAL_VALIDATION.md) · [Lộ trình](docs/ROADMAP.md) · [Thiết kế Figma](https://www.figma.com/design/0R6q7yDNWMyeBdWrxbrrhP/?node-id=71-3)
+**[▶ Trải nghiệm AIdRight trực tuyến](https://floral-boat-0416.lqv15112007.workers.dev/app/#/a0-chao-1)** — Bản demo web triển khai trên Cloudflare. Cho phép camera khi vào bài thực hành CPR.
+
+**[Hướng dẫn giám khảo](REVIEWER_GUIDE.md)** · [Chạy trên máy](docs/SETUP.md) · [Đọc mã](docs/architecture/CPR_PIPELINE.md) · [Kết quả kiểm thử](docs/TECHNICAL_VALIDATION.md) · [Lộ trình](docs/ROADMAP.md) · [Thiết kế Figma](https://www.figma.com/design/0R6q7yDNWMyeBdWrxbrrhP/?node-id=71-3)
 
 | Khi nhịp ước lượng thấp | Khi nhịp trở về vùng mục tiêu |
 |---|---|
