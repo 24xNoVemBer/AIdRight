@@ -1,12 +1,12 @@
 /**
  * Màn A1.2 — Thẻ kỹ năng (9 trạng thái Figma · dọc 390×844):
- * - Camera chấm: ep-dung-nhip (76:390), dat-tay (111:818), dat-khan (111:905)
- *   (+ ep-long-ban-tay, giu-ep-60-giay khi mở động từ A1.1 Cầm máu)
+ * - CPR dùng camera: ep-dung-nhip (76:390), dat-tay (111:818).
+ *   Cầm máu không mở camera. Bài giữ ép dùng tín hiệu chạm màn hình.
  * - Tự xác nhận: ngua-dau-nang-cam (76:413), kiem-tra-phan-ung (149:741), goi-115 (149:763),
  *   thoi-2-hoi (149:785), dat-them-khan (149:807), 5-hoi-thoi-dau (151:753)
  *
  * Hành vi bắt buộc:
- * - Kỹ năng camera chấm: nút "Tập kỹ năng này" gọi startPracticeFromGoi2 -> b1-dao-cu kèm { module, cap: 1, variant, skill }.
+ * - Kỹ năng có phiên tập: nút "Tập kỹ năng này" gọi startPracticeFromGoi2 -> b1-dao-cu kèm { module, cap: 1, variant, skill }.
  * - Kỹ năng tự xác nhận: nút "Tôi đã làm được" lưu vào store qua setProgress, KHÔNG mở camera.
  */
 

@@ -1,7 +1,7 @@
 {
   "name": "AIdRight",
   "short_name": "AIdRight",
-  "description": "Ứng dụng huấn luyện sơ cứu Hồi sinh tim phổi (CPR) và cầm máu bằng camera trực tiếp trên thiết bị.",
+  "description": "Luyện nhịp ép CPR bằng camera và tập giữ tay khi cầm máu bằng cảm ứng màn hình.",
   "lang": "vi",
   "dir": "ltr",
   "start_url": "./index.html",

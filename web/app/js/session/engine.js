@@ -5,8 +5,8 @@
  * - Tuyệt đối KHÔNG chứa số lần ép hay số hơi thổi ở bất kỳ trường nào của trạng thái trả ra màn.
  * - Cảnh báo (nhịp chậm, nhịp nhanh, tay rời ngực, máy nóng) ẩn ngay khi hết lỗi; KHÔNG có "đã sửa".
  * - Lỗi nguy hiểm (nhấc nạn nhân, dừng ép > 10s, bỏ qua ép tim). Cầm máu không dùng tín hiệu camera:
- *   giữ ép theo đồng hồ, cuối phiên người tập tự đánh giá (submitSelfReport).
- *   phủ đỏ toàn màn, dừng đồng hồ bước; chỉ sau lỗi nguy hiểm mới hiện "đã sửa" 1,5 giây.
+ *   đồng hồ lấy mẫu palm_on_screen từ touch-hold.js, không đo lực.
+ *   Khi có lỗi nguy hiểm, phủ đỏ toàn màn, dừng đồng hồ bước; chỉ sau lỗi nguy hiểm mới hiện "đã sửa" 1,5 giây.
  * - Viền tiến độ 5 đoạn: bước 1–4 chia theo bước; bước ép tim chia theo chu kỳ và CHỈ cập nhật khi xong chu kỳ.
  */
 
@@ -421,6 +421,8 @@ export function createSessionEngine(rawOptions = {}) {
       });
     }
 
+    // Mỗi mẫu là một frame hợp lệ (xem onFrame), không phải một lần ép riêng.
+    // null nghĩa là thiếu dữ liệu. Giữ tách biệt với 0% khi hiển thị và đối chiếu.
     const meanRateBpm =
       protocol.module === "cpr" && rateSamples.length > 0
         ? Math.round(rateSamples.reduce((a, b) => a + b, 0) / rateSamples.length)
