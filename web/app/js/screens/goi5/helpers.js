@@ -125,7 +125,9 @@ export function buildB7SummaryHeadline(result) {
     if (result.module === "cam-mau") {
       return "Giữ ép đúng cách, không có lỗi nguy hiểm";
     }
-    return "Nhịp đều, không có lỗi nguy hiểm";
+    return result.skillId === "dat-tay"
+      ? "Không có lỗi nguy hiểm"
+      : "Nhịp đều, không có lỗi nguy hiểm";
   }
 
   if (result.outcome === "interrupted") {
@@ -140,6 +142,11 @@ export function buildB7SummaryHeadline(result) {
 
   if (result.metrics && result.metrics.handsOffCount > 0) {
     return `Tay rời ngực ${result.metrics.handsOffCount} lần`;
+  }
+
+  // Trượt vì chưa làm hết bước (hết giờ), không phải vì nhịp
+  if (result.steps?.some((s) => s.status === "fail")) {
+    return "Chưa đạt";
   }
 
   return "Chưa đạt ngưỡng nhịp yêu cầu";
@@ -244,9 +251,10 @@ export function resolveComparisonText(store, result) {
     .getResults({
       module: result.module,
       variant: result.variant || undefined,
+      level: result.level,
       includeInterrupted: false,
     })
-    .filter((r) => r.id !== result.id);
+    .filter((r) => r.id !== result.id && (r.skillId || null) === (result.skillId || null));
 
   if (history.length === 0) {
     return null;

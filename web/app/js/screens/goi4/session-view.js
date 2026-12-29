@@ -518,13 +518,10 @@ export async function mountSessionScreen(ctx, screenCfg) {
     skeletonEnabled: false,
   };
 
+  // Chỉ so với lần trước của cùng cấp và cùng kỹ năng.
   const previousResult =
-    store?.getLatestResult?.({
-      module: moduleId,
-      variant,
-      level,
-      includeInterrupted: false,
-    }) || null;
+    store?.getResults?.({ module: moduleId, variant, level, includeInterrupted: false })
+      .find((r) => level !== 1 || !skillId || r.skillId === skillId) || null;
 
   const lvl3Progress = store?.getProgress?.(moduleId, variant, 3) || null;
   const level3UnlockedBefore =

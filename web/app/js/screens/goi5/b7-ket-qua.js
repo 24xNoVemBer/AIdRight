@@ -163,7 +163,21 @@ function buildMetricsCard(result) {
       row(SESSION_COPY.bleedLiftMetricLabel, m.liftCount, " lần"),
     ];
   } else {
-    rows = [
+    const handsOffRow = el("li", { className: "metric-list__row" }, [
+      el("span", { className: "metric-list__label" }, "Tay rời ngực"),
+      m.handsOffCount !== null && m.handsOffCount !== undefined
+        ? el("span", { className: "metric-list__value" }, [
+            tnum(m.handsOffCount),
+            " lần",
+          ])
+        : el(
+            "span",
+            { className: "metric-list__value metric-list__value--muted" },
+            "chưa đo"
+          ),
+    ]);
+    // Bài Đặt tay không ép tim: chỉ có số lần tay rời ngực, không có nhịp hay độ sâu.
+    rows = result.skillId === "dat-tay" ? [handsOffRow] : [
       el("li", { className: "metric-list__row" }, [
         el("span", { className: "metric-list__label" }, "Nhịp trung bình"),
         m.meanRateBpm !== null && m.meanRateBpm !== undefined
@@ -200,19 +214,7 @@ function buildMetricsCard(result) {
               "chưa đo"
             ),
       ]),
-      el("li", { className: "metric-list__row" }, [
-        el("span", { className: "metric-list__label" }, "Tay rời ngực"),
-        m.handsOffCount !== null && m.handsOffCount !== undefined
-          ? el("span", { className: "metric-list__value" }, [
-              tnum(m.handsOffCount),
-              " lần",
-            ])
-          : el(
-              "span",
-              { className: "metric-list__value metric-list__value--muted" },
-              "chưa đo"
-            ),
-      ]),
+      handsOffRow,
       el("li", { className: "metric-list__row" }, [
         el("span", { className: "metric-list__label" }, "Độ sâu ép"),
         el(

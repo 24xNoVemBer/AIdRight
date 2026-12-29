@@ -61,6 +61,7 @@ export function getVariantSkillDefs(moduleId, variantId) {
 /**
  * Kiểm tra một kỹ năng Cấp 1 đã đạt điều kiện mở khoá hay chưa.
  * - Kỹ năng camera chấm: streak >= 3 (3 lần đạt liên tiếp) hoặc cờ done = true.
+ *   Cờ done giữ nguyên khi tập lại bị trượt (streak về 0): đã mở thì không khoá lại.
  * - Kỹ năng tự xác nhận: confirmed = true hoặc cờ done = true.
  * @param {{ id: string, kind: "camera" | "self-confirm" }} skillDef
  * @param {{ streak?: number, confirmed?: boolean, done?: boolean } | null | undefined} skillProgress
@@ -71,15 +72,7 @@ export function isSkillCompleted(skillDef, skillProgress) {
     return false;
   }
   if (skillDef.kind === "camera") {
-    const streak = Number(skillProgress.streak || 0);
-    if (streak >= 3) {
-      return true;
-    }
-    // Nếu có truyền streak tường minh < 3 và chưa đạt 3 lần liên tiếp thì chưa tính xong
-    if (typeof skillProgress.streak === "number" && skillProgress.streak < 3) {
-      return Boolean(skillProgress.done && skillProgress.streak >= 3);
-    }
-    return Boolean(skillProgress.done);
+    return Boolean(skillProgress.done) || Number(skillProgress.streak || 0) >= 3;
   }
   return Boolean(skillProgress.confirmed || skillProgress.done);
 }
