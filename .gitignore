@@ -46,3 +46,6 @@ test-results/
 *.pem
 *.key
 *.p12
+
+# Bản gom để deploy (.github/scripts/build-site.sh)
+/dist/

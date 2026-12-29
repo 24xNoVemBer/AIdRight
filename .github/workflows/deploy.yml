@@ -13,6 +13,8 @@ permissions:
 env:
   WRANGLER_VERSION: 4.177.0
   WRANGLER_SEND_METRICS: "false"
+  PAGES_PROJECT: aidright-demo
+  SITE_URL: https://aidright-demo.pages.dev
 
 jobs:
   verify:
@@ -37,8 +39,8 @@ jobs:
             echo "::error::precache.json đã cũ. Chạy 'node web/app/tools/precache.mjs' rồi commit lại."
             exit 1
           fi
-      - name: Thử đóng gói cho Cloudflare (không deploy)
-        run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --dry-run
+      - name: Thử gom file cho link demo (không deploy)
+        run: bash .github/scripts/build-site.sh dist
 
   deploy:
     name: Deploy lên Cloudflare
@@ -57,15 +59,29 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Gom file
+        run: bash .github/scripts/build-site.sh dist "$GITHUB_SHA"
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Thiếu secret CLOUDFLARE_API_TOKEN hoặc CLOUDFLARE_ACCOUNT_ID. Xem docs/engineering/DEPLOYMENT.md."
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Thiếu secret $name. Xem docs/engineering/DEPLOYMENT.md."
+              missing=1
+            fi
+          done
+          [ -z "${missing:-}" ] || exit 1
+
+          # Pages chỉ cập nhật link chính khi --branch trùng nhánh production của project.
+          if ! branch="$(curl -sS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT" \
+            | jq -er '.result.production_branch')"; then
+            echo "::error::Không đọc được project $PAGES_PROJECT. Kiểm tra token có quyền Cloudflare Pages: Edit và Account ID đúng tài khoản giữ project."
             exit 1
           fi
-          npx --yes "wrangler@$WRANGLER_VERSION" deploy
+          npx --yes "wrangler@$WRANGLER_VERSION" pages deploy dist \
+            --project-name "$PAGES_PROJECT" --branch "$branch" --commit-hash "$GITHUB_SHA"
       - name: Xác nhận link đã lên bản mới
-        run: bash .github/scripts/check-live.sh
+        run: bash .github/scripts/check-live.sh "$SITE_URL" "$GITHUB_SHA"
