@@ -1,0 +1,71 @@
+name: Kiểm thử và deploy web
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_VERSION: 4.177.0
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  verify:
+    name: Kiểm thử
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Chạy toàn bộ test web
+        working-directory: web
+        run: npm run test:all
+      # precache.json cũ thì máy đã cài PWA không nhận được bản mới.
+      - name: Kiểm tra precache.json khớp với web/app
+        run: |
+          node web/app/tools/precache.mjs
+          if ! git diff --exit-code -- web/app/precache.json; then
+            echo "::error::precache.json đã cũ. Chạy 'node web/app/tools/precache.mjs' rồi commit lại."
+            exit 1
+          fi
+      - name: Thử đóng gói cho Cloudflare (không deploy)
+        run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --dry-run
+
+  deploy:
+    name: Deploy lên Cloudflare
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Mỗi lúc chỉ một lần deploy, không cắt ngang lần đang chạy.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Thiếu secret CLOUDFLARE_API_TOKEN hoặc CLOUDFLARE_ACCOUNT_ID. Xem docs/engineering/DEPLOYMENT.md."
+            exit 1
+          fi
+          npx --yes "wrangler@$WRANGLER_VERSION" deploy
+      - name: Xác nhận link đã lên bản mới
+        run: bash .github/scripts/check-live.sh
