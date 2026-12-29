@@ -13,6 +13,8 @@ import { createSessionTopBar } from "../../components/session-topbar.js";
 import { promptSizeClass } from "../../components/session-hud.js";
 import { B5_MUC_TIEU_FIXTURES, LIVE_B5_PRESETS } from "../../fixtures/goi3.js";
 import { SESSION_COPY } from "../../session/steps.js";
+import { A1_3_CAP3_CONTENT } from "../../fixtures/goi2.js";
+import { evaluateVariantProgress } from "../goi2/progress-logic.js";
 import {
   createSessionCameraBackdrop,
   isStaticStatePreview,
@@ -24,9 +26,23 @@ import {
 const VALID_STATES = ["muc-tieu-cap-1", "tinh-huong-cap-3", "dem-nguoc"];
 const CPR_COUNTDOWN_SEC = 5;
 
-function resolveLiveIntroSpec(params = {}) {
+/** Số lần đạt liên tiếp thật của kỹ năng; chỉ hứa mở bài khi lần này đủ 3 và còn bài camera đang khoá. */
+function withLiveStreak(spec, progress, skillId) {
+  const cameraRows = progress.skills.rows.filter((row) => row.kind === "camera");
+  const index = cameraRows.findIndex((row) => row.id === skillId);
+  const row = cameraRows[index];
+  const opensNext = row && !row.done && row.streak === 2 && cameraRows[index + 1]?.unlocked === false;
+  return {
+    ...spec,
+    streakRatio: `${row?.streak ?? 0}/3`,
+    streakSuffix: opensNext ? spec.streakSuffix : ".",
+  };
+}
+
+function resolveLiveIntroSpec(params = {}, store = null) {
   const moduleKey = params.module === "cam-mau" ? "cam-mau" : "cpr";
   const levelNum = Number(params.cap || params.level || 1);
+  const progress = evaluateVariantProgress(store, moduleKey, params.variant);
 
   if (moduleKey === "cam-mau") {
     if (levelNum === 3) {
@@ -35,16 +51,27 @@ function resolveLiveIntroSpec(params = {}) {
     if (levelNum === 2) {
       return LIVE_B5_PRESETS.camMauCap2;
     }
-    return LIVE_B5_PRESETS.camMauCap1;
+    return withLiveStreak(LIVE_B5_PRESETS.camMauCap1, progress, params.skill || "giu-ep-60-giay");
   }
 
   if (levelNum === 3) {
-    return B5_MUC_TIEU_FIXTURES["tinh-huong-cap-3"];
+    const spec = B5_MUC_TIEU_FIXTURES["tinh-huong-cap-3"];
+    if (progress.variant === "duoi-nuoc") {
+      return spec;
+    }
+    const scenario = A1_3_CAP3_CONTENT.cprOptions.find(({ id }) => id === progress.variant);
+    return {
+      ...spec,
+      contextText: `CPR · Cấp 3 · ${progress.variantLabel}`,
+      prompt: `${scenario.title}.`,
+    };
   }
   if (levelNum === 2) {
     return LIVE_B5_PRESETS.cprCap2;
   }
-  return B5_MUC_TIEU_FIXTURES["muc-tieu-cap-1"];
+  return params.skill === "dat-tay"
+    ? withLiveStreak(LIVE_B5_PRESETS.cprCap1DatTay, progress, "dat-tay")
+    : withLiveStreak(B5_MUC_TIEU_FIXTURES["muc-tieu-cap-1"], progress, "ep-dung-nhip");
 }
 
 export function render(ctx) {
@@ -67,7 +94,7 @@ export function render(ctx) {
 
   const introSpec = isStatic
     ? B5_MUC_TIEU_FIXTURES[initialStateKey]
-    : resolveLiveIntroSpec(params);
+    : resolveLiveIntroSpec(params, store);
 
   let currentPhase =
     isStatic && initialStateKey === "dem-nguoc" ? "countdown" : introSpec.mode;

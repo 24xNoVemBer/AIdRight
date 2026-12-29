@@ -236,6 +236,17 @@ export const B5_MUC_TIEU_FIXTURES = Object.freeze({
 });
 
 export const LIVE_B5_PRESETS = Object.freeze({
+  // Mục tiêu lấy nguyên văn từ bảng kỹ năng Cấp 1 trong spec ("Giữ đúng vị trí 10 giây").
+  cprCap1DatTay: {
+    mode: "goal",
+    contextText: "CPR · Cấp 1 · Đặt tay đúng chỗ",
+    timerText: "Sắp bắt đầu",
+    label: "Mục tiêu",
+    prompt: "Giữ đúng vị trí 10 giây",
+    streakPrefix: "Đạt liên tiếp:",
+    streakRatio: "0/3",
+    streakSuffix: ". Đạt lần này là mở kỹ năng tiếp theo.",
+  },
   cprCap2: {
     mode: "scenario",
     contextText: "CPR · Cấp 2 · Ép tim",

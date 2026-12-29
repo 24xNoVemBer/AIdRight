@@ -137,7 +137,10 @@ export function toPracticeVM(engineState = {}, ctx = {}) {
   if (state.stateKey === "dung-nhip" && state.status === "ok" && !l3) {
     return { ...base, state: "correct", chip: { kind: "measuring", label: "Đang đo" },
       prompt: promptVM(state.prompt, "check"),
-      ring: { visible: true, still: false, tempoMs: ctx.tempoMs || null, ...ringRate(state) } };
+      // Bài Đặt tay dùng chung trạng thái "đúng" nhưng không đo nhịp: engine ẩn vòng thì màn cũng ẩn.
+      ring: state.rateRing?.visible === false
+        ? null
+        : { visible: true, still: false, tempoMs: ctx.tempoMs || null, ...ringRate(state) } };
   }
   return { ...base, state: state.status === "measuring" ? "measuring" : "measuring",
     chip: { kind: "measuring", label: "Đang đo" },

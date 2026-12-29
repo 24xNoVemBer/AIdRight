@@ -194,6 +194,7 @@ export function createSessionEngine(rawOptions = {}) {
   let lastBpm = null;
   let lastZone = null;
   let lastHandsOnChest = true;
+  let placeHandsSeen = false; // Bài Đặt tay: chưa có khung nào thấy tay đúng thì chưa báo ✓
   const rateSamples = [];
   let okZoneSamples = 0;
   let slowZoneSamples = 0;
@@ -439,7 +440,10 @@ export function createSessionEngine(rawOptions = {}) {
           stepOutcomes.set(s.id, { status: "unscored" });
         } else if (s.kind === "cpr-compressions") {
           const targetThreshold = protocol.level === 1 ? 80 : 75;
-          if (inTargetPct !== null && inTargetPct < targetThreshold) {
+          if (completedCycles < s.cycles) {
+            // Hết thời gian tối đa mà chưa ép đủ số chu kỳ
+            stepOutcomes.set(s.id, { status: "fail" });
+          } else if (inTargetPct !== null && inTargetPct < targetThreshold) {
             const detail =
               slowZoneSamples >= fastZoneSamples ? "Chậm" : "Nhanh";
             stepOutcomes.set(s.id, { status: "warn", detail });
@@ -497,7 +501,7 @@ export function createSessionEngine(rawOptions = {}) {
       outcome = bleedLiftFailed() ? "fail" : "pass";
     }
 
-    if (dangerErrors.length > 0) {
+    if (dangerErrors.length > 0 || steps.some((s) => s.status === "fail")) {
       outcome = "fail";
     }
 
@@ -522,7 +526,14 @@ export function createSessionEngine(rawOptions = {}) {
 
     let recommendedSkill = null;
     if (outcome === "fail") {
-      if (protocol.module === "cpr") {
+      if (protocol.module === "cpr" && protocol.skillId === "dat-tay") {
+        recommendedSkill = {
+          module: "cpr",
+          level: 1,
+          skillId: "dat-tay",
+          label: "Đặt tay đúng chỗ (cấp 1).",
+        };
+      } else if (protocol.module === "cpr") {
         recommendedSkill = {
           module: "cpr",
           level: 1,
@@ -731,6 +742,7 @@ export function createSessionEngine(rawOptions = {}) {
         stepElapsedSec = Math.max(0, stepElapsedSec - dt);
       } else {
         prevHandsOnChest = true;
+        placeHandsSeen = true;
         if (stepElapsedSec >= step.targetHoldSec) {
           stepOutcomes.set(step.id, { status: "ok" });
           advanceToNextStepOrFinish();
@@ -1319,9 +1331,9 @@ export function createSessionEngine(rawOptions = {}) {
         : SESSION_COPY.cprPlaceHandsPrompt;
       return {
         screenId: "b6-cpr",
-        stateKey: warnHands ? "tay-roi-nguc" : "dung-nhip",
+        stateKey: warnHands ? "tay-roi-nguc" : placeHandsSeen ? "dung-nhip" : "dang-do",
         hudMode: "step",
-        status: warnHands ? "warn" : "ok",
+        status: warnHands ? "warn" : placeHandsSeen ? "ok" : "measuring",
         contextText,
         timerPrefix: SESSION_COPY.timerElapsedPrefix,
         timerValue: elapsedVal,
