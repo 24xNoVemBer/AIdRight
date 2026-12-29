@@ -1,17 +1,19 @@
 /**
  * Bộ điều phối âm thanh phiên tập B6:
  * 1. Tiếng bíp giữ nhịp 110 lần/phút bằng WebAudio (tự nhỏ lại khi đang đọc lời nhắc, tắt khi thổi / tạm dừng / lỗi).
- * 2. Đọc lời nhắc đúng nguyên văn chữ trên màn hình: ưu tiên giọng thu sẵn (voice-clips.js),
- *    câu chưa thu hoặc clip lỗi thì dùng speechSynthesis (ưu tiên giọng vi-VN).
+ * 2. Đọc lời nhắc đúng nguyên văn chữ trên màn hình: ưu tiên giọng thu sẵn (voice-clips.js) qua WebAudio,
+ *    không được thì thẻ <audio>, câu chưa thu hoặc clip lỗi thì dùng speechSynthesis (ưu tiên giọng vi-VN).
  * 3. Báo trạng thái đang đọc thoại để HUD B6 đồng bộ aria-live="off" tránh trình đọc màn hình đọc đè.
  *
  * An toàn tuyệt đối khi chạy trong môi trường Node (không có window / AudioContext / speechSynthesis).
  */
 
-import { voiceClipUrl } from "./voice-clips.js";
+import { getSharedAudioContext, holdPlaybackSession, loadClipBuffer } from "./audio-context.js";
+import { VOICE_CLIP_URLS, voiceClipUrl } from "./voice-clips.js";
 
 const METRONOME_BPM = 110;
 const METRONOME_INTERVAL_MS = Math.round((60 * 1000) / METRONOME_BPM);
+const CLIP_START_TIMEOUT_MS = 500;
 
 // Cấp 3 chỉ còn âm thanh an toàn / vòng đời: lỗi nguy hiểm và các trạng thái này
 const L3_AUDIBLE_STATES = new Set(["mat-khung", "da-dung", "gian-doan", "may-nong"]);
@@ -85,6 +87,8 @@ export function createSessionAudio(options = {}) {
     typeof options.onSpeakingChange === "function" ? options.onSpeakingChange : null;
 
   const AudioCtx = resolveAudioContextClass(options.AudioContextClass);
+  // Không chỉ định class riêng thì dùng AudioContext chung đã mở khoá khi người dùng chạm.
+  const usesSharedContext = options.AudioContextClass === undefined;
   const synth =
     options.speechSynth !== undefined
       ? options.speechSynth
@@ -150,7 +154,9 @@ export function createSessionAudio(options = {}) {
     if (destroyed || !AudioCtx) {
       return null;
     }
-    if (!audioCtx) {
+    if (usesSharedContext) {
+      audioCtx = getSharedAudioContext();
+    } else if (!audioCtx) {
       try {
         audioCtx = new AudioCtx();
       } catch {
@@ -158,6 +164,20 @@ export function createSessionAudio(options = {}) {
       }
     }
     return audioCtx;
+  }
+
+  /** AudioContext phát được clip, hoặc null nếu trình duyệt không hỗ trợ. */
+  function clipContext() {
+    const ctx = ensureAudioContext();
+    return typeof ctx?.decodeAudioData === "function" ? ctx : null;
+  }
+
+  const releasePlaybackSession = usesSharedContext ? holdPlaybackSession() : () => {};
+  if (usesSharedContext && voiceVolume > 0 && clipContext()) {
+    // Giải mã sẵn để câu nhắc phát ra ngay
+    VOICE_CLIP_URLS.forEach((url) => {
+      loadClipBuffer(audioCtx, url).catch(() => {});
+    });
   }
 
   function reportMetronomeUnavailable() {
@@ -268,8 +288,8 @@ export function createSessionAudio(options = {}) {
       return false;
     }
 
-    const clipUrl = AudioElementCtor ? clipUrlFn(clean) : null;
-    if (clipUrl && !failedClipUrls.has(clipUrl)) {
+    const clipUrl = clipUrlFn(clean);
+    if (clipUrl && (clipContext() || (AudioElementCtor && !failedClipUrls.has(clipUrl)))) {
       lastSpokenText = clean;
       lastSpokenAtMs = atMs;
       if (priority) {
@@ -309,6 +329,74 @@ export function createSessionAudio(options = {}) {
     const item = clipQueue.shift();
     if (!item || destroyed) {
       setSpeaking(false);
+      return;
+    }
+    const ctx = clipContext();
+    if (ctx) {
+      playClipWithWebAudio(item, ctx);
+    } else {
+      playClipWithElement(item);
+    }
+  }
+
+  async function playClipWithWebAudio(item, ctx) {
+    let source = null;
+    let endTimer = null;
+    const clip = {
+      pause() {
+        clearTimeout(endTimer);
+        source?.stop();
+      },
+    };
+    activeClip = clip;
+    const finish = () => {
+      if (activeClip !== clip) return;
+      clearTimeout(endTimer);
+      activeClip = null;
+      if (clipQueue.length) {
+        playNextClip();
+      } else {
+        setSpeaking(false);
+      }
+    };
+    let startTimer = null;
+    try {
+      // iPhone có thể treo resume() mãi khi chưa được chạm, nên phải có hạn chờ.
+      const buffer = await Promise.race([
+        Promise.all([
+          loadClipBuffer(ctx, item.url),
+          ctx.state === "running" ? null : ctx.resume(),
+        ]).then(([decoded]) => decoded),
+        new Promise((_, reject) => {
+          startTimer = setTimeout(() => reject(new Error("Chưa mở khoá âm thanh")), CLIP_START_TIMEOUT_MS);
+        }),
+      ]);
+      if (activeClip !== clip || destroyed) return;
+      if (ctx.state !== "running") throw new Error("AudioContext chưa chạy");
+      source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const gain = ctx.createGain();
+      gain.gain.value = voiceVolume / 100;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.onended = finish;
+      source.start();
+      // Bị cuộc gọi cắt ngang thì onended có thể không tới; không để kẹt các câu sau.
+      endTimer = setTimeout(finish, buffer.duration * 1000 + 1000);
+      spokenHistory.push({ text: item.text, atMs: item.atMs, priority: item.priority, source: "clip" });
+      setSpeaking(true);
+    } catch {
+      if (activeClip !== clip || destroyed) return;
+      activeClip = null;
+      playClipWithElement(item);
+    } finally {
+      clearTimeout(startTimer);
+    }
+  }
+
+  function playClipWithElement(item) {
+    if (!AudioElementCtor || failedClipUrls.has(item.url)) {
+      fallbackFromClip(item);
       return;
     }
     let el;
@@ -538,7 +626,7 @@ export function createSessionAudio(options = {}) {
   }
 
   function unlock() {
-    if (!metronomeEnabled || metronomeUnavailable || voiceVolume <= 0) {
+    if (voiceVolume <= 0) {
       return;
     }
     const ctx = ensureAudioContext();
@@ -553,6 +641,7 @@ export function createSessionAudio(options = {}) {
     destroyed = true;
     stopMetronome();
     stopClips();
+    releasePlaybackSession();
     setSpeaking(false);
     if (synth && typeof synth.cancel === "function") {
       try {
@@ -561,7 +650,7 @@ export function createSessionAudio(options = {}) {
         // ignore
       }
     }
-    if (audioCtx && typeof audioCtx.close === "function") {
+    if (!usesSharedContext && audioCtx && typeof audioCtx.close === "function") {
       try {
         const p = audioCtx.close();
         if (p && typeof p.catch === "function") {

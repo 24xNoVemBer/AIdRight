@@ -37,6 +37,11 @@ const BY_TEXT = new Map(
 /** Danh sách slug (dùng cho test kiểm tra file tồn tại). */
 export const VOICE_CLIP_SLUGS = Object.freeze([...new Set(Object.values(CLIP_SLUGS))]);
 
+const clipUrl = (slug) => new URL(`../../audio/vi/${slug}.mp3`, import.meta.url).href;
+
+/** Mọi URL clip, để phiên tập giải mã sẵn. */
+export const VOICE_CLIP_URLS = Object.freeze(VOICE_CLIP_SLUGS.map(clipUrl));
+
 /**
  * Trả URL file mp3 cho câu nhắc, hoặc null nếu câu chưa được thu.
  * @param {string} text
@@ -44,5 +49,5 @@ export const VOICE_CLIP_SLUGS = Object.freeze([...new Set(Object.values(CLIP_SLU
  */
 export function voiceClipUrl(text) {
   const slug = BY_TEXT.get(String(text || "").trim().normalize("NFC"));
-  return slug ? new URL(`../../audio/vi/${slug}.mp3`, import.meta.url).href : null;
+  return slug ? clipUrl(slug) : null;
 }
