@@ -1,5 +1,6 @@
 import { appStore } from "./core/store.js";
 import { createRouter, isDesktopFrameEnabled, parseHash } from "./core/router.js";
+import { installAudioUnlock } from "./session/audio-context.js";
 
 const ACTIVE_SESSION_SCREENS = new Set([
   "b4-can-chinh",
@@ -179,6 +180,7 @@ if (
   typeof document !== "undefined" &&
   document.getElementById?.("app-root")
 ) {
+  installAudioUnlock(document);
   mountAppShell();
   registerAppServiceWorker();
 }

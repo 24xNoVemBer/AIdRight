@@ -1,5 +1,5 @@
 {
-  "version": "c2e756f53648",
+  "version": "979dfd3d94c2",
   "assets": [
     "./",
     "./assets/fonts/BeVietnamPro-400-latin-ext.woff2",
@@ -211,6 +211,7 @@
     "./js/screens/goi6/station-api.js",
     "./js/screens/goi6/station-remote.js",
     "./js/screens/manifest.js",
+    "./js/session/audio-context.js",
     "./js/session/audio.js",
     "./js/session/engine.js",
     "./js/session/fake-vision.js",
